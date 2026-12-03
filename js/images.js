@@ -14,8 +14,10 @@
 //   img/scenery/{이름}.png           배경 나무·바위  예) pine, blossom, maple, rock
 //   img/people/e{시대}_{0~5}.png      시대별 주민 6명, s{시대}.png 병사  예) e5_0.png, s5.png
 //   img/ui/{이름}.png                버튼·판넬  예) btn_red, panel_wood, tile_cream, ribbon_red
+//   img/events/{역경아이디}.webp      시대 돌파 역경 장면 배경 (제미나이)  예) e_han.webp
 // =============================================================
 const reg = new Map();   // 'buildings/bulguksa' → HTMLImageElement
+const LAZY = ['events'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
 
 function loadOne(path) {
   return new Promise(res => {
@@ -30,16 +32,21 @@ function loadOne(path) {
 export async function preloadImages() {
   let list = [];
   try {
-    const r = await fetch('img/list.json?v=202612032304', { cache: 'no-cache' });
+    const r = await fetch('img/list.json?v=202612040001', { cache: 'no-cache' });
     if (r.ok) list = await r.json();
   } catch (e) { list = []; }
   if (!Array.isArray(list) || !list.length) return 0;
+  // 큰 장면 그림(events)은 처음에 다 받지 않고, 필요할 때 주소로 바로 불러와요
+  for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg)$/i, ''), 'img/' + p);
+  list = list.filter(p => !LAZY.some(f => p.startsWith(f + '/')));
   const results = await Promise.all(list.map(async p => [p, await loadOne(p)]));
-  for (const [p, im] of results) if (im) reg.set(p.replace(/\.png$/i, ''), im);
+  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg)$/i, ''), im);
   return reg.size;
 }
 
 export const getImage = (folder, id) => reg.get(folder + '/' + id) || null;
+// 불러온 그림의 주소 (도트 그림을 크게 그대로 보여 줄 때)
+export const imageSrc = (folder, id) => reg.get(folder + '/' + id)?.src || lazy.get(folder + '/' + id) || null;
 export const imageCount = () => reg.size;
 
 export const uiImages = () => [...reg.keys()].filter(k => k.startsWith('ui/')).map(k => k.slice(3));

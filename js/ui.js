@@ -1,22 +1,23 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612032304';
-import * as GM from './game.js?v=202612032304';
-import { G } from './game.js?v=202612032304';
-import * as S from './sprites.js?v=202612032304';
-import { VERSION } from './mode.js?v=202612032304';
-import * as Q from './quiz.js?v=202612032304';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612032304';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES } from './data-config.js?v=202612032304';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612032304';
-import { HEROES, H } from './data-heroes.js?v=202612032304';
-import { TECHS, T } from './data-techs.js?v=202612032304';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612032304';
-import { QZ } from './data-quizzes.js?v=202612032304';
-import { sync } from './sync.js?v=202612032304';
-import { Renderer } from './render.js?v=202612032304';
-import { startRoom, EMOTES, OX } from './room.js?v=202612032304';
+import * as E from './economy.js?v=202612040001';
+import * as GM from './game.js?v=202612040001';
+import { G } from './game.js?v=202612040001';
+import * as S from './sprites.js?v=202612040001';
+import { VERSION } from './mode.js?v=202612040001';
+import * as Q from './quiz.js?v=202612040001';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612040001';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040001';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040001';
+import { HEROES, H } from './data-heroes.js?v=202612040001';
+import { TECHS, T } from './data-techs.js?v=202612040001';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612040001';
+import { QZ } from './data-quizzes.js?v=202612040001';
+import { sync } from './sync.js?v=202612040001';
+import { imageSrc } from './images.js?v=202612040001';
+import { Renderer } from './render.js?v=202612040001';
+import { startRoom, EMOTES, OX } from './room.js?v=202612040001';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -1103,15 +1104,21 @@ export function runChallenge() {
   const ev = GM.eraEvent() || GM.eraBoss();
   sfx('alarm'); cutscene(ev, () => chooseResponse(ev));
 }
-// 역경 컷신: 그림 + 이야기 + 상대 대사 한 줄
+// 선생님 화면·시험용: 역경 장면만 미리 보기 (전투는 시작하지 않아요)
+export function previewEvent(id) { const C = ERA_EVENTS_ALL().find(e => e.id === id); if (C) cutscene(C, () => closeModal()); }
+const ERA_EVENTS_ALL = () => ERA_EVENTS.slice(1).flat();
+// 역경 컷신: 배경 그림(제미나이) + 상대 인물(픽셀랩) + 대사 한 줄
 function cutscene(ev, next) {
   const s = G.s, theme = ERAS[s.era].theme || '';
+  const bg = imageSrc('events', ev.bg || ev.id), ch = imageSrc('bosses', ev.id);
   openModal(`<div class="cut cut-${ev.kind} ${theme}">
-      <div class="cut-art"><img src="${S.bossURL(ev.id)}" alt=""><span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span><h2>${esc(ev.name)}</h2></div>
-      <p class="cut-story">${esc(ev.story || '')}</p>
-      <div class="cut-line"><b>${esc(ev.foe)}</b><q>${esc(ev.line || '')}</q></div>
-      <div class="cut-foot"><button class="btn red" id="cutGo">${icon('war')} 대응하기 ▶</button></div>
-    </div>`, 'narrow cut-sheet');
+      <div class="cut-scene ${bg ? 'has-bg' : ''}"${bg ? ` style="background-image:url('${bg}')"` : ''}>
+        <div class="cut-title"><span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span><h2>${esc(ev.name)}</h2></div>
+        <img class="cut-char ${ch ? 'px' : ''}" src="${ch || S.bossURL(ev.id)}" alt="">
+        <div class="cut-line"><b>${esc(ev.foe)}</b><q>${esc(ev.line || '')}</q></div>
+      </div>
+      <div class="cut-bottom"><p class="cut-story">${esc(ev.story || '')}</p><button class="btn red" id="cutGo">${icon('war')} 대응하기 ▶</button></div>
+    </div>`, 'cut-sheet');
   $('cutGo').onclick = () => { sfx('click'); next(); };
 }
 // 대응 4택: 유리 초록 · 불리 빨강, 결과(하트·보스 체력)로 보여 줘요

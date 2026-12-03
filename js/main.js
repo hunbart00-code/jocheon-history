@@ -1,22 +1,22 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612032304';
-import { G } from './game.js?v=202612032304';
-import * as UI from './ui.js?v=202612032304';
-import { ctx } from './ui.js?v=202612032304';
-import { Renderer } from './render.js?v=202612032304';
-import * as S from './sprites.js?v=202612032304';
-import * as E from './economy.js?v=202612032304';
-import { B, D } from './data-buildings.js?v=202612032304';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612032304';
-import { sync } from './sync.js?v=202612032304';
-import { preloadImages, uiImages } from './images.js?v=202612032304';
-import { initSocial } from './social.js?v=202612032304';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612032304';
-import * as Title from './title.js?v=202612032304';
-import * as FS from './fullscreen.js?v=202612032304';
-import { startRoom } from './room.js?v=202612032304';
+import * as GM from './game.js?v=202612040001';
+import { G } from './game.js?v=202612040001';
+import * as UI from './ui.js?v=202612040001';
+import { ctx } from './ui.js?v=202612040001';
+import { Renderer } from './render.js?v=202612040001';
+import * as S from './sprites.js?v=202612040001';
+import * as E from './economy.js?v=202612040001';
+import { B, D } from './data-buildings.js?v=202612040001';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040001';
+import { sync } from './sync.js?v=202612040001';
+import { preloadImages, uiImages } from './images.js?v=202612040001';
+import { initSocial } from './social.js?v=202612040001';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040001';
+import * as Title from './title.js?v=202612040001';
+import * as FS from './fullscreen.js?v=202612040001';
+import { startRoom } from './room.js?v=202612040001';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
