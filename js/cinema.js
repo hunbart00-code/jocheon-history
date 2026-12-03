@@ -2,9 +2,9 @@
 //  시대 전환 연출 — 어두워짐 → 두둥 → 장면 두 장 페이드 → 「제n장 · 시대 이름」
 //  장면 그림: img/era/era{n}a.webp, era{n}b.webp (제미나이)
 // =============================================================
-import { ERAS } from './data-config.js?v=202612040122';
-import { imageSrc } from './images.js?v=202612040122';
-import { sfx } from './audio.js?v=202612040122';
+import { ERAS } from './data-config.js?v=202612040137';
+import { imageSrc } from './images.js?v=202612040137';
+import { sfx } from './audio.js?v=202612040137';
 
 export const ERA_INTRO = [null,
   { years: '선사 시대 ~ 기원전 108년', lines: ['강가에 움집을 짓고 돌을 갈아 쓰던 사람들', '단군왕검, 아사달에 나라를 세우다'] },
@@ -26,8 +26,10 @@ export function eraIntro(era, done) {
   const info = ERA_INTRO[era], E = ERAS[era]; if (!info || !E) { done?.(); return; }
   const FB = [null, ['e_drought', 'e_han'], ['e_sui', 'e_wa'], ['e_tang', 'e_pirate'], ['b_khitan', 'b_mongol'], ['b_imjin', 'e_famine'], ['b_byeongja', 'b_yangyo'], ['e_trade', 'e_debt'], ['e_imf', 'e_smog'], ['e_meteor', 'e_alien'], ['e_signal', 'e_alien']][era] || [];
   const slides = ['a', 'b'].map((k, i) => ({ src: imageSrc('era', `era${era}${k}`) || imageSrc('events', FB[i]), line: info.lines[i] }));
+  const vid = imageSrc('era', `era${era}v`);   // 제미나이 영상이 있으면 영상으로
   const root = document.createElement('div'); root.className = 'cinema'; root.id = 'cinema';
   root.innerHTML = `<div class="cin-bar top"></div><div class="cin-bar bot"></div>
+    ${vid ? `<video class="cin-video" src="${vid}" playsinline preload="auto"></video>` : ''}
     ${slides.map((s, i) => `<div class="cin-slide${s.src ? '' : ' empty'} ${i % 2 ? 'pan-l' : 'pan-r'}" data-i="${i}"${s.src ? ` style="background-image:url('${s.src}')"` : ''}></div>`).join('')}
     <div class="cin-line" id="cinLine"></div>
     <div class="cin-title" id="cinTitle"><small>${CH[era]}</small><h1>${E.name}</h1><span>${info.years}</span></div>
@@ -46,6 +48,18 @@ export function eraIntro(era, done) {
   };
   running = { end };
   requestAnimationFrame(() => root.classList.add('in'));
+  if (vid) {
+    const v = root.querySelector('video');
+    const title1 = () => { if (!ended && !title.classList.contains('on')) { sfx('doom1'); title.classList.add('on'); } };
+    v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime > v.duration - 2.6) title1(); });
+    v.addEventListener('ended', () => { at(1400, () => title.classList.add('off')); at(2100, end); });
+    v.addEventListener('error', () => { title1(); at(3500, end); });
+    at(300, () => { v.classList.add('on'); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); });
+    at(20000, end);
+    root.querySelector('#cinSkip').onclick = e => { e.stopPropagation(); end(); };
+    root.onclick = () => end();
+    return;
+  }
   at(350, () => sfx('doom'));
   at(900, () => show(0));
   at(4600, () => show(1));

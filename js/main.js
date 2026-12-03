@@ -1,23 +1,23 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612040122';
-import { G } from './game.js?v=202612040122';
-import * as UI from './ui.js?v=202612040122';
-import { ctx } from './ui.js?v=202612040122';
-import { Renderer } from './render.js?v=202612040122';
-import * as S from './sprites.js?v=202612040122';
-import * as E from './economy.js?v=202612040122';
-import { B, D } from './data-buildings.js?v=202612040122';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040122';
-import { sync } from './sync.js?v=202612040122';
-import { preloadImages, uiImages } from './images.js?v=202612040122';
-import { initSocial } from './social.js?v=202612040122';
-import { eraIntro } from './cinema.js?v=202612040122';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040122';
-import * as Title from './title.js?v=202612040122';
-import * as FS from './fullscreen.js?v=202612040122';
-import { startRoom } from './room.js?v=202612040122';
+import * as GM from './game.js?v=202612040137';
+import { G } from './game.js?v=202612040137';
+import * as UI from './ui.js?v=202612040137';
+import { ctx } from './ui.js?v=202612040137';
+import { Renderer } from './render.js?v=202612040137';
+import * as S from './sprites.js?v=202612040137';
+import * as E from './economy.js?v=202612040137';
+import { B, D } from './data-buildings.js?v=202612040137';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040137';
+import { sync } from './sync.js?v=202612040137';
+import { preloadImages, uiImages } from './images.js?v=202612040137';
+import { initSocial } from './social.js?v=202612040137';
+import { eraIntro } from './cinema.js?v=202612040137';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040137';
+import * as Title from './title.js?v=202612040137';
+import * as FS from './fullscreen.js?v=202612040137';
+import { startRoom } from './room.js?v=202612040137';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');

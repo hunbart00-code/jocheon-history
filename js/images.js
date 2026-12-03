@@ -32,15 +32,15 @@ function loadOne(path) {
 export async function preloadImages() {
   let list = [];
   try {
-    const r = await fetch('img/list.json?v=202612040122', { cache: 'no-cache' });
+    const r = await fetch('img/list.json?v=202612040137', { cache: 'no-cache' });
     if (r.ok) list = await r.json();
   } catch (e) { list = []; }
   if (!Array.isArray(list) || !list.length) return 0;
   // 큰 장면 그림(events)은 처음에 다 받지 않고, 필요할 때 주소로 바로 불러와요
-  for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg)$/i, ''), 'img/' + p);
+  for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg|webm|mp4)$/i, ''), 'img/' + p);
   list = list.filter(p => !LAZY.some(f => p.startsWith(f + '/')));
   const results = await Promise.all(list.map(async p => [p, await loadOne(p)]));
-  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg)$/i, ''), im);
+  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg|webm|mp4)$/i, ''), im);
   return reg.size;
 }
 

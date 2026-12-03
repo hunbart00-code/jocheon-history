@@ -3,9 +3,9 @@
 //  길목 자리에 시대 발명품을 세우고 올려서 몰려오는 적을 막아요
 //  그림: img/towers/{set}_{arrow|cannon|slow}.png · img/foes/{kind}.png · img/battle/ground_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612040122';
-import { imageSrc } from './images.js?v=202612040122';
-import { unitSet } from './battle.js?v=202612040122';
+import { sfx } from './audio.js?v=202612040137';
+import { imageSrc } from './images.js?v=202612040137';
+import { unitSet } from './battle.js?v=202612040137';
 
 const W = 960, H = 540;
 const TW = {
@@ -56,17 +56,17 @@ export async function runDefense(cfg) {
   }
 
   // 적 물결
-  const hpK = (1 + (lvl - 1) * 0.18) * (1.2 - ease * 0.4), tier = 1 + set * 0.3;
+  const hpK = (1 + (lvl - 1) * 0.24) * (1.35 - ease * 0.45), tier = 1 + set * 0.25;
   const waves = [], nW = clamp(5 + Math.floor(lvl / 3), 5, 8);
   for (let w = 0; w < nW; w++) {
     const list = [];
-    const n = 6 + w * 2;
+    const n = 7 + Math.round(w * 2.5);
     for (let i = 0; i < n; i++) list.push(i % 5 === 4 ? 'tank' : i % 3 === 2 ? 'runner' : 'grunt');
     if (w === nW - 1) list.push('boss');
     waves.push(list);
   }
   const FOE = { grunt: { hp: 55, sp: 38, gold: 6, size: 28 }, runner: { hp: 32, sp: 72, gold: 5, size: 24 }, tank: { hp: 170, sp: 25, gold: 14, size: 34 }, boss: { hp: 700 + lvl * 140, sp: 20, gold: 80, size: 60 } };
-  let lives = (cfg.hearts || 5) * 2, money = Math.round(230 + ease * 120 + (cfg.titled ? 100 : 0)), wave = 0, spawnQ = [], spawnT = 0, nextT = 14, foes = [], shots = [], fx = [], over = false, speed = 1, paused = false, sel = null;
+  let lives = (cfg.hearts || 5) * 2, money = Math.round(180 + ease * 110 + (cfg.titled ? 100 : 0)), wave = 0, spawnQ = [], spawnT = 0, nextT = 14, foes = [], shots = [], fx = [], over = false, speed = 1, paused = false, sel = null;
 
   const root = document.createElement('div'); root.className = 'war td'; root.id = 'td';
   root.innerHTML = `<div class="war-top"><div class="td-stat"><b>♥</b><span id="tLives"></span></div><div class="td-stat"><b class="tdg">⚙</b><span id="tMoney"></span></div>
@@ -75,6 +75,8 @@ export async function runDefense(cfg) {
     <div class="war-stage"><canvas id="tCv" width="${W}" height="${H}"></canvas><div class="td-menu hidden" id="tMenu"></div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), cv = $('tCv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const fitCv = () => { const st = cv.parentElement, w = st.clientWidth - 8, h = st.clientHeight - 8, k = Math.min(w / W, h / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; };
+  window.addEventListener('resize', fitCv); requestAnimationFrame(fitCv); fitCv();
   const hud = () => { $('tLives').textContent = lives; $('tMoney').textContent = money; $('tWave').textContent = `${Math.min(wave, nW)} / ${nW}`; $('tNext').disabled = wave >= nW || spawnQ.length > 0; };
   hud();
   const startWave = () => { if (wave >= nW) return; spawnQ = waves[wave].slice(); wave++; spawnT = 0; nextT = 20; sfx('alarm'); hud(); };
@@ -178,7 +180,7 @@ export async function runDefense(cfg) {
   };
   raf = requestAnimationFrame(loop);
   function end(win) {
-    if (over) return; over = true; cancelAnimationFrame(raf); draw(performance.now());
+    if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', fitCv); draw(performance.now());
     const el = document.createElement('div'); el.className = 'dl-msg on'; el.style.fontSize = '42px'; el.textContent = win ? '막아 냈다!' : '뚫렸다…'; root.appendChild(el);
     sfx(win ? 'fanfare' : 'wrong');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { lives }); }, 1500);

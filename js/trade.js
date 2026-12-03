@@ -3,9 +3,9 @@
 //  항구·시장을 오가며 싸게 사서 비싸게 팔아 기한 안에 목표 자금을 모아요
 //  그림: img/trade/map_{set}.png · img/goods/{id}.png · img/trade/ship_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612040122';
-import { imageSrc } from './images.js?v=202612040122';
-import { unitSet } from './battle.js?v=202612040122';
+import { sfx } from './audio.js?v=202612040137';
+import { imageSrc } from './images.js?v=202612040137';
+import { unitSet } from './battle.js?v=202612040137';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,13 +22,15 @@ const ERA_TRADE = [null,
   { ports: ['지구 정거장', '달 기지', '화성 기지', '소행성대'], goods: [['산소 탱크', 'oxygen', 30], ['물', 'water', 20], ['태양 전지', 'solar', 50], ['희귀 광물', 'ore', 70]] },
   { ports: ['지구', '루미 행성', '은하 시장', '수정 성운'], goods: [['수정 에너지', 'crystal', 80], ['한글 책', 'book', 40], ['김치', 'kimchi', 30], ['은하 비단', 'silk', 60]] },
 ];
-const POS = [[18, 30], [42, 68], [62, 26], [82, 62], [36, 18]];
+// 지도 그림의 섬·행성 자리에 맞춘 항구 위치 (%)
+const POS = [[11, 40], [50, 11], [88, 47], [52, 84], [21, 76]], POS_SPACE = [[13, 17], [88, 14], [80, 80], [14, 70], [50, 50]];
 
 /** cfg: { title, era, lvl, ease, hearts, titled, foe:{name,img}, onEnd(win, info) } */
 export function runTrade(cfg) {
   const set = unitSet(cfg.era), ease = clamp(cfg.ease ?? 0.5, 0, 1), lvl = cfg.lvl || cfg.era;
   const D = ERA_TRADE[cfg.era] || ERA_TRADE[1], G = D.goods.map(([name, id, base]) => ({ name, id, base, img: imageSrc('goods', id) }));
-  const ports = D.ports.map((name, i) => ({ name, x: POS[i][0], y: POS[i][1], make: [i % G.length], want: [(i + 2) % G.length, (i + 3) % G.length].filter(k => k !== i % G.length) }));
+  const PP = set === 3 ? POS_SPACE : POS;
+  const ports = D.ports.map((name, i) => ({ name, x: PP[i][0], y: PP[i][1], make: [i % G.length], want: [(i + 2) % G.length, (i + 3) % G.length].filter(k => k !== i % G.length) }));
   // 시세: 항구마다 물건 값 (특산물은 싸고, 찾는 물건은 비싸요)
   const price = ports.map(p => G.map((g, k) => g.base * (p.make.includes(k) ? 0.55 : p.want.includes(k) ? 1.7 : 1) * (0.9 + Math.random() * 0.2)));
   const startMoney = Math.round((90 + ease * 70) * (1 + (cfg.era - 1) * 0.6));

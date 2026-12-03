@@ -3,8 +3,8 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612040122';
-import { imageSrc } from './images.js?v=202612040122';
+import { sfx } from './audio.js?v=202612040137';
+import { imageSrc } from './images.js?v=202612040137';
 
 const W = 960, H = 540;
 const TYPES = {
@@ -111,6 +111,8 @@ export async function runWar(cfg) {
   document.body.appendChild(root);
   const cv = root.querySelector('#wCv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const $ = id => root.querySelector('#' + id);
+  const fitCv = () => { const st = cv.parentElement, w = st.clientWidth - 8, h = st.clientHeight - 8, k = Math.min(w / W, h / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; };
+  window.addEventListener('resize', fitCv);
   let paused = false, speed = 1, time = 240, jr = 3, sel = units.find(u => u.side === 0), planMode = null, over = false, fx = [], fires = [], tAcc = 0, aiT = 0;
   const mine = () => units.filter(u => u.side === 0 && u.alive), foes = () => units.filter(u => u.side === 1 && u.alive);
 
@@ -136,7 +138,7 @@ export async function runWar(cfg) {
     }
     root.querySelectorAll('[data-p]').forEach(b => { const p = PLANS.find(x => x.id === b.dataset.p); b.disabled = jr < p.cost; b.classList.toggle('on', planMode === p.id); });
   };
-  drawCards();
+  drawCards(); fitCv(); requestAnimationFrame(fitCv);
   $('wUnits').onclick = e => {
     const tac = e.target.closest('[data-tac]'); const card = e.target.closest('[data-u]'); if (!card) return;
     const u = units.find(x => x.id === +card.dataset.u); if (!u?.alive) return;
@@ -372,7 +374,7 @@ export async function runWar(cfg) {
   sfx('doom1');
 
   function end(win) {
-    if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey);
+    if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitCv);
     fx.push({ k: 'name', x: W / 2, y: H / 2, text: win ? '승리!' : '패배…', side: win ? 0 : 1, t: 2, life: 2 });
     draw(performance.now()); updHud();
     const info = { left: mine().length, time: Math.round(240 - time) };
