@@ -5,9 +5,9 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202611271441';
-import { ERAS, MAX_ERA } from './data-config.js?v=202611271441';
-import { badWord } from './badwords.js?v=202611271441';
+import { firebaseConfig } from './firebase-config.js?v=202612032304';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612032304';
+import { badWord } from './badwords.js?v=202612032304';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -175,7 +175,7 @@ function drawRows() {
     const st = d.stats || {}, solved = st.solved || 0, acc = solved ? Math.round((st.correct || 0) / solved * 100) : null;
     const w = d.warStats || {};
     return `<tr class="${now - (d.lastSavedAt || 0) < 5 * 60000 ? 'now' : ''}">
-      <td>${d.studentNo || '-'}</td><td>${esc(d.name)}</td>
+      <td>${d.studentNo || '-'}</td><td>${esc(d.name)}${d.founded && d.nation ? `<div class="dim">${esc(d.nation)}${(d.summary?.powerTitles || []).map(k => ` · ${({ mil: '군사', cul: '문화', eco: '경제', sci: '과학' })[k]}강국`).join('')}</div>` : ''}</td>
       <td><span class="era">${d.completed ? '완성' : `${d.era || 1}단계`}</span> <span class="dim">${d.completed ? '역사 완성!' : esc(ERAS[d.era || 1]?.name || '')}</span></td>
       <td class="num">${fmt(d.fame)}</td><td class="num">${fmt(solved)}</td><td class="num">${acc === null ? '-' : acc + '%'}</td><td class="num">${(d.buildings || []).length}</td>
       <td>${d.pvp ? '<span class="tag war">허용</span> ' : '<span class="tag">평화</span> '}<span class="dim">${w.win || 0}승 ${w.lose || 0}패</span></td>

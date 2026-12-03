@@ -2,14 +2,16 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202611271441';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES } from './data-config.js?v=202611271441';
-import { B, D, WONDER } from './data-buildings.js?v=202611271441';
-import { H } from './data-heroes.js?v=202611271441';
-import { T } from './data-techs.js?v=202611271441';
-import { R, RELICS } from './data-relics.js?v=202611271441';
-import { sync } from './sync.js?v=202611271441';
-import { TEACHER_MODE, INF } from './mode.js?v=202611271441';
+import * as E from './economy.js?v=202612032304';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612032304';
+import { B, D, WONDER } from './data-buildings.js?v=202612032304';
+import { H } from './data-heroes.js?v=202612032304';
+import { T } from './data-techs.js?v=202612032304';
+import { R, RELICS } from './data-relics.js?v=202612032304';
+import { sync } from './sync.js?v=202612032304';
+import { TEACHER_MODE, INF } from './mode.js?v=202612032304';
+import { badWord } from './badwords.js?v=202612032304';
+import { FLAGS } from './sprites.js?v=202612032304';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -58,6 +60,18 @@ export function moreProgress(a, b) {   // a 가 b 보다 진행이 많으면 tru
   return false;
 }
 export function newGame(profile) { G.s = E.newState(profile); recalc(); save('new'); }
+
+// ---------- 건국 (국호·깃발) ----------
+export function found(nation, flag) {
+  const s = G.s; nation = String(nation || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+  if (!nation) return no('국호를 정해요.');
+  if (badWord(nation)) return no('다른 국호로 정해요.');
+  if (!flag || !FLAGS.some(f => f.c === flag.c && f.m === flag.m)) return no('깃발을 골라요.');
+  const first = !s.founded;
+  s.nation = nation; s.flag = { c: flag.c, m: flag.m }; s.founded = true;
+  save('found'); emit('founded', { first });
+  return ok('');
+}
 // 클라우드(다른 크롬북)에 저장된 마을로 바꾸기
 export function adoptState(data) {
   const local = G.s;
@@ -149,6 +163,11 @@ export function recalc() {
   G.mods = E.getMods(s); G.syn = E.synergyInfo(s);
   G.inc = E.incomePerSec(s, G.mods, G.syn);
   G.cap = E.storageCap(s, G.mods, G.inc);
+  // 강국 칭호가 새로 생기거나 꺼지면 알려요 (시대가 바뀐 순간·처음 불러올 때는 조용히)
+  const t = E.powerTitles(s), key = s.classCode + '_' + s.studentNo + '_' + s.era;
+  if (G.titles && G.titlesKey === key && t.join() !== G.titles.join())
+    emit('titles', { gained: t.filter(k => !G.titles.includes(k)), lost: G.titles.filter(k => !t.includes(k)) });
+  G.titles = t; G.titlesKey = key;
 }
 function dailyReset() { const d = E.todayStr(); if (G.s.daily.date !== d) G.s.daily = { date: d, crisisHelps: 0, cheers: 0, wars: 0 }; G.s.daily.wars ||= 0; }
 export const fever = () => G.s.feverUntil > now();
@@ -166,7 +185,7 @@ export function tick(dt) {
   }
   saveClock += dt; if (saveClock > 60) { saveClock = 0; save('auto'); }
   if (s.tired && s.tired.until <= now()) { s.tired = null; recalc(); emit('rested'); }
-  crisisClock += dt; if (crisisClock > 2) { crisisClock = 0; crisisCheck(); }
+  crisisClock += dt; if (crisisClock > 2) { crisisClock = 0; crisisCheck(); newsCheck(); }
 }
 
 // ---------- 엽전 거두기 ----------
@@ -365,11 +384,22 @@ export function challengeStart() {
   if (!s.teacher && s.era >= sync.classControl.maxEra) return no(`선생님이 아직 ${s.era + 1}단계를 열지 않았어요. 조금만 기다려요!`);
   const fee = ERAS[s.era].fee;
   if (!s.feePaid) { if (s.kp < fee) return no(`응시료 ${fee} KP가 필요해요.`); s.kp -= fee; s.feePaid = true; save('fee'); }
+  // 이번 시대의 역경 (응시료를 낼 때 정해서 이길 때까지 그대로)
+  const list = ERA_EVENTS[s.era] || ERA_EVENTS[1];
+  if (!s.challengeEvent || s.challengeEvent.era !== s.era || !list.some(e => e.id === s.challengeEvent.id)) {
+    s.challengeEvent = { era: s.era, id: list[Math.floor(Math.random() * list.length)].id }; save('fee');
+  }
   return ok('');
 }
+// 지금 시대의 역경 (정해지지 않았으면 null)
+export function eraEvent() {
+  const s = G.s, ce = s.challengeEvent; if (!ce || ce.era !== s.era) return null;
+  return (ERA_EVENTS[s.era] || []).find(e => e.id === ce.id) || null;
+}
+export const eraEventList = () => ERA_EVENTS[G.s.era] || ERA_EVENTS[1];
 export function challengeWin() {
   const s = G.s; const from = s.era;
-  s.feePaid = false; s.stats.eraTimes[from] = Math.round(s.stats.playSec);
+  s.feePaid = false; s.challengeEvent = null; s.stats.eraTimes[from] = Math.round(s.stats.playSec);
   s.fame += E.fameGain(BAL.fame.era * from, G.mods);
   if (from >= MAX_ERA) { s.completed = true; s.fame += E.fameGain(2000, G.mods); }
   else s.era = from + 1;
@@ -472,7 +502,10 @@ function crisisCheck() {
   save('crisis'); emit('crisis', s.crisis);
 }
 export function crisisReward() {
-  const m = G.mods; return { kp: Math.round(E.baseKp(G.s, m) * BAL.crisisKpQ * m.crisisMult), gold: Math.round(Math.max(50, G.inc) * BAL.crisisGoldSec * m.crisisMult) };
+  const m = G.mods, c = crisisInfo();
+  // 그 위기에 유리한 강국이면 보상 1.5배 (재해·역병 = 과학강국, 해적·도둑 = 군사강국)
+  const k = c && E.powerTitles(G.s).some(t => AFFINITY[c.kind]?.[t] === 'good') ? 1.5 : 1;
+  return { kp: Math.round(E.baseKp(G.s, m) * BAL.crisisKpQ * m.crisisMult * k), gold: Math.round(Math.max(50, G.inc) * BAL.crisisGoldSec * m.crisisMult * k), boosted: k > 1 };
 }
 export function crisisFinish(correct) {
   const s = G.s; if (!s.crisis) return null;
@@ -483,6 +516,31 @@ export function crisisFinish(correct) {
 }
 export const crisisInfo = () => CRISES.find(c => c.id === G.s.crisis?.id);
 
+// ---------- 소식 이벤트 (1단계부터 2~4분마다) ----------
+const rnd = (a, b) => a + Math.random() * (b - a);
+function newsCheck() {
+  const s = G.s; if (!s.buildings.some(b => B[b.type])) return;
+  if (!s.nextNewsAt) s.nextNewsAt = now() + NEWS.everySec[0] * 1000;
+  if (now() < s.nextNewsAt) return;
+  s.nextNewsAt = now() + rnd(...NEWS.everySec) * 1000;
+  const titles = E.powerTitles(s), who = s.founded && s.nation ? s.nation : '우리 마을';
+  const badRate = NEWS.badRate * (titles.includes('sci') ? 0.5 : 1);
+  let ev;
+  if (Math.random() < badRate && s.storage > 10) {
+    const n = NEWS.bad[Math.floor(Math.random() * NEWS.bad.length)];
+    const half = titles.includes('mil');
+    const amt = Math.floor(s.storage * rnd(...NEWS.badCut) * (half ? 0.5 : 1));
+    s.storage = Math.max(0, s.storage - amt);
+    ev = { good: false, id: n.id, text: half && n.mil ? n.mil : n.text(who), amt, half };
+  } else {
+    const n = NEWS.good[Math.floor(Math.random() * NEWS.good.length)];
+    const amt = Math.max(30, Math.round(G.inc * rnd(...NEWS.goodSec)));
+    s.gold += amt;
+    ev = { good: true, id: n.id, text: n.text(who), amt };
+  }
+  save('news'); emit('news', ev);
+}
+
 // ---------- 선생님 테스트 마을 ----------
 // 재화 무한 · 모든 위인·유물(도감) 열림 · 7단계(모든 건물 열림) · 가장 큰 땅
 export function teacherSetup() {
@@ -490,6 +548,7 @@ export function teacherSetup() {
   s.teacher = true; s.pvp = false; s.studentNo = 0; s.name = '선생님';
   s.gold = INF; s.kp = INF;
   if (!s.teacherInit) { s.era = MAX_ERA; s.teacherInit = true; }
+  if (!s.founded) { s.founded = true; s.nation ||= '선생님 나라'; s.flag ||= { c: 1, m: 2 }; }
   s.mapSize = 10;
   for (const id of Object.keys(H)) if (!s.heroes[id]) s.heroes[id] = { lv: 1 };
   for (const r of RELICS) if (!(s.relics[r.id] > 0)) s.relics[r.id] = 1;
@@ -499,7 +558,7 @@ export function teacherSetup() {
 export function teacherEra(n) {
   const s = G.s; if (!s?.teacher) return no('선생님만 쓸 수 있어요.');
   n = Math.max(1, Math.min(MAX_ERA, n | 0));
-  s.era = n; s.completed = false; s.feePaid = false; s.combo = 0;
+  s.era = n; s.completed = false; s.feePaid = false; s.challengeEvent = null; s.combo = 0;
   recalc(); save('era'); emit('teacherEra', { era: n });
   return ok(`${n}단계 ${ERAS[n].name}(으)로 옮겼어요.`);
 }

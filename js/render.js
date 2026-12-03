@@ -1,11 +1,11 @@
 // =============================================================
 //  아이소메트릭 마을 렌더러 (캔버스) — 카메라·확대·클릭 판정·애니메이션
 // =============================================================
-import * as S from './sprites.js?v=202611271441';
-import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202611271441';
-import { B, D } from './data-buildings.js?v=202611271441';
-import { H } from './data-heroes.js?v=202611271441';
-import { ERAS } from './data-config.js?v=202611271441';
+import * as S from './sprites.js?v=202612032304';
+import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612032304';
+import { B, D } from './data-buildings.js?v=202612032304';
+import { H } from './data-heroes.js?v=202612032304';
+import { ERAS } from './data-config.js?v=202612032304';
 
 const ISL0 = -4, ISL1 = GRID + 3;   // 섬 범위 (타일)
 const tierOf = lv => lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
@@ -97,10 +97,12 @@ export class Renderer {
       const dist = Math.max(ao - i, i - (ao + an - 1), ao - j, j - (ao + an - 1));
       const dens = dist <= 1 ? 0.18 : inGrid ? 0.32 : edge <= 0 ? 0.2 : 0.45;
       const n = r() < dens ? (r() < 0.35 ? 2 : 1) : 0;
+      const flagSpot = j === ao + an && (i === ao + an - 1 || i === ao + an - 2);   // 깃대 자리는 비워 둬요
       for (let k = 0; k < n; k++) {
-        if (theme) { this.scenery.push({ i: i + (r() - 0.5) * 0.6, j: j + (r() - 0.5) * 0.6, spr: S.themeScenery(theme, r()) }); continue; }
+        if (theme) { const it = { i: i + (r() - 0.5) * 0.6, j: j + (r() - 0.5) * 0.6, spr: S.themeScenery(theme, r()) }; if (!flagSpot) this.scenery.push(it); continue; }
         const kind = r() < 0.55 ? 'pine' : r() < 0.6 ? 'round' : r() < 0.5 ? 'rock' : r() < 0.5 ? 'bush' : 'autumn';
-        this.scenery.push({ i: i + (r() - 0.5) * 0.6, j: j + (r() - 0.5) * 0.6, spr: S.treeSprite(kind, kind === 'pine' ? (r() < 0.4 ? 1.2 : 1) : 1, r()) });
+        const it = { i: i + (r() - 0.5) * 0.6, j: j + (r() - 0.5) * 0.6, spr: S.treeSprite(kind, kind === 'pine' ? (r() < 0.4 ? 1.2 : 1) : 1, r()) };
+        if (!flagSpot) this.scenery.push(it);
       }
     }
   }
@@ -207,6 +209,11 @@ export class Renderer {
     // --- 깊이 정렬 오브젝트 ---
     const objs = [];
     for (const sc of this.scenery) objs.push({ d: sc.i + sc.j, i: sc.i, j: sc.j, spr: sc.spr });
+    // v2.0: 마을 입구(앞쪽 모서리 왼편)에 우리 나라 깃발 — 건물 칸은 차지하지 않아요
+    if (state.founded && state.flag) {
+      const fo = activeOffset(state.mapSize), fn = state.mapSize, fi = fo + fn - 1.25, fj = fo + fn - 0.02;
+      objs.push({ d: fi + fj, i: fi, j: fj, spr: S.flagPoleSprite(state.flag, Math.floor(this.t * 3) % 3) });
+    }
     for (const b of state.buildings) {
       if (this.mode === 'move' && this.selected && this.selected.uid === b.uid && this.hover) continue;
       const spr = this.sprFor(state, b);

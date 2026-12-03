@@ -3,17 +3,17 @@
 //   전쟁 흐름: 공격 쪽 준비(주민·위인·퀴즈) → 선전포고 → 수비 쪽 ‘전쟁할까요?’
 //            → 거절 또는 수락 → 수비 쪽 준비 → 결과(양쪽이 각자 자기 마을에 반영)
 // =============================================================
-import { badWord } from './badwords.js?v=202611271441';
-import * as E from './economy.js?v=202611271441';
-import * as GM from './game.js?v=202611271441';
-import { G } from './game.js?v=202611271441';
-import * as S from './sprites.js?v=202611271441';
-import * as Q from './quiz.js?v=202611271441';
-import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202611271441';
-import { sfx } from './audio.js?v=202611271441';
-import { ERAS, BAL } from './data-config.js?v=202611271441';
-import { H } from './data-heroes.js?v=202611271441';
-import { sync } from './sync.js?v=202611271441';
+import { badWord } from './badwords.js?v=202612032304';
+import * as E from './economy.js?v=202612032304';
+import * as GM from './game.js?v=202612032304';
+import { G } from './game.js?v=202612032304';
+import * as S from './sprites.js?v=202612032304';
+import * as Q from './quiz.js?v=202612032304';
+import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612032304';
+import { sfx } from './audio.js?v=202612032304';
+import { ERAS, BAL } from './data-config.js?v=202612032304';
+import { H } from './data-heroes.js?v=202612032304';
+import { sync } from './sync.js?v=202612032304';
 
 const $ = id => document.getElementById(id);
 const { head, icon, esc, F } = kit;
@@ -177,7 +177,7 @@ function openPrep({ mode, target, war }) {
     const heroNames = heroes.map(id => H[id].name);
     if (attack) {
       try {
-        await sync.declareWar({ toId: target.id, to: { name: foe.name, no: foe.no }, from: { name: s.name, no: s.studentNo, era: s.era, avatar: s.avatar || 0, troops: p.troops, base: p.base, skill: Math.round(skill * 1000) / 1000, power: p.power, ratio, heroes: heroNames, correct, gold: Math.floor(s.gold) } });
+        await sync.declareWar({ toId: target.id, to: { name: foe.name, no: foe.no }, from: { name: s.name, nation: s.founded ? s.nation || '' : '', no: s.studentNo, era: s.era, avatar: s.avatar || 0, troops: p.troops, base: p.base, skill: Math.round(skill * 1000) / 1000, power: p.power, ratio, heroes: heroNames, correct, gold: Math.floor(s.gold) } });
         GM.declared();
       } catch (e) { console.warn(e); closeModal(); toast('선전포고를 보내지 못했어요. 인터넷을 확인해요.', 'bad'); return; }
       sfx('fanfare');
@@ -206,7 +206,8 @@ async function resolveDefend(war, { ratio, heroes, skill = 0, correct = 0 }, sil
   catch (e) { console.warn(e); resolveDefend.busy = null; toast('전쟁 결과를 저장하지 못했어요.', 'bad'); return; }
   const w = { ...war, to, result, status: 'done' }; wars.set(war.id, w);
   const winner = result.winner === 'a' ? war.from.name : s.name;
-  sendSys(`⚔ ${war.from.name} vs ${s.name} 전쟁 — ${winner}의 ${result.upset ? '실력 역전' : GRADE[result.grade]} 승리!${result.pay ? ` 배상금 엽전 ${F(result.pay)}` : ''}`);
+  const fromWho = war.from.nation ? `${war.from.nation}(${war.from.name})` : war.from.name, meWho = whoOf(s);
+  sendSys(`⚔ ${fromWho} vs ${meWho} 전쟁 — ${result.winner === 'a' ? fromWho : meWho}의 ${result.upset ? '실력 역전' : GRADE[result.grade]} 승리!${result.pay ? ` 배상금 엽전 ${F(result.pay)}` : ''}`);
   if (silent) { GM.applyWar(w, 'd'); toast(`${war.from.name}과(와)의 전쟁이 끝났어요. ${result.winner === 'd' ? '승리!' : '패배…'}`, result.winner === 'd' ? 'good' : 'bad', 'war'); updateHud(true); return; }
   showResult(w, 'd');
 }
@@ -479,7 +480,9 @@ async function sendChat(e) {
 }
 // 시스템 알림 (시대 돌파, 전쟁 결과)
 export function sendSys(text) { if (!sync.enabled || !G.s || G.s.teacher) return; sync.sendChat(G.s, text.slice(0, 80), 'sys').catch(e => console.warn(e)); }
-ctx.onEraWin = () => { const s = G.s; sendSys(s.completed ? `🎉 ${s.name}이(가) 모든 시대를 돌파해 역사를 완성했어요!` : `🎉 ${s.name}이(가) ${s.era}단계 ${ERAS[s.era].name}로 돌파했어요!`); };
+// 채팅 알림에 쓰는 이름: 국호(이름)
+export const whoOf = s => s?.founded && s.nation ? `${s.nation}(${s.name})` : s?.name || '';
+ctx.onEraWin = () => { const s = G.s; sendSys(s.completed ? `🎉 ${whoOf(s)}이(가) 모든 시대를 돌파해 역사를 완성했어요!` : `🎉 ${whoOf(s)}이(가) ${s.era}단계 ${ERAS[s.era].name}로 돌파했어요!`); };
 
 export function initSocial() {
   $('btnChat').addEventListener('click', () => { sfx('click'); toggleChat(); });

@@ -208,4 +208,19 @@ export const HEROES = [
     look: { hat: 'spacehelm', hair: '#1d1d1d', robe: '#2a2a5a', trim: '#ffe14a' } },
 ];
 
+// 4대 국력 분야 — mil 군사 · cul 문화 · eco 경제 · sci 과학 (건물에 배치하면 그 분야 점수가 올라요)
+const BRANCH = {
+  h_dangun: 'cul', h_jumong: 'mil', h_onjo: 'mil', h_hyeokgeose: 'cul',
+  h_gwanggaeto: 'mil', h_geunchogo: 'eco', h_seondeok: 'sci', h_euljimundeok: 'mil', h_gyebaek: 'mil',
+  h_jangbogo: 'eco', h_daejoyoung: 'mil', h_kimyusin: 'mil', h_wonhyo: 'cul',
+  h_seohee: 'cul', h_gangamchan: 'mil', h_wanggeon: 'eco', h_munikjeom: 'eco', h_choemuseon: 'sci',
+  h_sejong: 'cul', h_jangyeongsil: 'sci', h_yisunsin: 'mil', h_yiseonggye: 'mil', h_saimdang: 'cul', h_yisunji: 'sci', h_gwonyul: 'mil',
+  h_jeongjo: 'cul', h_jeongyakyong: 'sci', h_heojun: 'sci', h_kimhongdo: 'cul', h_hongdaeyong: 'sci', h_kimjeongho: 'eco',
+  h_yugwansun: 'cul', h_anjunggeun: 'cul', h_kimgu: 'cul', h_jusigyeong: 'cul', h_bangjeonghwan: 'cul', h_anchangho: 'eco',
+  h_ujangchun: 'sci', h_janggiryeo: 'sci', h_gwonjeongsaeng: 'cul',
+  h_choesundal: 'sci', h_hanbyeol: 'mil', h_nuri: 'sci',
+  h_rumi: 'cul', h_haram: 'eco', h_daon: 'mil',
+};
+for (const h of HEROES) h.branch = BRANCH[h.id] || 'cul';
+
 export const H = Object.fromEntries(HEROES.map(h => [h.id, h]));

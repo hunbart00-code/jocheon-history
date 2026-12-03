@@ -83,4 +83,17 @@ export const TECHS = [
     desc: '우리 마을의 이름이 은하 끝까지 알려져요.' },
 ];
 
+// 4대 국력 분야 — mil 군사 · cul 문화 · eco 경제 · sci 과학
+const BRANCH = {
+  metal_type: 'sci', rain_gauge: 'sci', geojunggi: 'sci', honcheonui: 'sci', jagyeongnu: 'sci',
+  daedong: 'eco', silhak: 'eco',
+  hunmin: 'cul', sanggam: 'cul', gwageo: 'cul',
+  singijeon: 'mil', daedongyeojido: 'mil',
+  telegraph: 'eco', semicon_t: 'eco', internet: 'sci', robot: 'sci',
+  ai_tutor: 'sci', sat_comm: 'mil', rocket_t: 'mil',
+  warp: 'mil', xeno_lang: 'cul', gravity: 'eco',
+  m_gold: 'eco', m_kp: 'sci', m_fame: 'cul',
+};
+for (const t of TECHS) t.branch = BRANCH[t.id] || 'sci';
+
 export const T = Object.fromEntries(TECHS.map(t => [t.id, t]));

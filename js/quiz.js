@@ -1,13 +1,13 @@
 // =============================================================
 //  문제 출제 엔진 — 현재 시대 70% + 이전 시대 30%, 오답 큐 재출제, 자동 생성 문제
 // =============================================================
-import { QUIZZES, QZ } from './data-quizzes.js?v=202611271441';
-import { RELICS, R } from './data-relics.js?v=202611271441';
-import { BUILDINGS, B } from './data-buildings.js?v=202611271441';
-import { HEROES, H } from './data-heroes.js?v=202611271441';
-import { BAL, HISTORY_ERA } from './data-config.js?v=202611271441';
-import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202611271441';
-import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202611271441';
+import { QUIZZES, QZ } from './data-quizzes.js?v=202612032304';
+import { RELICS, R } from './data-relics.js?v=202612032304';
+import { BUILDINGS, B } from './data-buildings.js?v=202612032304';
+import { HEROES, H } from './data-heroes.js?v=202612032304';
+import { BAL, HISTORY_ERA } from './data-config.js?v=202612032304';
+import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612032304';
+import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612032304';
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -23,7 +23,7 @@ function mask(text, name) {
 }
 
 // 자동 생성 문제 (유물·건물·위인 설명으로 이름 맞히기) — 교과서에 나오는 것만
-const GEN_SKIP = new Set(['주령구', '발해 치미', '이불병좌상', '칠지도', '해동통보', '나전 경함', '분청사기', '신기전', '문위우표', '청동 제단', '청자 가마터', '대동법 창고', '거북선 조선소', '스마트 타워', '근초고왕']);
+const GEN_SKIP = new Set(['주령구', '발해 치미', '이불병좌상', '칠지도', '해동통보', '나전 경함', '분청사기', '신기전', '문위우표', '청동 제단', '청자 가마터', '대동법 창고', '거북선 조선소', '스마트 타워', '근초고왕', '청동 주조소', '가야 철 대장간', '실학 공방', '광복군 훈련소', '육의전 시전', '귀주성']);
 // 8단계부터의 건물·유물은 교과서 내용이 아니라서 역사 문제로 만들지 않아요
 const RELICS_OK = RELICS.filter(r => !GEN_SKIP.has(r.name) && r.era <= HISTORY_ERA);
 const BLD_OK = BUILDINGS.filter(b => !GEN_SKIP.has(b.name) && b.era <= HISTORY_ERA);

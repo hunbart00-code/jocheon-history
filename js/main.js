@@ -1,22 +1,22 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202611271441';
-import { G } from './game.js?v=202611271441';
-import * as UI from './ui.js?v=202611271441';
-import { ctx } from './ui.js?v=202611271441';
-import { Renderer } from './render.js?v=202611271441';
-import * as S from './sprites.js?v=202611271441';
-import * as E from './economy.js?v=202611271441';
-import { B, D } from './data-buildings.js?v=202611271441';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202611271441';
-import { sync } from './sync.js?v=202611271441';
-import { preloadImages, uiImages } from './images.js?v=202611271441';
-import { initSocial } from './social.js?v=202611271441';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202611271441';
-import * as Title from './title.js?v=202611271441';
-import * as FS from './fullscreen.js?v=202611271441';
-import { startRoom } from './room.js?v=202611271441';
+import * as GM from './game.js?v=202612032304';
+import { G } from './game.js?v=202612032304';
+import * as UI from './ui.js?v=202612032304';
+import { ctx } from './ui.js?v=202612032304';
+import { Renderer } from './render.js?v=202612032304';
+import * as S from './sprites.js?v=202612032304';
+import * as E from './economy.js?v=202612032304';
+import { B, D } from './data-buildings.js?v=202612032304';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612032304';
+import { sync } from './sync.js?v=202612032304';
+import { preloadImages, uiImages } from './images.js?v=202612032304';
+import { initSocial } from './social.js?v=202612032304';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612032304';
+import * as Title from './title.js?v=202612032304';
+import * as FS from './fullscreen.js?v=202612032304';
+import { startRoom } from './room.js?v=202612032304';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -206,6 +206,14 @@ $('goal').addEventListener('click', UI.goalClick);
 // ---------- 게임 이벤트 ----------
 GM.on('eraUp', d => { setTimeout(() => sync.backup(G.s, 'era'), 1500); UI.celebrate(d); R.people = []; R.addFx({ kind: 'stars', i: 3.5, j: 3.5, life: 1.5 }); });
 GM.on('teacherEra', () => { R.people = []; R.sceneryKey = ''; R.fitPending = true; UI.updateHud(true); });
+GM.on('titles', ({ gained, lost }) => {
+  for (const k of gained) { sfx('levelup'); UI.toast(`${E.BRANCH_NAME[k]}강국! ${E.POWER_FX[k].text}`, 'good', 'crown'); }
+  for (const k of lost) UI.toast(`${E.BRANCH_NAME[k]}강국 칭호가 꺼졌어요`, 'bad', 'warn');
+});
+GM.on('news', ev => {
+  if (ev.good) { sfx('coin'); UI.toast(`${ev.text} 엽전 +${E.fmt(ev.amt)}`, 'good', 'coin'); }
+  else UI.toast(`${ev.text} 창고 엽전 -${E.fmt(ev.amt)}${ev.half ? ' (피해 절반)' : ''}`, 'bad', 'warn');
+});
 GM.on('rested', () => UI.toast('주민들이 다시 힘을 냈어요! 엽전 수익이 돌아왔어요', 'good', 'people'));
 GM.on('crisis', () => { const c = GM.crisisInfo(); sfx('alarm'); UI.toast(`위기 발생! ${c?.name} — 느낌표를 눌러 막아요!`, 'bad', 'warn'); });
 let fullWarned = 0;
@@ -219,7 +227,9 @@ function boot() {
   setSfx(G.s.settings.sfx); if (G.s.settings.bgm) setBgm(true);
   R.fitPending = true; UI.updateHud(true);
   if (G.awayGain > 1) setTimeout(() => UI.toast(`자리를 비운 동안 창고에 엽전 ${E.fmt(G.awayGain)}이 쌓였어요!`, 'good', 'coin'), 600);
-  if (G.s.newEraNotice) { delete G.s.newEraNotice; GM.save('era'); setTimeout(() => UI.newEraNews?.(), 900); }
+  const afterFound = () => { if (G.s.newEraNotice) { delete G.s.newEraNotice; GM.save('era'); setTimeout(() => UI.newEraNews?.(), 900); } };
+  // v2.0: 아직 나라를 세우지 않았으면 건국 화면 (기존 친구도 다음 접속 때 한 번)
+  if (!G.s.founded && !G.s.teacher) setTimeout(() => UI.foundScreen({ onDone: afterFound }), 500); else afterFound();
   // 내 마을에 놀러 온 친구들이 걸어 다니는 모습 보기 (구경만)
   if (sync.enabled && sync.docId && !G.s.teacher && !hostRoom) hostRoom = makeHostRoom();
   requestAnimationFrame(loop);

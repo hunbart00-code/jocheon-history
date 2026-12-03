@@ -1,11 +1,11 @@
 // =============================================================
 //  경제 엔진 — 순수 계산 함수 모음 (게임과 밸런스 시뮬레이터가 함께 사용)
 // =============================================================
-import { ERAS, BAL, EXPAND, MAX_ERA } from './data-config.js?v=202611271441';
-import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202611271441';
-import { H } from './data-heroes.js?v=202611271441';
-import { T } from './data-techs.js?v=202611271441';
-import { RELICS, R } from './data-relics.js?v=202611271441';
+import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612032304';
+import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612032304';
+import { H } from './data-heroes.js?v=202612032304';
+import { T } from './data-techs.js?v=202612032304';
+import { RELICS, R } from './data-relics.js?v=202612032304';
 
 export const GRID = 10;   // v1.7: 8 → 10 (예전 저장의 건물 좌표는 game.js migrate 에서 +1 옮겨요)
 
@@ -17,6 +17,9 @@ export function newState(profile = {}) {
     studentNo: profile.studentNo || 0,
     name: profile.name || '',
     avatar: profile.avatar || 0,
+    founded: false,         // v2.0: 건국(국호·깃발)을 마쳤는지
+    nation: '',             // 국호 (최대 8자)
+    flag: null,             // 깃발 { c: 색, m: 문양 } (sprites.js FLAGS)
     era: 1, mapSize: 4,
     gold: BAL.startGold, kp: 0, fame: 0,
     storage: 0,
@@ -36,6 +39,8 @@ export function newState(profile = {}) {
     feverUntil: 0,
     taReadyAt: 0, bossReadyAt: 0,
     crisis: null, nextCrisisAt: now + 3 * 60 * 1000,
+    challengeEvent: null,   // v2.0: 시대 돌파 역경 (응시료 낼 때 정해서 이길 때까지 유지)
+    nextNewsAt: now + 2 * 60 * 1000,   // v2.0: 다음 소식 이벤트 시각
     daily: { date: '', crisisHelps: 0, cheers: 0, wars: 0 },
     stats: { solved: 0, correct: 0, wrong: {}, playSec: 0, eraTimes: {}, subj: { math: 0, eng: 0, hist: 0 } },
     subj: 'hist',           // 퀴즈 과목: hist 한국사 · math 수학 · eng 영어 · mix 섞어서
@@ -74,7 +79,7 @@ export function getMods(s) {
   const m = {
     goldMult: 0, kpMult: 0, buildDisc: 0, upgradeDisc: 0, expandDisc: 0, relicDisc: 0, techDisc: 0,
     storageMin: BAL.storageMin, storageX2: 0, feverSec: BAL.feverSec, comboAdd: 0, bossKp: 0,
-    crisisMult: 1, fameMult: 0, taMult: 0, taCooldown: BAL.taCooldownMin, rareBonus: 0, synergyAdd: 0, shield: 0,
+    crisisMult: 1, fameMult: 0, taMult: 0, taCooldown: BAL.taCooldownMin, rareBonus: 0, synergyAdd: 0, shield: 0, warMult: 0,
   };
   const add = (type, v) => {
     switch (type) {
@@ -89,10 +94,57 @@ export function getMods(s) {
     const t = T[id]; if (!t || !lv) continue;
     add(t.type, t.v * lv);
   }
+  // 강국 칭호 상시 효과
+  for (const k of powerTitles(s)) { const e = POWER_FX[k]; m[e.type] = (m[e.type] || 0) + e.v; }
   for (const k of ['buildDisc', 'upgradeDisc', 'expandDisc', 'relicDisc', 'techDisc']) m[k] = Math.min(0.6, m[k]);
   m.taCooldown = Math.max(10, m.taCooldown);
   m.storageSec = m.storageMin * 60 * 2 ** m.storageX2;
   return m;
+}
+
+// ---------- 4대 국력 (군사·문화·경제·과학) ----------
+// 따로 투자하는 재화 없이, 무엇을 짓고 키우느냐로 저절로 계산돼요
+export const BRANCHES = ['mil', 'cul', 'eco', 'sci'];
+export const BRANCH_NAME = { mil: '군사', cul: '문화', eco: '경제', sci: '과학' };
+export const POWER_FX = {
+  mil: { type: 'warMult', v: 0.10, text: '전쟁 전투력 +10%' },
+  cul: { type: 'fameMult', v: 0.15, text: '명성 +15%' },
+  eco: { type: 'goldMult', v: 0.10, text: '엽전 수익 +10%' },
+  sci: { type: 'kpMult', v: 0.10, text: '퀴즈 KP +10%' },
+};
+export function powerStats(s) {
+  const P = BAL.power, p = { mil: 0, cul: 0, eco: 0, sci: 0 };
+  for (const b of s.buildings || []) {
+    const d = B[b.type]; if (!d?.branch || b.broken) continue;
+    p[d.branch] += d.era * (b.lv || 1) * P.bldg;
+    const h = b.heroId && H[b.heroId];
+    if (h?.branch) p[h.branch] += h.era * (s.heroes?.[b.heroId]?.lv || 1) * P.hero;
+  }
+  for (const [id, lv] of Object.entries(s.techs || {})) {
+    const t = T[id]; if (!t?.branch || !lv) continue;
+    p[t.branch] += Math.min(lv, P.techCap) * t.era * P.tech;
+  }
+  for (let e = 1; e <= MAX_ERA; e++) if (RELICS.some(r => r.era === e) && eraSetComplete(s, e)) p.cul += e * P.set;
+  for (const k of BRANCHES) p[k] = Math.round(p[k]);
+  return p;
+}
+// 지금 시대의 강국 기준치
+export function powerNeed(s) { const e = Math.min(MAX_ERA, s.era || 1); return BAL.power.need[e]; }
+// 강국 칭호 (여러 개 동시에 가능, 건물이 부서져 점수가 떨어지면 꺼져요)
+export function powerTitles(s, p = powerStats(s)) { const need = powerNeed(s); return BRANCHES.filter(k => p[k] >= need); }
+
+// 시대 돌파 역경에 어떻게 대응하느냐(k)에 따라 하트·보스 체력이 달라져요
+//  r = 20 + min(점수÷기준, 1.5)×48×상성 + 그 분야 강국 보너스 − 불리한 다른 칭호마다 5  (5~95)
+const AFF_MULT = { good: 1, normal: 0.55, bad: 0.2 };
+export function respondCalc(s, ev, k, p = powerStats(s)) {
+  const need = powerNeed(s), aff = AFFINITY[ev.kind]?.[k] || 'normal', titles = powerTitles(s, p);
+  let r = 20 + Math.min(p[k] / need, 1.5) * 48 * AFF_MULT[aff];
+  if (titles.includes(k)) r += aff === 'bad' ? 3 : 12;
+  r -= 5 * titles.filter(t => t !== k && AFFINITY[ev.kind]?.[t] === 'bad').length;
+  r = Math.max(5, Math.min(95, Math.round(r)));
+  const hearts = BAL.battleHearts + (r >= 80 ? 2 : r >= 60 ? 1 : 0) - (r < 35 ? 1 : 0);
+  const hp = Math.max(1, Math.round(ev.hp * (1.3 - 0.6 * r / 100)));
+  return { k, aff, r, hearts, hp };
 }
 
 // ---------- 시너지 ----------
@@ -175,7 +227,7 @@ export function heroWarBonus(s, ids) {
 //  실력(skill) = 전투 준비 퀴즈에서 얻은 보너스 합 (정답 +10%, 빠르면 최대 +5% 더 → 최대 +75%)
 export function warPower(s, { ratio = 1, heroes = [], skill = 0, defend = false } = {}) {
   const troops = Math.max(1, Math.round(population(s) * ratio));
-  const base = Math.round(troops * ERA_POWER[s.era] * 10 * (1 + heroWarBonus(s, heroes) + (defend ? BAL.war.defendBonus : 0)));
+  const base = Math.round(troops * ERA_POWER[s.era] * 10 * (1 + heroWarBonus(s, heroes) + (defend ? BAL.war.defendBonus : 0)) * (1 + getMods(s).warMult));
   return { troops, base, skill, power: Math.round(base * (1 + skill)) };
 }
 // 퀴즈 1문제의 실력 점수 (정답일 때만) — 3초 안이면 만점, 12초에 0
@@ -270,6 +322,7 @@ export function checkCond(s, c, syn = synergyInfo(s)) {
     case 'boss': return { cur: Object.values(s.bossWins).reduce((a, v) => a + v, 0), need: c.n };
     case 'wonder': return { cur: s.wonderStage, need: c.stage };
     case 'subj': return { cur: (s.stats.subj?.math || 0) + (s.stats.subj?.eng || 0), need: c.n };
+    case 'power': return { cur: powerTitles(s).length, need: c.n };
   }
   return { cur: 0, need: 1 };
 }

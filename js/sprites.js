@@ -3,7 +3,7 @@
 //  아이소메트릭 좌표: P(u, v, z)  u,v = 타일 단위(-0.5~0.5), z = 높이(px)
 //  * 선생님이 직접 만든 그림(PNG)을 쓰고 싶으면 data-buildings.js 에 img: '파일경로' 를 넣으면 됩니다.
 // =============================================================
-import { getImage } from './images.js?v=202611271441';
+import { getImage } from './images.js?v=202612032304';
 export const TW = 64, TH = 32;
 
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -517,6 +517,97 @@ const DRAW = {
     a.line(x + 6, y - 30, x + 6, y - 44, '#8a8f96', 1); a.ell(x + 6, y - 45, 4, 2, '#c9d1d9');
     const [fx, fy] = a.P(-0.4, 0.34, 0); a.flag(fx, fy, 18, '#ffffff'); a.ell(fx + 4, fy - 15, 1.5, 1.5, '#d23a3a');
   },
+  // ---------- v2.0: 빈 분야 채우는 건물 ----------
+  bronze_foundry(a) {
+    a.box(-0.44, -0.44, 0.44, 0.44, 0, 2, '#b8935f');
+    // 초가 지붕 작업장
+    a.box(-0.4, -0.42, 0.08, -0.02, 2, 14, '#a8835a', { noTop: true });
+    a.pillarsL(-0.4, 0.08, -0.02, 2, 14, 3, '#6b4220', 2);
+    a.roof(-0.4, -0.42, 0.08, -0.02, 14, 10, 0.07, C.straw, { lines: false, upturn: false });
+    // 화덕 + 쇳물
+    a.cyl(0.24, 0.18, 0.13, 2, 14, '#8a5a3a');
+    const [fx, fy] = a.P(0.24, 0.18, 14); a.ell(fx, fy, 5, 2.5, '#ff8a1a'); a.ell(fx, fy, 3, 1.5, '#ffe14a'); a.smoke(fx, fy - 6);
+    // 거푸집과 청동 거울·방울
+    const [x, y] = a.P(-0.12, 0.3, 2);
+    a.rect(x - 10, y - 4, 8, 4, '#9a8f78'); a.rect(x - 9, y - 3, 6, 2, '#ffb03a');
+    a.ell(x + 6, y - 6, 4, 4, '#c99a3a'); a.ell(x + 6, y - 6, 3, 3, '#4f9c86');
+    a.rect(x + 12, y - 8, 3, 6, '#c99a3a'); a.px(x + 13, y - 2, '#8a6a2a');
+  },
+  gaya_forge(a) {
+    a.box(-0.44, -0.44, 0.44, 0.44, 0, 2, '#9a8a72');
+    hanok(a, -0.38, -0.4, 0.12, -0.04, 2, { bh: 2, wh: 11, rh: 11, o: 0.08, roof: '#6a5a4a', wall: '#c9b08a', band: '#7a5a3a', pillar: '#5a3a1e', door: false });
+    // 굴뚝·불
+    a.box(-0.32, -0.36, -0.22, -0.26, 15, 34, '#7d5a3e'); const [cx, cy] = a.P(-0.27, -0.31, 34); a.smoke(cx, cy - 2);
+    // 모루와 덩이쇠 더미
+    const [x, y] = a.P(0.24, 0.12, 2);
+    a.rect(x - 6, y - 7, 12, 3, '#4a4f56'); a.rect(x - 3, y - 4, 6, 4, '#3a3f46'); a.rect(x - 1, y - 11, 6, 2, '#ff8a2a');
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) { const [p, q] = a.P(-0.2 + i * 0.08 + k * 0.04, 0.3, 2 + k * 2); a.rect(p - 4, q - 2, 8, 2, k % 2 ? '#6f7680' : '#5a6068'); }
+  },
+  gwiju(a) {
+    // 돌 성벽 + 성문 누각
+    a.box(-0.48, -0.16, 0.48, 0.2, 0, 17, '#a9a597', { top: '#bfbbad' });
+    for (let z = 4; z < 17; z += 4) a.L([-0.48, 0.2, z], [0.48, 0.2, z], '#86827a');
+    for (let i = 0; i < 8; i++) { const u = -0.46 + i * 0.125; a.box(u, 0.14, u + 0.07, 0.2, 17, 21, '#7d7a72'); }
+    const [x, y] = a.P(0, 0.2, 0); a.poly([[x - 6, y], [x - 6, y - 9], [x - 3, y - 12], [x + 3, y - 12], [x + 6, y - 9], [x + 6, y]], '#3a2a1e');
+    hanok(a, -0.2, -0.1, 0.2, 0.1, 17, { bh: 0, wh: 9, rh: 9, o: 0.1, pillar: '#9a2b2b' });
+    const [f, g] = a.P(-0.44, -0.1, 21); a.flag(f, g, 16, '#2f6fb3');
+    const [h, k] = a.P(0.42, -0.12, 21); a.flag(h, k, 16, '#d23a2f');
+  },
+  yugjeon(a) {
+    a.box(-0.46, -0.46, 0.46, 0.46, 0, 2, '#c8b890');
+    // 길게 늘어선 가게 행랑
+    a.box(-0.44, -0.42, 0.44, -0.06, 2, 14, '#e8dcc0', { noTop: true });
+    a.pillarsL(-0.44, 0.44, -0.06, 2, 14, 6, '#7a4a2a', 2);
+    a.roof(-0.44, -0.42, 0.44, -0.06, 14, 10, 0.07, C.giwa, { hip: 0.4 });
+    // 가게 앞 물건: 비단·무명·종이·어물
+    const cols = ['#d84f6a', '#f4f1ea', '#3c7fc4', '#e8d8a0', '#8fb0c8', '#6fae4c'];
+    for (let i = 0; i < 6; i++) { const u = -0.38 + i * 0.14; const [x, y] = a.P(u, 0.0, 2); a.rect(x - 4, y - 5, 8, 5, cols[i]); a.rect(x - 4, y - 6, 8, 1, shade(cols[i], -0.3)); }
+    const [sx, sy] = a.P(0.3, 0.34, 2); a.rect(sx - 1, sy - 22, 2, 22, '#6b4220'); a.rect(sx - 8, sy - 22, 14, 5, '#f4ecd2'); a.rect(sx - 6, sy - 20, 10, 1, '#3a2a1a');
+  },
+  silhak_shop(a) {
+    a.box(-0.44, -0.44, 0.44, 0.44, 0, 3, '#c8c0a6');
+    hanok(a, -0.38, -0.4, 0.2, 0.0, 3, { wh: 11, rh: 11, o: 0.09, bh: 2 });
+    // 거중기 (도르래 기둥)
+    const [x, y] = a.P(0.28, 0.24, 3);
+    a.line(x - 9, y, x - 2, y - 30, '#6b4220', 2); a.line(x + 9, y, x + 2, y - 30, '#6b4220', 2);
+    a.rect(x - 4, y - 31, 8, 2, '#8b5a2b'); a.ell(x, y - 26, 3, 3, '#5a3a1e'); a.ell(x, y - 26, 1.5, 1.5, '#c99a3a');
+    a.line(x, y - 26, x, y - 10, '#d8c89a', 1); a.box(0.24, 0.2, 0.34, 0.3, 3, 9, '#a9a597');
+    // 도면 두루마리
+    const [p, q] = a.P(-0.2, 0.3, 3); a.rect(p - 7, q - 4, 14, 4, '#f4ecd2'); a.rect(p - 5, q - 3, 3, 1, '#3a6a9a'); a.rect(p + 1, q - 2, 4, 1, '#3a6a9a');
+  },
+  liberation_camp(a) {
+    a.q([[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]], '#b8a27a');
+    // 막사 2동
+    const tent = (u0, v0, u1, v1) => { a.box(u0, v0, u1, v1, 0, 8, '#6f7a52', { noTop: true }); a.roof(u0, v0, u1, v1, 8, 9, 0.04, '#5f6a45', { lines: false, upturn: false, hip: 0.1 }); };
+    tent(-0.44, -0.44, -0.04, -0.2); tent(0.06, -0.44, 0.44, -0.2);
+    // 훈련용 목책·과녁
+    for (let i = 0; i < 5; i++) { const [x, y] = a.P(-0.42 + i * 0.1, 0.34, 0); a.rect(x, y - 8, 2, 8, '#7a4a24'); }
+    const [tx, ty] = a.P(0.3, 0.26, 0); a.rect(tx - 1, ty - 10, 2, 10, '#6b4220'); a.ell(tx, ty - 14, 5, 5, '#f4f1ea'); a.ell(tx, ty - 14, 3, 3, '#d23a3a'); a.ell(tx, ty - 14, 1, 1, '#f4f1ea');
+    // 태극기
+    const [fx, fy] = a.P(0.0, 0.05, 0); a.rect(fx, fy - 30, 1, 30, '#5a3a1e'); a.rect(fx + 1, fy - 30, 11, 7, '#ffffff'); a.ell(fx + 6, fy - 27, 2, 2, '#d23a3a'); a.rect(fx + 5, fy - 27, 3, 1, '#2a5fb3');
+  },
+  defense_base(a) {
+    a.box(-0.46, -0.46, 0.46, 0.46, 0, 3, '#9aa08a');
+    a.box(-0.38, -0.4, 0.1, 0.0, 3, 16, '#7a8a6a', { top: '#8f9f7e' });
+    for (let i = 0; i < 4; i++) { const [x, y] = a.P(-0.32 + i * 0.12, 0.0, 9); a.rect(x - 2, y - 2, 4, 3, '#cfe6f2'); }
+    // 레이더 돔과 통신 탑
+    a.dome(0.26, -0.24, 0.14, 3, 14, '#eef2f4');
+    const [x, y] = a.P(0.28, 0.24, 3); a.line(x, y, x, y - 34, '#6a7078', 2); a.line(x - 5, y, x, y - 20, '#6a7078'); a.line(x + 5, y, x, y - 20, '#6a7078');
+    a.rect(x - 4, y - 36, 8, 2, '#d23a3a');
+    // 헬기 착륙장
+    const [h, k] = a.P(-0.18, 0.28, 3); a.ell(h, k, 10, 5, '#5a5f66'); a.rect(h - 3, k - 3, 1, 6, '#f2c230'); a.rect(h + 2, k - 3, 1, 6, '#f2c230'); a.rect(h - 3, k, 6, 1, '#f2c230');
+  },
+  space_museum(a) {
+    a.q([[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]], '#8a8fa8');
+    a.box(-0.42, -0.42, 0.42, 0.12, 0, 14, '#e8ecf2', { top: '#f6f8fb', right: '#b8c0cc' });
+    a.bandL(-0.42, 0.42, 0.12, 8, 12, '#5ab0e8');
+    a.dome(0, -0.15, 0.22, 14, 12, '#c9d4e2');
+    // 앞마당: 첨성대 모형 + 작은 로켓
+    const [x, y] = a.P(-0.24, 0.32, 0); for (let k = 0; k < 4; k++) a.rect(x - 4 + k * 0.5, y - 4 - k * 4, 8 - k, 4, '#d8ccae');
+    const [r, q] = a.P(0.26, 0.3, 0); a.rect(r - 2, q - 24, 5, 22, '#f4f6f8'); a.poly([[r - 2, q - 24], [r + 0.5, q - 30], [r + 3, q - 24]], '#d23a3a');
+    a.poly([[r - 4, q - 2], [r - 2, q - 8], [r - 2, q - 2]], '#2f6fb3'); a.poly([[r + 5, q - 2], [r + 3, q - 8], [r + 3, q - 2]], '#2f6fb3');
+    const [dx, dy] = a.P(0, 0.12, 0); a.rect(dx - 4, dy - 9, 8, 9, '#4a5a6a');
+  },
   // ---------- 10단계 외계 (상상) ----------
   xenolab(a) {
     a.box(-0.42, -0.42, 0.42, 0.42, 0, 4, '#4a3a6a', { top: '#6a5a9a' });
@@ -1026,6 +1117,10 @@ const BOSS_LOOK = {
   b_imjin:  { armor: '#7a2f2f', trim: '#e0b040', helm: '#2a2a2a', banner: '#e8e8e8', ch: '倭' },
   b_byeongja:{ armor: '#3f4a3c', trim: '#d9c08a', helm: '#4a4f56', banner: '#c9a24a', ch: '淸' },
   b_yangyo: { armor: '#2f4a6b', trim: '#f2f2f2', helm: '#1a2a3a', banner: '#2f4a6b', ch: '艦' },
+  e_raid:   { armor: '#7a5a3a', trim: '#c9a24a', helm: '#5a3a22', banner: '#6a4a2a', ch: '狄' },
+  e_wa:     { armor: '#5a2f4a', trim: '#e0b040', helm: '#2a2a2a', banner: '#f2f2f2', ch: '倭' },
+  e_trade:  { armor: '#3a4a6a', trim: '#e0c060', helm: '#2a2a3a', banner: '#3a6a8a', ch: '商' },
+  e_open:   { armor: '#2a2a3a', trim: '#e0b040', helm: '#1a1a24', banner: '#e8e8e8', ch: '開' },
 };
 export function bossCanvas(id, size = 96) {
   const ov = getImage('bosses', id); if (ov) return fitCanvas(ov, size);
@@ -1064,6 +1159,56 @@ export function bossCanvas(id, size = 96) {
     R(28, 32, 8, 2, '#3a6a3a');
     R(20, 2, 2, 10, '#5a8a5a'); R(42, 2, 2, 10, '#5a8a5a'); a.ell(21, 2, 3, 3, '#ff7ad8'); a.ell(43, 2, 3, 3, '#5ef0e8');
     R(10, 38, 6, 4, '#ffe14a'); R(48, 38, 6, 4, '#ffe14a');
+  } else if (id === 'e_drought' || id === 'e_famine') {
+    // 가뭄·흉년: 이글거리는 해 + 갈라진 땅 (흉년은 시든 벼)
+    a.ell(32, 18, 13, 13, '#ff9a2a'); a.ell(32, 18, 9, 9, '#ffd84a');
+    for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6; a.line(32 + Math.cos(t) * 15, 18 + Math.sin(t) * 15, 32 + Math.cos(t) * 21, 18 + Math.sin(t) * 21, '#ff7a1a', 2); }
+    R(27, 16, 3, 2, '#8a2a1a'); R(35, 16, 3, 2, '#8a2a1a'); R(29, 22, 7, 2, '#8a2a1a');
+    R(2, 40, 60, 22, '#b8864a'); R(2, 40, 60, 3, '#d8a65a');
+    for (const [x0, y0, x1, y1] of [[10, 44, 16, 52], [16, 52, 12, 60], [16, 52, 24, 56], [36, 44, 32, 52], [32, 52, 40, 60], [48, 46, 54, 54], [54, 54, 50, 61]]) a.line(x0, y0, x1, y1, '#6a4422', 1);
+    if (id === 'e_famine') for (let k = 0; k < 4; k++) { const x = 10 + k * 14; a.line(x, 44, x + 3, 32, '#9a8a3a', 1); a.line(x + 3, 32, x + 8, 35, '#b8a24a', 1); R(x + 7, 35, 2, 2, '#c8b25a'); }
+  } else if (id === 'e_plague') {
+    // 돌림병: 초록 세균 덩어리
+    a.ell(32, 34, 20, 18, '#5aa83a'); a.ell(28, 28, 8, 6, '#7ac85a');
+    for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5; const x = 32 + Math.cos(t) * 22, y = 34 + Math.sin(t) * 20; a.line(32 + Math.cos(t) * 18, 34 + Math.sin(t) * 16, x, y, '#3a7a2a', 2); a.ell(x, y, 3, 3, '#a8e05a'); }
+    a.ell(25, 32, 4, 5, '#fff'); a.ell(39, 32, 4, 5, '#fff'); R(25, 32, 2, 3, '#1a1a1a'); R(39, 32, 2, 3, '#1a1a1a');
+    R(26, 42, 12, 3, '#2a4a1a'); R(28, 42, 2, 2, '#fff'); R(34, 42, 2, 2, '#fff');
+  } else if (id === 'e_refugee') {
+    // 유민: 보따리를 진 사람들
+    for (const [x, c] of [[14, '#8a7a6a'], [32, '#a8907a'], [50, '#7a6a5a']]) {
+      a.poly([[x - 9, 62], [x - 7, 36], [x + 7, 36], [x + 9, 62]], c); R(x - 5, 22, 10, 13, '#e8b88a'); R(x - 6, 19, 12, 5, '#2a2a2a');
+      R(x - 3, 27, 2, 2, '#1a1a1a'); R(x + 1, 27, 2, 2, '#1a1a1a'); R(x - 2, 31, 4, 1, '#7a4a3a');
+      a.ell(x + 8, 40, 6, 6, '#c9a46a'); R(x + 6, 33, 4, 3, '#a8844a');
+    }
+  } else if (id === 'e_pirate') {
+    // 해적선: 검은 돛 + 해골 깃발
+    R(0, 50, 64, 14, '#2f6fb3'); for (let i = 0; i < 6; i++) R(4 + i * 11, 53 + (i % 2) * 4, 6, 1, '#8fd0f5');
+    a.poly([[6, 46], [58, 46], [52, 56], [12, 56]], '#5a3a1e'); R(6, 46, 52, 2, '#7a5a2e');
+    R(31, 6, 3, 40, '#3a2a1a'); a.poly([[14, 10], [31, 8], [31, 40], [16, 38]], '#2a2a2e'); a.poly([[34, 12], [50, 14], [48, 38], [34, 40]], '#3a3a3e');
+    a.ell(23, 22, 4, 4, '#f4f0e6'); R(21, 24, 1, 1, '#1a1a1a'); R(24, 24, 1, 1, '#1a1a1a'); a.line(18, 28, 28, 32, '#f4f0e6', 1); a.line(28, 28, 18, 32, '#f4f0e6', 1);
+    a.poly([[34, 4], [44, 6], [34, 9]], '#c8352b');
+  } else if (id === 'e_debt' || id === 'e_imf') {
+    // 나랏빚·외환 위기: 돈 자루 + 떨어지는 그래프
+    a.ell(26, 44, 18, 16, '#c9a46a'); R(20, 26, 12, 6, '#a8844a'); a.line(18, 30, 34, 30, '#7a5a2a', 2);
+    g.fillStyle = '#5a3a1a'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id === 'e_imf' ? '$' : '빚', 26, 46);
+    R(40, 4, 22, 26, '#f4f0e6'); R(40, 4, 22, 2, '#8a9aa8');
+    a.line(43, 9, 49, 13, '#c8352b', 2); a.line(49, 13, 53, 11, '#c8352b', 2); a.line(53, 11, 59, 25, '#c8352b', 2); a.poly([[55, 25], [61, 26], [59, 20]], '#c8352b');
+    for (const [x, y] of [[48, 50], [54, 56], [44, 58]]) { a.ell(x, y, 4, 2.5, '#f2c230'); a.ell(x, y - 1, 3, 1.5, '#ffe27a'); }
+  } else if (id === 'e_station') {
+    // 고장 난 우주 정거장: 꺾인 태양 전지판 + 불꽃
+    g.fillStyle = '#0d1b3d'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+    R(24, 26, 16, 12, '#c9d1d9'); R(28, 22, 8, 4, '#9aa3ad'); R(29, 29, 6, 4, '#5ab0e8');
+    R(6, 28, 16, 8, '#2f5fa8'); for (let i = 0; i < 3; i++) R(8 + i * 5, 28, 1, 8, '#1a3a6a');
+    a.poly([[42, 34], [58, 42], [55, 48], [40, 38]], '#2f5fa8');
+    for (const [x, y] of [[44, 24], [48, 30], [40, 20]]) { R(x, y, 2, 2, '#ffe14a'); R(x + 2, y - 2, 1, 1, '#ff8a2a'); }
+    R(30, 40, 4, 6, '#ff4a3a'); R(31, 46, 2, 3, '#ffd84a');
+    for (const [x, y] of [[10, 10], [54, 12], [12, 54]]) R(x, y, 1, 1, '#fff');
+  } else if (id === 'e_signal') {
+    // 외계 신호: 퍼져 나가는 전파 + 커다란 눈
+    g.fillStyle = '#1a0a3a'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 4; k++) { g.strokeStyle = ['#5ef0e8', '#8a5ad0', '#ff7ad8', '#5ef0e8'][k]; g.lineWidth = 2; g.beginPath(); g.arc(32, 32, 8 + k * 6, -0.7, 0.7); g.stroke(); g.beginPath(); g.arc(32, 32, 8 + k * 6, Math.PI - 0.7, Math.PI + 0.7); g.stroke(); }
+    a.ell(32, 32, 7, 5, '#e8f8ff'); a.ell(32, 32, 3.5, 3.5, '#6a3aa0'); a.ell(32, 32, 1.5, 1.5, '#111'); R(30, 30, 1, 1, '#fff');
+    for (const [x, y] of [[10, 12], [54, 10], [8, 50], [52, 54]]) R(x, y, 1, 1, '#fff');
   } else {
     const L = BOSS_LOOK[id] || BOSS_LOOK.e_han;
     // 깃발
@@ -1264,4 +1409,70 @@ export function spriteHit(spr, lx, ly) {
   const x = Math.floor(lx * r), y = Math.floor(ly * r);
   if (x < 0 || y < 0 || x >= W || y >= Hh) return false;
   return spr.mask[y * W + x] === 1;
+}
+
+// =============================================================
+//  나라 깃발 — 색 6 × 문양 6 중 18종 (s.flag = { c: 색 번호, m: 문양 번호 })
+// =============================================================
+export const FLAG_COLORS = ['#d23a3a', '#2f6fb3', '#2a9d5c', '#f2b630', '#7a4ab0', '#2b2b33'];
+export const FLAG_MARKS = ['해', '달', '별', '산', '물결', '꽃'];
+// 색마다 문양 3개씩 → 18종 (문양도 색 3개씩 고르게)
+export const FLAGS = [];
+for (let c = 0; c < 6; c++) for (let k = 0; k < 3; k++) FLAGS.push({ c, m: (c + k * 2) % 6 });
+export const flagKey = f => f ? `${f.c | 0}_${f.m | 0}` : '';
+function markColor(c) { return c === 3 ? '#b8322b' : '#fff6dc'; }
+// 깃발 무늬만 (w×h 직사각형 안에)
+function drawFlagFace(g, f, w, h) {
+  const bg = FLAG_COLORS[(f?.c | 0) % 6], mc = markColor(f?.c | 0), m = (f?.m | 0) % 6;
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = shade(bg, -0.22); g.fillRect(0, h - Math.max(1, h * 0.08), w, Math.max(1, h * 0.08));
+  const cx = w / 2, cy = h / 2, r = h * 0.28;
+  g.fillStyle = mc; g.strokeStyle = mc; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (m === 0) {        // 해
+    g.beginPath(); g.arc(cx, cy, r * 0.8, 0, Math.PI * 2); g.fill();
+    g.lineWidth = Math.max(1, h * 0.07);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 1.1, cy + Math.sin(a) * r * 1.1); g.lineTo(cx + Math.cos(a) * r * 1.55, cy + Math.sin(a) * r * 1.55); g.stroke(); }
+  } else if (m === 1) { // 달
+    g.beginPath(); g.arc(cx, cy, r * 1.25, 0, Math.PI * 2); g.fill();
+    g.fillStyle = bg; g.beginPath(); g.arc(cx + r * 0.6, cy - r * 0.25, r * 1.05, 0, Math.PI * 2); g.fill();
+  } else if (m === 2) { // 별
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.6 : r * 1.45; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    g.closePath(); g.fill();
+  } else if (m === 3) { // 산
+    g.beginPath(); g.moveTo(w * 0.14, h * 0.8); g.lineTo(w * 0.4, h * 0.22); g.lineTo(w * 0.56, h * 0.5); g.lineTo(w * 0.68, h * 0.36); g.lineTo(w * 0.88, h * 0.8); g.closePath(); g.fill();
+    g.fillStyle = bg; g.beginPath(); g.moveTo(w * 0.4, h * 0.22); g.lineTo(w * 0.34, h * 0.34); g.lineTo(w * 0.46, h * 0.34); g.closePath(); g.fill();
+  } else if (m === 4) { // 물결
+    g.lineWidth = Math.max(1.5, h * 0.11);
+    for (const yy of [0.36, 0.64]) { g.beginPath(); for (let x = w * 0.12; x <= w * 0.88; x += 1) g.lineTo(x, h * yy + Math.sin((x / w) * Math.PI * 4) * h * 0.08); g.stroke(); }
+  } else {              // 꽃
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; g.beginPath(); g.arc(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 0.85, r * 0.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = c3(f); g.beginPath(); g.arc(cx, cy, r * 0.45, 0, Math.PI * 2); g.fill();
+  }
+}
+function c3(f) { return (f?.c | 0) === 3 ? '#fff6dc' : '#f2c230'; }
+const flagCache = new Map();
+// 화면용 깃발 그림 (테두리 포함)
+export function flagCanvas(f, w = 48) {
+  const h = Math.round(w * 2 / 3), c = cnv(w, h), g = c.getContext('2d');
+  g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); drawFlagFace(g, f, w, h); g.restore();
+  g.strokeStyle = 'rgba(40,24,12,.75)'; g.lineWidth = Math.max(1, w / 32); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth);
+  return c;
+}
+export function flagURL(f, w = 48) { const k = flagKey(f) + '|' + w; if (!flagCache.has(k)) flagCache.set(k, flagCanvas(f, w).toDataURL()); return flagCache.get(k); }
+// 마을 입구 깃대 (펄럭이는 3장면)
+export function flagPoleSprite(f, frame = 0) {
+  return makeSprite(`flagpole_${flagKey(f)}_${frame}`, 40, 64, 10, 60, a => {
+    const g = a.g;
+    // 받침돌
+    a.ell(10, 59, 6, 3, '#8f8a7d'); a.ell(10, 58, 5, 2.4, '#b9b4a6');
+    // 깃대
+    a.rect(9, 12, 2, 46, '#6b4220'); a.rect(10, 12, 1, 46, '#8b5a2b'); a.ell(10, 11, 2, 2, '#f2c230');
+    // 깃발 (세로줄마다 물결처럼 흔들기)
+    const fw = 26, fh = 17, face = cnv(fw, fh), fg = face.getContext('2d'); drawFlagFace(fg, f, fw, fh);
+    for (let x = 0; x < fw; x++) {
+      const dy = Math.round(Math.sin(x / fw * Math.PI * 1.6 - frame * 2.1) * 1.6 * (x / fw));
+      g.drawImage(face, x, 0, 1, fh, 11 + x, 13 + dy, 1, fh);
+    }
+  });
 }

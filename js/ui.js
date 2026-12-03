@@ -1,22 +1,22 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202611271441';
-import * as GM from './game.js?v=202611271441';
-import { G } from './game.js?v=202611271441';
-import * as S from './sprites.js?v=202611271441';
-import { VERSION } from './mode.js?v=202611271441';
-import * as Q from './quiz.js?v=202611271441';
-import { sfx, setBgm, setSfx } from './audio.js?v=202611271441';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA } from './data-config.js?v=202611271441';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202611271441';
-import { HEROES, H } from './data-heroes.js?v=202611271441';
-import { TECHS, T } from './data-techs.js?v=202611271441';
-import { RELICS, R, RARITY } from './data-relics.js?v=202611271441';
-import { QZ } from './data-quizzes.js?v=202611271441';
-import { sync } from './sync.js?v=202611271441';
-import { Renderer } from './render.js?v=202611271441';
-import { startRoom, EMOTES, OX } from './room.js?v=202611271441';
+import * as E from './economy.js?v=202612032304';
+import * as GM from './game.js?v=202612032304';
+import { G } from './game.js?v=202612032304';
+import * as S from './sprites.js?v=202612032304';
+import { VERSION } from './mode.js?v=202612032304';
+import * as Q from './quiz.js?v=202612032304';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612032304';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES } from './data-config.js?v=202612032304';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612032304';
+import { HEROES, H } from './data-heroes.js?v=202612032304';
+import { TECHS, T } from './data-techs.js?v=202612032304';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612032304';
+import { QZ } from './data-quizzes.js?v=202612032304';
+import { sync } from './sync.js?v=202612032304';
+import { Renderer } from './render.js?v=202612032304';
+import { startRoom, EMOTES, OX } from './room.js?v=202612032304';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -107,7 +107,7 @@ function confirmBox(msg, yes, okText = '확인', danger = false) {
 }
 
 // ---------- HUD ----------
-let shownGold = 0, shownKp = 0, lastHud = 0;
+let shownGold = 0, shownKp = 0, lastHud = 0, hudFlag = null;
 export function updateHud(force = false) {
   const s = G.s; if (!s) return;
   const t = performance.now(); if (!force && t - lastHud < 90) return; lastHud = t;
@@ -126,7 +126,9 @@ export function updateHud(force = false) {
   document.querySelector('.store').classList.toggle('full', ratio >= 0.999);
   $('eraNum').textContent = s.era + '단계'; $('eraNum').classList.toggle('long', s.era >= 10);
   $('eraName').textContent = s.completed ? '역사 완성!' : ERAS[s.era].name;
-  $('pName').textContent = s.name || '이름'; $('pNo').textContent = s.teacher ? `테스트 마을 · ${s.classCode}` : `출석번호 ${s.studentNo || 0}번`;
+  $('pName').textContent = s.name || '이름'; $('pNo').textContent = s.teacher ? `테스트 마을 · ${s.classCode}` : s.founded && s.nation ? s.nation : `출석번호 ${s.studentNo || 0}번`;
+  const fk = s.founded ? S.flagKey(s.flag) : '';
+  if (fk !== hudFlag) { hudFlag = fk; const pf = $('pFlag'); pf.classList.toggle('hidden', !fk); if (fk) pf.src = S.flagURL(s.flag, 48); }
   // 돌파 게이지
   const cs = E.conditions(s);
   const frac = s.completed ? 1 : cs.reduce((a, c) => a + Math.min(1, c.cur / c.need), 0) / cs.length;
@@ -177,6 +179,10 @@ function goal() {
     if (c.type === 'boss') return ['역사 퀴즈 → 보스전에서 침략을 막아요!', 'quiz'];
     if (c.type === 'subj') return [`퀴즈에서 ‘수학’이나 ‘영어’를 골라 ${c.need}문제를 맞혀요 (${c.cur}/${c.need})`, 'quiz'];
     if (c.type === 'wonder') return [s.wonder ? `대역사 공사를 이어 가요 (${s.wonderStage}/5)` : '대역사 부지를 정하고 공사를 시작해요', 'wonder'];
+    if (c.type === 'power') {
+      const p = E.powerStats(s), need = E.powerNeed(s), k = E.BRANCHES.slice().sort((a, z) => p[z] - p[a])[0];
+      return [`강국 칭호 · ${E.BRANCH_NAME[k]} ${F(p[k])}/${F(need)}`, 'conds'];
+    }
   }
   return ['시대 돌파 조건 완료! 오른쪽 ‘도전하기’를 눌러요!', 'challenge'];
 }
@@ -203,7 +209,7 @@ export function openShop(tab = 'b') {
         const inc = d.inc * E.globalGoldMult(s, G.mods);
         body += `<div class="card ${locked ? 'locked' : ''} ${n ? 'owned' : ''}">
           <span class="tag">${n}/${max}채</span>
-          <div class="top"><img src="${bldgURL(d.id)}" alt=""><div><h5>${d.name}</h5><div class="sub">초당 +${F(inc)} 엽전</div></div></div>
+          <div class="top"><img src="${bldgURL(d.id)}" alt=""><div><h5>${d.name}</h5><div class="sub">${brChip(d.branch)}초당 +${F(inc)} 엽전</div></div></div>
           <div class="desc">${d.desc}</div>
           ${locked ? `<button class="btn gray off" disabled>${icon('lock')} ${era}단계</button>` :
             n >= max ? `<button class="btn gray off" disabled>최대 개수</button>` :
@@ -273,7 +279,7 @@ export function openBuildingPanel(b) {
     const evolveSoon = BAL.evolveLv.includes(b.lv + 1);
     el.innerHTML = `<button class="x" id="bpX">✕</button>
       <div class="head"><img src="${bldgURL(b.type, tier)}" alt=""><div style="flex:1">
-        <h3>${def.name}</h3><div class="stars">${'★'.repeat(b.lv)}<span style="color:#d9c9a8">${'★'.repeat(BAL.maxLv - b.lv)}</span></div>
+        <h3>${brChip(def.branch)}${def.name}</h3><div class="stars">${'★'.repeat(b.lv)}<span style="color:#d9c9a8">${'★'.repeat(BAL.maxLv - b.lv)}</span></div>
         <div class="muted">${def.era}단계 · ${ERAS[def.era].name} · Lv.${b.lv}</div></div></div>
       <dl class="info"><dt>초당 수익</dt><dd>+${F(inc)}</dd>${max ? '' : `<dt>다음 레벨</dt><dd style="color:#2a8a3a">+${F(incNext)}${evolveSoon ? ' (진화!)' : ''}</dd>`}</dl>
       ${syns.length ? `<div>${syns.map(x => `<span class="syn-tag">♥ ${x.name}</span>`).join('')}</div>` : partners.length ? `<div class="muted">옆에 두면 시너지: ${partners.map(x => B[x.a === b.type ? x.b : x.a].name).join(', ')}</div>` : ''}
@@ -331,7 +337,7 @@ export function openHeroes(tab = 'h') {
         const st = s.heroes[h.id], avail = E.heroAvailable(s, h), at = GM.heroAt(h.id);
         body += `<div class="card ${!avail ? 'locked' : ''} ${st ? 'owned' : ''}">
           ${st ? `<span class="tag">Lv.${st.lv}</span>` : ''}
-          <div class="top"><img class="portrait" src="${S.portraitURL(h, 64)}" alt=""><div><h5>${h.name}</h5><div class="sub">${h.title}</div></div></div>
+          <div class="top"><img class="portrait" src="${S.portraitURL(h, 64)}" alt=""><div><h5>${h.name}</h5><div class="sub">${brChip(h.branch)}${h.title}</div></div></div>
           <div class="eff">★ ${h.passive.text}</div>
           <div class="sub">찰떡 건물: ${B[h.fav].name} (+0.5배)</div>
           <div class="desc">${h.desc}</div>
@@ -405,7 +411,7 @@ export function openLab() {
   if (s.era < 4) { lockedInfo('역사 연구소', 'flask', 4, 'KP를 투자해 영구 능력치를 올리는 12종 연구가 기다려요. 금속활자, 대동법, 측우기, 거중기…'); return; }
   const body = `<p class="muted" style="margin:0 0 .6em">KP를 투자하면 영원히 효과가 이어지는 연구예요. (완료한 연구 ${Object.values(s.techs).filter(v => v > 0).length}/${TECHS.length})</p><div class="grid">${TECHS.map(t => {
     const lv = s.techs[t.id] || 0, avail = s.era >= t.era, max = lv >= t.maxLv, c = E.techCost(s, t.id, G.mods);
-    return `<div class="card ${!avail ? 'locked' : ''} ${lv ? 'owned' : ''}"><span class="tag">${lv}/${t.maxLv}</span><h5>${t.name}</h5>
+    return `<div class="card ${!avail ? 'locked' : ''} ${lv ? 'owned' : ''}"><span class="tag">${lv}/${t.maxLv}</span><h5>${brChip(t.branch)}${t.name}</h5>
       <div class="lvbar">${Array.from({ length: t.maxLv }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
       <div class="eff">${lv ? '지금: ' + t.effect(lv) : '효과: ' + t.effect(1)}${!max && lv ? ' → ' + t.effect(lv + 1) : ''}</div>
       <div class="desc">${t.desc}</div>
@@ -466,6 +472,7 @@ export function openSettings() {
     <div class="set-line" style="flex-wrap:wrap"><span>시대 바로 가기<br><small class="muted">그 시대의 퀴즈·보스전·건물을 시험해 볼 수 있어요.</small></span><div class="era-jump">${Array.from({ length: MAX_ERA }, (_, i) => i + 1).map(n => `<button class="btn ${n === s.era ? 'gold' : ''}" data-era="${n}" title="${ERAS[n].name}">${n}</button>`).join('')}</div></div>
     <div class="set-line"><span>교사 화면 (진도 보기·멈춤·채팅 관리)</span><a class="btn green" href="admin.html" target="_blank" style="text-decoration:none">교사 화면 열기</a></div>` : `<div class="set-line"><span>전쟁 허용 (친구와 전쟁)<br><small class="muted">켜면 친구가 선전포고할 수 있어요. 거절도 할 수 있어요.</small></span><button class="switch ${s.pvp ? 'on' : ''}" id="swPvp" aria-label="전쟁 허용"></button></div>
     <div class="set-line"><span>내 정보</span><button class="btn" id="stProfile">이름·번호·얼굴 바꾸기</button></div>`}
+    <div class="set-line"><span>나라 ${s.founded ? `<img class="nation-flag" src="${S.flagURL(s.flag, 48)}" alt=""> ${esc(s.nation)}` : ''}</span><button class="btn" id="stNation">국호·깃발 바꾸기</button></div>
     <h4>${icon('book')} 백업 코드 (다른 기기로 옮기기)</h4>
     <p class="muted">지금은 이 기기(브라우저)에 저장돼요. 아래 코드를 복사해 두면 다른 크롬북에서도 이어서 할 수 있어요.</p>
     <textarea class="code" id="codeOut" readonly>${GM.exportCode()}</textarea>
@@ -478,6 +485,7 @@ export function openSettings() {
   $('swBgm').onclick = () => { s.settings.bgm = !s.settings.bgm; setBgm(s.settings.bgm); $('swBgm').classList.toggle('on', s.settings.bgm); GM.save('settings'); };
   $('sheet').querySelectorAll('[data-era]').forEach(b => b.onclick = () => { const r = GM.teacherEra(Number(b.dataset.era)); sfx('click'); toast(r.msg, r.ok ? 'good' : 'bad'); openSettings(); });
   if ($('stProfile')) $('stProfile').onclick = () => { closeModal(); startScreen(true); };
+  $('stNation').onclick = () => { sfx('click'); closeModal(); foundScreen({ onCancel: () => {} }); };
   if ($('swPvp')) $('swPvp').onclick = () => { const r = GM.setPvp(!s.pvp); sfx(r.ok ? 'click' : 'wrong'); toast(r.msg, r.ok ? 'good' : 'bad', 'war'); $('swPvp').classList.toggle('on', !!s.pvp); };
   $('stCopy').onclick = async () => { const t = $('codeOut'); t.select(); try { await navigator.clipboard.writeText(t.value); toast('복사했어요!', 'good'); } catch (e) { toast('코드를 길게 눌러 직접 복사해 주세요.'); } };
   $('stImport').onclick = () => { const v = $('codeIn').value.trim(); if (!v) return; confirmBox('지금 마을을 백업 코드의 마을로 바꿀까요?', () => { const r = GM.importCode(v); toast(r.msg, r.ok ? 'good' : 'bad'); ctx.renderer.fitPending = true; ctx.renderer.sceneryKey = ''; }); };
@@ -510,8 +518,8 @@ export function openRanking(tab = rankTab) {
     const meRow = rows.find(x => x.d.id === sync.docId);
     const top = rows.slice(0, 3);
     const order = [top[1], top[0], top[2]];
-    const podium = top.length ? `<div class="podium">${order.map((x, k) => x ? `<div class="pd p${x.rank <= 3 ? x.rank : 3} ${x.d.id === sync.docId ? 'me' : ''}"><div class="medal">${x.rank}</div><img src="${avatarURL(x.m.avatar || 0)}" alt=""><b>${esc(x.m.name)}</b><span>${R0.fmt(x.v, x.m)}</span><i></i></div>` : '<div class="pd empty"></div>').join('')}</div>` : '';
-    const list = rows.slice(3).map(x => `<div class="rk ${x.d.id === sync.docId ? 'me' : ''}"><b>${x.rank}</b><img src="${avatarURL(x.m.avatar || 0)}" alt=""><span class="nm">${esc(x.m.name)} <small>${x.m.studentNo}번</small></span><span class="vl">${R0.fmt(x.v, x.m)}</span></div>`).join('');
+    const podium = top.length ? `<div class="podium">${order.map((x, k) => x ? `<div class="pd p${x.rank <= 3 ? x.rank : 3} ${x.d.id === sync.docId ? 'me' : ''}"><div class="medal">${x.rank}</div><img src="${avatarURL(x.m.avatar || 0)}" alt=""><b>${esc(x.m.name)}</b>${x.m.nation ? `<small class="pd-nat">${natHtml(x.m)}</small>` : ''}<span>${R0.fmt(x.v, x.m)}</span><i></i></div>` : '<div class="pd empty"></div>').join('')}</div>` : '';
+    const list = rows.slice(3).map(x => `<div class="rk ${x.d.id === sync.docId ? 'me' : ''}"><b>${x.rank}</b><img src="${avatarURL(x.m.avatar || 0)}" alt=""><span class="nm">${natHtml(x.m)}${esc(x.m.name)} <small>${x.m.studentNo}번</small></span><span class="vl">${R0.fmt(x.v, x.m)}</span></div>`).join('');
     $('rankBody').innerHTML = `<div class="rank-me">${meRow ? `나는 <b>${meRow.rank}위</b> / ${rows.length}명 · ${R0.fmt(meRow.v, meRow.m)}` : R0.note || '아직 순위에 없어요. 열심히 해 봐요!'}</div>
       ${podium}<div class="rk-list">${list || (rows.length ? '' : '<div class="muted" style="text-align:center">아직 같은 학급 코드로 들어온 친구가 없어요.</div>')}</div>
       ${R0.note ? `<p class="muted" style="text-align:center">${R0.note}</p>` : ''}`;
@@ -521,6 +529,9 @@ export function openRanking(tab = rankTab) {
   GM.save('rank'); sync.flush();
   sync.classmates(true).then(list => { rankList = list; draw(); }).catch(e => { console.warn(e); if ($('rankBody')) $('rankBody').innerHTML = '<p>랭킹을 불러오지 못했어요. 잠시 뒤 다시 해 보세요.</p>'; });
 }
+
+// 국호 + 작은 깃발 (친구 목록·랭킹)
+const natHtml = m => m?.nation ? `<span class="fr-nation"><img src="${S.flagURL(m.flag, 48)}" alt="">${esc(m.nation)}</span> ` : '';
 
 // ---------- 친구 마을 ----------
 export const STICKERS = [
@@ -550,7 +561,7 @@ export function openFriends() {
       return `<div class="card fr" style="${mine ? 'border-color:#f2b234' : ''}">
         <b style="color:${i < 3 ? '#c8352b' : '#8a6a4a'}">${i + 1}</b>
         <img src="${avatarURL(sm.avatar || 0)}" alt="">
-        <div class="fr-info"><h5>${esc(sm.name)} <span class="muted">${sm.studentNo}번${mine ? ' · 나' : ''}</span></h5>
+        <div class="fr-info"><h5>${natHtml(sm)}${esc(sm.name)} <span class="muted">${sm.studentNo}번${mine ? ' · 나' : ''}</span></h5>
           <div class="sub">${sm.era}단계 ${ERAS[sm.era]?.name || ''} · 명성 ${F(sm.fame || 0)} · 건물 ${sm.buildings}채${sm.completed ? ' · 역사 완성!' : ''}</div>${tags ? `<div class="tags">${tags}</div>` : ''}</div>
         ${mine ? '' : `<div class="fr-act">${sm.pvp && G.s.pvp && !sync.classControl.warOff ? `<button class="btn red" data-war="${esc(d.id)}">${icon('war')} 선전포고</button>` : ''}<button class="btn green" data-visit="${esc(d.id)}">놀러 가기</button></div>`}
       </div>`;
@@ -570,7 +581,7 @@ export function visitFriend(d, vopt = {}) {
   ov.innerHTML = `<canvas id="visitCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
     <div class="panel" style="position:absolute;top:.8em;left:50%;transform:translateX(-50%);font-size:1.4em;gap:.6em">
       <img src="${avatarURL(d.summary?.avatar || 0)}" style="width:2em;height:2em;image-rendering:pixelated;border-radius:.3em" alt="">
-      <span>${own ? '우리 마을 · 친구들과 함께 놀기' : `${esc(d.name)}의 마을 · ${d.era}단계 ${ERAS[d.era]?.name || ''}`}</span></div>
+      <span>${own ? '우리 마을 · 친구들과 함께 놀기' : `${d.founded && d.nation ? `<span class="fr-nation"><img src="${S.flagURL(d.flag, 48)}" alt="">${esc(d.nation)}</span> · ` : ''}${esc(d.name)}의 마을 · ${d.era}단계 ${ERAS[d.era]?.name || ''}`}</span></div>
     <div class="av-layer" id="visitTags"></div>
     <div class="v-hint" id="vHint">방향키로 걷기 · 숫자 1~6 감정 표현 · 반짝이는 보물을 주워요</div>
     <div class="v-stat" id="vStat"></div>
@@ -781,11 +792,11 @@ export function worldNotice(text) {
 export function newsModal() {
   const row = (ic, b, t) => `<li>${icon(ic)}<div><b>${b}</b><span>${t}</span></div></li>`;
   openModal(`${head('새 소식', 'star')}<div class="sh-body"><ul class="news-list">
-    ${row('clock', '새 시대 3개가 열렸어요', '8 현대 대한민국 → 9 우주 시대 → 10 외계 시대')}
-    ${row('book', '수학·영어 문제', '퀴즈에서 과목(한국사·수학·영어·섞어서)을 골라 풀어요')}
-    ${row('museum', '새 건물 12종 · 유물 18종', '끝없이 올릴 수 있는 연구도 생겼어요')}
-    ${row('save', '저장 버튼', '오른쪽 위 저장 버튼을 누르면 바로 학급 서버에 저장돼요')}
-    ${row('star', '새 첫 화면', '밤하늘에 떠 있는 시대의 섬에서 출발해요')}
+    ${row('crown', '건국', '국호와 깃발을 정해 우리 나라를 세워요')}
+    ${row('star', '4대 국력', '군사·문화·경제·과학 — 강국 칭호를 얻으면 힘이 세져요')}
+    ${row('war', '시대 돌파 역경', '역경마다 어울리는 대응을 골라 맞서요')}
+    ${row('museum', '새 건물 8채', '시대마다 네 분야 건물이 모두 생겼어요')}
+    ${row('coin', '나라 소식', '풍년·축제·도적 떼… 가끔 소식이 와요')}
   </ul><p class="muted" style="text-align:center;margin:.6em 0 0">히스토리 빌더 v${VERSION}</p>
   <div style="text-align:center;margin-top:.6em"><button class="btn gold" data-close style="font-size:1.25em">확인</button></div></div>`, 'narrow');
 }
@@ -810,6 +821,15 @@ export function showClosed(on, msg = '') {
 }
 
 // ---------- 시대 돌파 조건 ----------
+// ---------- 4대 국력 ----------
+export const brChip = k => k ? `<span class="br br-${k}">${E.BRANCH_NAME[k]}</span>` : '';
+function powerHtml(s) {
+  const p = E.powerStats(s), need = E.powerNeed(s), titles = E.powerTitles(s, p);
+  return `<div class="power">${E.BRANCHES.map(k => `<div class="pw pw-${k} ${titles.includes(k) ? 'on' : ''}">
+      <b>${E.BRANCH_NAME[k]}${titles.includes(k) ? '강국' : ''}</b>
+      <div class="pw-bar"><i style="width:${Math.min(100, p[k] / need * 100)}%"></i><em>${F(p[k])} / ${F(need)}</em></div>
+      <small>${E.POWER_FX[k].text}</small></div>`).join('')}</div>`;
+}
 export function openConds() {
   const s = G.s;
   if (s.completed) { openModal(`${head('역사 완성!', 'trophy')}<div class="sh-body" style="text-align:center"><h4 style="justify-content:center">모든 시대를 돌파했어요!</h4><p>이제 퀴즈를 풀 때마다 명성이 올라가요. 학급 최고의 역사가에 도전하세요!</p><button class="btn" data-close>좋아요</button></div>`, 'narrow'); return; }
@@ -817,8 +837,11 @@ export function openConds() {
   const next = ERAS[s.era + 1];
   openModal(`${head(`${s.era}단계 · ${era.name} 돌파 조건`, 'star')}<div class="sh-body">
     <div class="conds">${cs.map(c => `<div class="cond ${c.done ? 'done' : ''}"><span class="ck">${c.done ? '✓' : ''}</span><span>${c.label}</span><span class="n">${c.type === 'mapSize' ? (c.done ? '완료' : `${s.mapSize}×${s.mapSize}`) : `${Math.min(c.cur, c.need)}/${c.need}`}</span></div>`).join('')}
-      <div class="cond boss-cond"><img src="${S.bossURL(GM.eraBoss().id)}" alt=""><span>보스 <b>${GM.eraBoss().name}</b> 물리치기 (체력 ${GM.eraBoss().hp})</span><span class="n">응시료 ${s.feePaid ? '납부 완료' : era.fee + ' KP'}</span></div></div>
-    <p class="muted">정답이면 공격, 틀리면 내 하트가 1개 줄어요(하트 ${BAL.battleHearts}개). 응시료는 이길 때까지 한 번만 내요.</p>
+      ${(() => { const ev = GM.eraEvent(); return ev
+        ? `<div class="cond boss-cond"><img src="${S.bossURL(ev.id)}" alt=""><span>역경 <b>${ev.name}</b> <span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span></span><span class="n">응시료 납부 완료</span></div>`
+        : `<div class="cond boss-cond"><span class="ev-pics">${GM.eraEventList().map(e => `<img src="${S.bossURL(e.id)}" alt="">`).join('')}</span><span>역경 ${GM.eraEventList().length}가지 중 하나</span><span class="n">응시료 ${s.feePaid ? '납부 완료' : era.fee + ' KP'}</span></div>`; })()}</div>
+    ${powerHtml(s)}
+    <p class="muted">응시료는 이길 때까지 한 번만 내요.</p>
     ${next ? `<h4>${icon('star')} 돌파하면 열리는 것 — ${next.name}</h4><div class="list">${next.unlocks.map(u => `<div><span>${u}</span></div>`).join('')}</div>` : '<h4>마지막 시대예요! 돌파하면 역사 완성!</h4>'}
     <div style="text-align:right;margin-top:1em"><button class="btn ${ready ? 'gold' : 'off'}" id="cGo">${icon('bolt')} 도전하기</button></div></div>`, 'narrow');
   $('cGo').onclick = () => { if (!ready) { sfx('wrong'); toast('조건을 먼저 모두 채워요!', 'bad'); return; } runChallenge(); };
@@ -998,7 +1021,7 @@ function runBoss(boss) {
 // =============================================================
 function soldierURL(era, side, f) { return S.soldierSprite(era, side, f).img.toDataURL(); }
 export function runBattle(opt) {
-  const s = G.s, boss = opt.boss, maxHp = boss.hp, maxHeart = BAL.battleHearts;
+  const s = G.s, boss = opt.boss, maxHp = boss.hp, maxHeart = opt.hearts || BAL.battleHearts;
   let hp = maxHp, hearts = maxHeart, streak = 0, over = false, timer = null, lastQ = null, n = 0;
   quizBusy = true;
   const sol = [0, 1].map(f => soldierURL(s.era, 'me', f));
@@ -1070,19 +1093,48 @@ export function runBattle(opt) {
     });
   };
   // 보스 소개
-  $('btQ').innerHTML = `<div class="bt-intro"><p>${esc(boss.story || '')}</p><p class="muted">보스 체력 ${maxHp} · 내 하트 ${maxHeart}개 · ${BAL.battleCrit}연속 정답부터는 2칸씩 깎는 필살 공격!</p><button class="btn red" id="btGo" style="font-size:1.3em">${icon('war')} 출전!</button></div>`;
+  $('btQ').innerHTML = `<div class="bt-intro">${opt.introHtml || `<p>${esc(boss.story || '')}</p>`}<p class="muted">보스 체력 ${maxHp} · 내 하트 ${maxHeart}개 · ${BAL.battleCrit}연속 정답부터는 2칸씩 깎는 필살 공격!</p><button class="btn red" id="btGo" style="font-size:1.3em">${icon('war')} 출전!</button></div>`;
   $('btGo').onclick = () => { sfx('alarm'); ask(); };
 }
 
 // ---------- 시대 돌파 보스전 ----------
 export function runChallenge() {
   const r = GM.challengeStart(); if (!r.ok) { sfx('wrong'); toast(r.msg, 'bad'); return; }
-  const s = G.s, boss = GM.eraBoss();
-  runBattle({
-    title: `시대 돌파 — ${ERAS[s.era].name} 지키기!`, boss, eras: boss.mix ? undefined : [s.era], subj: boss.mix ? 'mix' : undefined, closeOnWin: true,
-    onWin: () => { GM.challengeWin(); ctx.onEraWin?.(boss); return ''; },
-    onLose: () => { GM.save('challenge'); return '<p class="muted">응시료는 다시 내지 않아요. 틀린 문제를 복습하고 바로 다시 도전해요!</p>'; },
-    retry: () => runChallenge(),
+  const ev = GM.eraEvent() || GM.eraBoss();
+  sfx('alarm'); cutscene(ev, () => chooseResponse(ev));
+}
+// 역경 컷신: 그림 + 이야기 + 상대 대사 한 줄
+function cutscene(ev, next) {
+  const s = G.s, theme = ERAS[s.era].theme || '';
+  openModal(`<div class="cut cut-${ev.kind} ${theme}">
+      <div class="cut-art"><img src="${S.bossURL(ev.id)}" alt=""><span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span><h2>${esc(ev.name)}</h2></div>
+      <p class="cut-story">${esc(ev.story || '')}</p>
+      <div class="cut-line"><b>${esc(ev.foe)}</b><q>${esc(ev.line || '')}</q></div>
+      <div class="cut-foot"><button class="btn red" id="cutGo">${icon('war')} 대응하기 ▶</button></div>
+    </div>`, 'narrow cut-sheet');
+  $('cutGo').onclick = () => { sfx('click'); next(); };
+}
+// 대응 4택: 유리 초록 · 불리 빨강, 결과(하트·보스 체력)로 보여 줘요
+function chooseResponse(ev) {
+  const s = G.s, p = E.powerStats(s), titles = E.powerTitles(s, p);
+  const opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p));
+  openModal(`${head(`${esc(ev.name)} — 어떻게 대응할까요?`, 'war')}<div class="sh-body">
+    <div class="resp-grid">${opts.map(o => `<button class="resp ${o.aff}" data-r="${o.k}">
+        <b>${RESPONSES[o.k]}</b>
+        <small>${brChip(o.k)}${F(p[o.k])}${titles.includes(o.k) ? ` · ${E.BRANCH_NAME[o.k]}강국` : ''}${o.aff === 'good' ? ' · 유리' : o.aff === 'bad' ? ' · 불리' : ''}</small>
+        <span class="res">${icon('heart')} 하트 ${o.hearts} · 보스 체력 ${o.hp}</span>
+      </button>`).join('')}</div></div>`, 'narrow');
+  $('sheet').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+    const o = opts.find(x => x.k === b.dataset.r); sfx(o.aff === 'good' ? 'levelup' : 'click');
+    const boss = { ...ev, hp: o.hp };
+    runBattle({
+      title: `${RESPONSES[o.k]} — ${ev.name}`, boss, hearts: o.hearts,
+      eras: ev.mix ? undefined : [s.era], subj: ev.mix ? 'mix' : undefined, closeOnWin: true,
+      introHtml: `<p><b>${RESPONSES[o.k]}</b>${o.aff === 'good' ? ' · 유리' : o.aff === 'bad' ? ' · 불리' : ''}</p>`,
+      onWin: () => { GM.challengeWin(); ctx.onEraWin?.(ev); return ''; },
+      onLose: () => { GM.save('challenge'); return '<p class="muted">응시료는 다시 내지 않아요. 틀린 문제를 복습하고 바로 다시 도전해요!</p>'; },
+      retry: () => { const r = GM.challengeStart(); if (!r.ok) { toast(r.msg, 'bad'); return; } chooseResponse(GM.eraEvent() || ev); },
+    });
   });
 }
 
@@ -1093,7 +1145,7 @@ export function runCrisis() {
   const info = GM.crisisInfo(); const rw = GM.crisisReward();
   quizBusy = true;
   const q = Q.nextQuestion(s, { eras: [s.era], types: ['mc', 'ox'], useWrongQueue: false }); Q.remember(s, q);
-  openModal(`${head(`위기! ${info?.name || ''}`, 'warn')}<div class="qz-top"><span class="combo">${esc(info?.text || '')}</span><span class="earn">해결 보상 ${F(rw.kp)} KP + 엽전 ${F(rw.gold)}</span></div>
+  openModal(`${head(`위기! ${info?.name || ''}`, 'warn')}<div class="qz-top"><span class="combo">${esc(info?.text || '')}</span><span class="earn">해결 보상 ${F(rw.kp)} KP + 엽전 ${F(rw.gold)}${rw.boosted ? ' · 강국 1.5배' : ''}</span></div>
     <div class="qz-body">${qHtml(q)}${choicesHtml(q)}<div id="fb"></div><div class="qz-foot"><span class="muted">오늘 해결 ${s.daily.crisisHelps}/${BAL.crisisDaily}회</span><button class="btn hidden" id="qNext" data-close>마을로</button></div></div>`, 'quizsheet', () => { quizBusy = false; });
   bindAnswer(q, (ans, btn) => {
     const right = Q.checkAnswer(q, ans); markChoices(q, btn, right);
@@ -1115,6 +1167,49 @@ export function celebrate({ from, to, completed }) {
   const cols = ['#ffd84a', '#e8443a', '#3d8fe0', '#3cbf5a', '#ffffff', '#b06ae0'];
   for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'confetti'; c.style.left = Math.random() * 100 + '%'; c.style.background = cols[i % cols.length]; c.style.animationDuration = 2 + Math.random() * 2.5 + 's'; c.style.animationDelay = Math.random() * 1.2 + 's'; ov.appendChild(c); }
   $('celOk').onclick = () => { sfx('click'); ghostOut(ov); ov.classList.add('hidden'); ov.innerHTML = ''; updateHud(true); };
+}
+
+// ---------- 건국 (국호·깃발) ----------
+export function foundScreen(opt = {}) {
+  const s = G.s; if (!s) return;
+  let fl = s.flag ? { c: s.flag.c, m: s.flag.m } : { ...S.FLAGS[Math.floor(Math.random() * S.FLAGS.length)] };
+  const ov = $('overlay'); ov.classList.remove('hidden', 'visit', 'leaving'); ov.style.background = '';
+  ov.innerHTML = `<form class="start found" id="foundForm">
+    <h1 class="logo">건국</h1>
+    <div class="fd-row">
+      <div class="fd-prev"><div class="fd-pole"><img id="fdFlag" src="${S.flagURL(fl, 144)}" alt=""></div><b id="fdName">${esc(s.nation || '')}</b><small>${esc(s.name || '')}</small></div>
+      <div class="fd-pick">
+        <label>국호<input id="fdNation" maxlength="8" required value="${esc(s.nation || '')}" placeholder="예: 한빛" autocomplete="off"></label>
+        <div class="fd-flags">${S.FLAGS.map((f, i) => `<button type="button" data-fl="${i}" class="${S.flagKey(f) === S.flagKey(fl) ? 'on' : ''}"><img src="${S.flagURL(f, 60)}" alt=""></button>`).join('')}</div>
+        <p id="fdMsg"></p>
+        <button class="btn gold" type="submit">${s.founded ? '바꾸기' : '건국!'}</button>
+      </div>
+    </div>
+    ${opt.onCancel ? '<button type="button" class="st-back" id="fdBack">닫기</button>' : ''}
+  </form>`;
+  const close = () => { ghostOut(ov); ov.classList.add('hidden'); ov.innerHTML = ''; };
+  $('fdNation').oninput = () => { $('fdName').textContent = $('fdNation').value.trim(); $('fdMsg').textContent = ''; };
+  ov.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => {
+    fl = { ...S.FLAGS[Number(b.dataset.fl)] }; sfx('click');
+    ov.querySelectorAll('[data-fl]').forEach(x => x.classList.toggle('on', x === b));
+    $('fdFlag').src = S.flagURL(fl, 144);
+  });
+  if (opt.onCancel) $('fdBack').onclick = () => { sfx('click'); close(); opt.onCancel(); };
+  $('foundForm').onsubmit = e => {
+    e.preventDefault();
+    const r = GM.found($('fdNation').value, fl);
+    if (!r.ok) { sfx('wrong'); $('fdMsg').textContent = r.msg; return; }
+    const first = !opt.onCancel;
+    close(); hudFlag = null; updateHud(true);
+    if (first) {
+      sfx('fanfare');
+      const fx = document.createElement('div'); fx.className = 'found-burst';
+      fx.innerHTML = `<img src="${S.flagURL(G.s.flag, 144)}" alt=""><b>${esc(G.s.nation)}</b>`;
+      document.body.appendChild(fx); setTimeout(() => fx.remove(), 2600);
+    } else sfx('click');
+    opt.onDone?.();
+  };
+  setTimeout(() => { if (!s.nation) $('fdNation')?.focus(); }, 300);
 }
 
 // ---------- 시작 화면 ----------

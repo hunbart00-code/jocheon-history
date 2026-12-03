@@ -92,6 +92,43 @@ BUILDINGS.push(
     desc: '먼 별까지 한 번에 이어 주는 상상의 문이에요. 은하 연합의 친구들이 우리 마을을 찾아와요.' },
 );
 
+// ---- v2.0: 4대 국력 빈 분야를 채우는 건물 (시대마다 군사·문화·경제·과학이 다 있게) ----
+BUILDINGS.push(
+  { id: 'bronze_foundry', era: 1, name: '청동 주조소', kp: 220, gold: 1500, inc: 22,
+    desc: '구리와 주석을 녹여 청동 거울·방울·칼을 만들던 곳이에요. 거푸집에 쇳물을 부어 모양을 떴어요.' },
+  { id: 'gaya_forge', era: 2, name: '가야 철 대장간', kp: 500, gold: 30000, inc: 160,
+    desc: '가야는 질 좋은 철을 많이 만들었어요. 덩이쇠를 화폐처럼 쓰고 바다 건너 왜와 낙랑에 수출했어요.' },
+  { id: 'gwiju', era: 4, name: '귀주성', kp: 4500, gold: 10000000, inc: 7000,
+    desc: '1019년 강감찬 장군이 쳐들어온 거란군을 크게 물리친 곳이에요(귀주 대첩).' },
+  { id: 'yugjeon', era: 5, name: '육의전 시전', kp: 12000, gold: 180000000, inc: 60000,
+    desc: '조선 한양 종로에 있던 여섯 가지 큰 가게예요. 비단·무명·명주·종이·모시·어물을 나라의 허락을 받아 팔았어요.' },
+  { id: 'silhak_shop', era: 6, name: '실학 공방', kp: 34000, gold: 3500000000, inc: 700000,
+    desc: '백성의 생활에 쓸모 있는 학문을 연구하던 실학자들처럼, 새 농기구와 기계를 만들어 시험하는 곳이에요.' },
+  { id: 'liberation_camp', era: 7, name: '광복군 훈련소', kp: 100000, gold: 85000000000, inc: 10000000,
+    desc: '1940년 대한민국 임시 정부가 만든 한국광복군이 나라를 되찾기 위해 훈련하던 곳이에요.' },
+  { id: 'defense_base', era: 8, name: '국토 방위 기지', kp: 190000, gold: 3500000000000, inc: 430000000,
+    desc: '우리 땅과 바다, 하늘을 지키는 국군의 기지예요. 재난이 났을 때 국민을 돕는 일도 해요.' },
+  { id: 'space_museum', era: 9, name: '우주 박물관', kp: 520000, gold: 130000000000000, inc: 16000000000,
+    desc: '첨성대부터 누리호까지, 하늘을 연구해 온 우리 역사를 한곳에 모은 박물관이에요.' },
+);
+
+// 4대 국력 분야 — mil 군사 · cul 문화 · eco 경제 · sci 과학 (economy.js powerStats)
+const BRANCH = {
+  umjip: 'eco', goindol: 'mil', altar: 'cul', bronze_foundry: 'sci',
+  cheomseong: 'sci', muryeong: 'cul', gwanggaeto_bi: 'mil', gaya_forge: 'eco',
+  bulguksa: 'cul', seokguram: 'sci', sanggyeong: 'eco', cheonghaejin: 'mil',
+  kiln: 'cul', byeokrando: 'eco', janggyeong: 'sci', gwiju: 'mil',
+  jiphyeonjeon: 'sci', gyeongbok: 'cul', turtleship: 'mil', yugjeon: 'eco',
+  hwaseong: 'mil', gyujanggak: 'cul', daedong_store: 'eco', silhak_shop: 'sci',
+  dongnipmun: 'cul', gyeongin: 'eco', smarttower: 'sci', liberation_camp: 'mil',
+  ktx: 'eco', olympic88: 'cul', semicon: 'sci', airport: 'eco', defense_base: 'mil',
+  naro: 'sci', radiotel: 'sci', spacestation: 'eco', moonbase: 'mil', space_museum: 'cul',
+  xenolab: 'cul', crystal: 'sci', floatgarden: 'eco', stargate: 'mil',
+};
+for (const b of BUILDINGS) b.branch = BRANCH[b.id] || null;
+// 시대 순서대로 (건설 목록에서 같은 시대끼리 모이게)
+BUILDINGS.sort((a, z) => a.era - z.era);
+
 // 꾸미기 (수익 없음, 칸 차지) — fame 값이 있으면 명성으로 해금
 export const DECOR = [
   { id: 'd_pine', name: '소나무', era: 1, gold: 40, desc: '사계절 푸른 소나무예요.' },

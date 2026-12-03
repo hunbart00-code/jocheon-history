@@ -959,3 +959,81 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 
 /* 마을 주인 이름표 */
 .av-tag.owner .av-name { background: rgba(32,110,48,0.9); color: #eaffd8; }
+
+/* ---------- v2.0 건국 (국호·깃발) ---------- */
+.hud-top .player .av-wrap { position: relative; display: inline-flex; flex: none; }
+.hud-top .player img.p-flag { position: absolute; right: -0.45em; bottom: -0.3em; width: 1.6em; height: 1.07em; border-radius: 0.15em; border: 0.1em solid #fff6dc; background: none; box-shadow: 0 0.1em 0.25em rgba(0,0,0,.45); image-rendering: auto; }
+.hud-top .player img.p-flag.hidden { display: none; }
+.start.found { width: min(48em, 96vw); padding: 1.1em 1.5em 1.2em; }
+.start.found .logo { font-size: 2.6em; margin-bottom: 0.2em; }
+.fd-row { display: grid; grid-template-columns: 15em 1fr; gap: 1.2em; align-items: center; }
+.fd-prev { display: flex; flex-direction: column; align-items: center; gap: 0.3em; }
+.fd-pole { position: relative; width: 13em; height: 10.5em; }
+.fd-pole::before { content: ''; position: absolute; left: 0.4em; top: 0.2em; bottom: -0.4em; width: 0.45em; border-radius: 0.3em; background: linear-gradient(90deg, #8b5a2b, #5a3a1e); }
+.fd-pole::after { content: ''; position: absolute; left: 0.22em; top: -0.25em; width: 0.8em; height: 0.8em; border-radius: 50%; background: #f2c230; box-shadow: 0 0.1em 0 #a8781a; }
+.fd-pole img { position: absolute; left: 0.85em; top: 0.4em; width: 11.6em; height: 7.73em; border-radius: 0.2em; transform-origin: left center; animation: fd-wave 2.4s ease-in-out infinite; box-shadow: 0 0.3em 0.6em rgba(0,0,0,.25); }
+@keyframes fd-wave { 0%, 100% { transform: perspective(30em) rotateY(0deg) skewY(0deg); } 50% { transform: perspective(30em) rotateY(-14deg) skewY(-2deg); } }
+.fd-prev b { font-size: 1.9em; font-weight: normal; color: #7a2a1a; min-height: 1.2em; margin-top: 0.5em; }
+.fd-prev small { color: #7a4a24; font-size: 1.05em; }
+.fd-pick label { margin: 0 0 0.5em; }
+.fd-flags { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4em; margin: 0.2em 0 0.4em; }
+.fd-flags button { padding: 0.25em; border-radius: 0.5em; background: #f3e6c4; border: 0.16em solid #d9c49a; cursor: pointer; }
+.fd-flags button.on { border-color: #c8352b; box-shadow: 0 0 0 0.15em #ffd84a; transform: translateY(-0.1em); }
+.fd-flags img { width: 100%; display: block; border-radius: 0.15em; }
+.fd-pick .btn { font-size: 1.45em; width: 100%; margin-top: 0.1em; }
+#fdMsg { min-height: 1.2em; margin: 0; color: #c8352b; }
+.fr-nation { display: inline-flex; align-items: center; gap: 0.25em; color: #7a2a1a; }
+.fr-nation img, .nation-flag { width: 1.35em; height: 0.9em; border-radius: 0.12em; vertical-align: -0.1em; box-shadow: 0 0 0 0.06em rgba(0,0,0,.25); }
+.found-burst { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; pointer-events: none; font-family: 'Jua'; animation: fb-out 2.6s ease-in forwards; }
+.found-burst img { width: 14em; border-radius: 0.3em; box-shadow: 0 0.6em 2em rgba(0,0,0,.45); animation: fb-in 0.7s cubic-bezier(.3,1.6,.5,1); }
+.found-burst b { font-size: 3.4em; font-weight: normal; color: #fff6dc; text-shadow: 0 0.08em 0 #5a120c, 0 0 0.4em rgba(0,0,0,.5); animation: fb-in 0.7s 0.15s cubic-bezier(.3,1.6,.5,1) backwards; }
+@keyframes fb-in { from { transform: scale(0.2) rotate(-8deg); opacity: 0; } }
+@keyframes fb-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-1em); } }
+/* ---------- v2.0 4대 국력 ---------- */
+.br { display: inline-block; font-size: 0.82em; padding: 0 0.45em; margin-right: 0.35em; border-radius: 0.6em; color: #fff; line-height: 1.5; vertical-align: 0.05em; }
+.br-mil { background: #c8352b; } .br-cul { background: #8a4ab8; } .br-eco { background: #c9921a; } .br-sci { background: #2f78c4; }
+.power { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5em; margin: 0.7em 0 0.4em; }
+.pw { background: #f7ecd2; border: 0.15em solid #e0caa0; border-radius: 0.7em; padding: 0.4em 0.55em 0.35em; display: flex; flex-direction: column; gap: 0.2em; }
+.pw b { font-weight: normal; font-size: 1.15em; }
+.pw small { font-size: 0.8em; color: #8a6a4a; }
+.pw-bar { position: relative; height: 1.25em; border-radius: 0.6em; background: #e6d6b4; overflow: hidden; }
+.pw-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0.6em; transition: width 0.4s; }
+.pw-bar em { position: absolute; inset: 0; font-style: normal; font-size: 0.8em; display: flex; align-items: center; justify-content: center; color: #3a2a1a; }
+.pw-mil .pw-bar i { background: #e8746a; } .pw-cul .pw-bar i { background: #b98ad8; } .pw-eco .pw-bar i { background: #f0c050; } .pw-sci .pw-bar i { background: #6aa8e8; }
+.pw.on { border-color: #f2b234; box-shadow: 0 0 0 0.12em #ffd84a; background: #fff6dc; }
+.pw.on b { color: #c8352b; }
+.pd .pd-nat { display: block; font-size: 0.75em; line-height: 1.2; }
+/* ---------- v2.0 시대 돌파 역경 컷신 · 대응 4택 ---------- */
+.cut-sheet .sheet, .sheet.cut-sheet { padding: 0; overflow: hidden; }
+.cut { position: relative; color: #fff6dc; background: radial-gradient(circle at 50% 30%, #6a4a3a 0%, #2a1a12 70%); padding: 1em 1.3em 1.1em; font-family: 'Jua'; }
+.cut.cut-dis { background: radial-gradient(circle at 50% 25%, #c98a3a 0%, #4a2a12 75%); }
+.cut.cut-pla { background: radial-gradient(circle at 50% 30%, #4a6a3a 0%, #1a2a14 75%); }
+.cut.cut-dip { background: radial-gradient(circle at 50% 30%, #3a4a7a 0%, #121a30 75%); }
+.cut.cut-eco { background: radial-gradient(circle at 50% 30%, #7a6a2a 0%, #2a220a 75%); }
+.cut.space, .cut.alien { background: radial-gradient(circle at 50% 30%, #3a2a7a 0%, #0a0a24 75%); }
+.cut-art { position: relative; display: flex; flex-direction: column; align-items: center; animation: cut-zoom 6s ease-out both; }
+.cut-art img { width: 9.5em; height: 9.5em; image-rendering: pixelated; filter: drop-shadow(0 0.4em 0.8em rgba(0,0,0,.6)); }
+.cut-art h2 { margin: 0.1em 0 0; font-size: 2em; font-weight: normal; text-shadow: 0 0.08em 0 #000; }
+.cut-art .kind { position: absolute; top: 0.3em; right: 0.4em; }
+@keyframes cut-zoom { from { transform: scale(1.12); opacity: 0.3; } 20% { opacity: 1; } to { transform: scale(1); } }
+.cut-story { margin: 0.6em 0; font-size: 1.08em; line-height: 1.45; color: #f2e4c4; text-align: center; }
+.cut-line { position: relative; background: rgba(20,26,48,.88); border: 0.12em solid #8a9ac8; border-radius: 0.4em; padding: 0.6em 1em 0.7em; margin: 0.4em 0 0.6em; box-shadow: 0 0.3em 0.8em rgba(0,0,0,.4); animation: cut-in 0.5s 0.6s both; }
+.cut-line b { display: block; font-weight: normal; color: #ffd84a; font-size: 0.95em; margin-bottom: 0.15em; }
+.cut-line q { font-size: 1.25em; quotes: '“' '”'; }
+@keyframes cut-in { from { opacity: 0; transform: translateY(0.6em); } }
+.cut-foot { text-align: right; }
+.cut-foot .btn { font-size: 1.2em; }
+.kind { display: inline-block; font-size: 0.85em; padding: 0.05em 0.55em; border-radius: 0.7em; color: #fff; background: #7a6a5a; vertical-align: 0.1em; }
+.k-inv { background: #b8322b; } .k-dip { background: #3a5aa8; } .k-eco { background: #b8861a; } .k-dis { background: #c06a1a; } .k-pla { background: #3a8a4a; }
+.ev-pics { display: inline-flex; gap: 0.2em; }
+.boss-cond .ev-pics img { width: 2.2em; height: 2.2em; image-rendering: pixelated; filter: brightness(0.25) sepia(1); }
+.resp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6em; }
+.resp { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25em; padding: 0.7em 0.9em; border-radius: 0.8em; border: 0.18em solid #d9c49a; background: #fbf1da; color: var(--ink); font: inherit; font-family: 'Jua'; text-align: left; cursor: pointer; transition: transform 0.12s; }
+.resp:hover { transform: translateY(-0.12em); }
+.resp b { font-size: 1.3em; font-weight: normal; }
+.resp small { color: #7a5a3a; }
+.resp .res { font-size: 1.15em; display: inline-flex; align-items: center; gap: 0.3em; }
+.resp .res img.ico { width: 1.1em; height: 1.1em; }
+.resp.good { border-color: #2f9a4a; background: #e4f6e0; } .resp.good .res { color: #1f7a34; }
+.resp.bad { border-color: #c8352b; background: #fbe4e0; } .resp.bad .res { color: #b02a20; }
+.panel .fr-nation { color: #ffe9a8; }
