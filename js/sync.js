@@ -6,8 +6,8 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612040001';
-import { powerTitles } from './economy.js?v=202612040001';
+import { firebaseConfig } from './firebase-config.js?v=202612040010';
+import { powerTitles } from './economy.js?v=202612040010';
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -124,12 +124,15 @@ export const sync = {
     const json = JSON.stringify(data); if (json === this._lastJson) return;
     const rev = (this.rev || 0) + 1;
     this._busy = true; this.setStatus('saving');
-    this._inflight = F.setDoc(F.doc(db, 'villages', this.docId), { ...data, rev, sid: SID, owner: uid, updatedAt: F.serverTimestamp() }, { merge: true })
-      .then(() => { this.rev = rev; s.rev = rev; this._lastJson = json; this.lastOkAt = Date.now(); this.setStatus('saved'); })
+    const ref = F.doc(db, 'villages', this.docId), doc = { ...data, rev, sid: SID, owner: uid, updatedAt: F.serverTimestamp() }, rep = this._replace;
+    this._inflight = (rep ? F.setDoc(ref, doc) : F.setDoc(ref, doc, { merge: true }))
+      .then(() => { if (rep) this._replace = false; this.rev = rev; s.rev = rev; this._lastJson = json; this.lastOkAt = Date.now(); this.setStatus('saved'); })
       .catch(e => { if (e?.code === 'permission-denied') { this.conflict(); this.setStatus('stale'); } else { console.warn('저장 실패', e); this.setStatus('error'); } })
       .finally(() => { this._busy = false; this._inflight = null; if (this._pending && !this.stale) this.flush(); });
     return this._inflight;
   },
+  // 다음 저장은 서버 문서를 합치지 않고 통째로 바꿔요 (선생님 테스트 마을 새로 시작)
+  replaceNext() { this._replace = true; },
   setStatus(st) { this.saveState = st; this.onStatus?.(st); },
   // 저장 버튼: 지금 바로 서버에 저장하고 결과를 알려 줘요
   async saveNow(state) {

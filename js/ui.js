@@ -1,23 +1,23 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612040001';
-import * as GM from './game.js?v=202612040001';
-import { G } from './game.js?v=202612040001';
-import * as S from './sprites.js?v=202612040001';
-import { VERSION } from './mode.js?v=202612040001';
-import * as Q from './quiz.js?v=202612040001';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612040001';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040001';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040001';
-import { HEROES, H } from './data-heroes.js?v=202612040001';
-import { TECHS, T } from './data-techs.js?v=202612040001';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612040001';
-import { QZ } from './data-quizzes.js?v=202612040001';
-import { sync } from './sync.js?v=202612040001';
-import { imageSrc } from './images.js?v=202612040001';
-import { Renderer } from './render.js?v=202612040001';
-import { startRoom, EMOTES, OX } from './room.js?v=202612040001';
+import * as E from './economy.js?v=202612040010';
+import * as GM from './game.js?v=202612040010';
+import { G } from './game.js?v=202612040010';
+import * as S from './sprites.js?v=202612040010';
+import { VERSION } from './mode.js?v=202612040010';
+import * as Q from './quiz.js?v=202612040010';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612040010';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040010';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040010';
+import { HEROES, H } from './data-heroes.js?v=202612040010';
+import { TECHS, T } from './data-techs.js?v=202612040010';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612040010';
+import { QZ } from './data-quizzes.js?v=202612040010';
+import { sync } from './sync.js?v=202612040010';
+import { imageSrc } from './images.js?v=202612040010';
+import { Renderer } from './render.js?v=202612040010';
+import { startRoom, EMOTES, OX } from './room.js?v=202612040010';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -112,11 +112,12 @@ let shownGold = 0, shownKp = 0, lastHud = 0, hudFlag = null;
 export function updateHud(force = false) {
   const s = G.s; if (!s) return;
   const t = performance.now(); if (!force && t - lastHud < 90) return; lastHud = t;
+  if (s.teacherInf || shownGold >= 1e20) shownGold = s.gold; if (s.teacherInf || shownKp >= 1e20) shownKp = s.kp;   // 무한 켜고 끌 때 바로 바꿔요
   shownGold += (s.gold - shownGold) * 0.35; if (Math.abs(s.gold - shownGold) < 1) shownGold = s.gold;
   shownKp += (s.kp - shownKp) * 0.35; if (Math.abs(s.kp - shownKp) < 1) shownKp = s.kp;
   const goldTxt = shownGold < 1e8 ? E.fmtFull(shownGold) : F(shownGold);
-  $('gold').textContent = s.teacher ? '무한' : goldTxt;
-  $('kp').textContent = s.teacher ? '무한 KP' : F(shownKp) + ' KP';
+  $('gold').textContent = s.teacherInf ? '무한' : goldTxt;
+  $('kp').textContent = s.teacherInf ? '무한 KP' : F(shownKp) + ' KP';
   $('fame').textContent = F(s.fame);
   const fev = GM.fever();
   $('rate').textContent = '+' + F(G.inc * (fev ? BAL.feverGold : 1)) + '/초';
@@ -469,7 +470,9 @@ export function openSettings() {
     <div class="set-line"><span>효과음</span><button class="switch ${s.settings.sfx ? 'on' : ''}" id="swSfx" aria-label="효과음"></button></div>
     <div class="set-line"><span>배경 음악 (가야금 느낌)</span><button class="switch ${s.settings.bgm ? 'on' : ''}" id="swBgm" aria-label="배경 음악"></button></div>
     ${s.teacher ? `<h4>${icon('crown')} 선생님 테스트 마을</h4>
-    <p class="muted" style="margin-top:0">재화는 무한, 위인·유물 도감은 모두 열려 있어요. 학생 랭킹·친구 목록·전쟁에는 나오지 않아요.</p>
+    <p class="muted" style="margin-top:0">학생 랭킹·친구 목록·전쟁에는 나오지 않아요.</p>
+    <div class="set-line"><span>엽전·KP 무한</span><button class="switch ${s.teacherInf ? 'on' : ''}" id="swInf" aria-label="엽전·KP 무한"></button></div>
+    <div class="set-line"><span>1단계부터 다시 (건국부터)</span><button class="btn red" id="stTRestart">다시 시작</button></div>
     <div class="set-line" style="flex-wrap:wrap"><span>시대 바로 가기<br><small class="muted">그 시대의 퀴즈·보스전·건물을 시험해 볼 수 있어요.</small></span><div class="era-jump">${Array.from({ length: MAX_ERA }, (_, i) => i + 1).map(n => `<button class="btn ${n === s.era ? 'gold' : ''}" data-era="${n}" title="${ERAS[n].name}">${n}</button>`).join('')}</div></div>
     <div class="set-line"><span>교사 화면 (진도 보기·멈춤·채팅 관리)</span><a class="btn green" href="admin.html" target="_blank" style="text-decoration:none">교사 화면 열기</a></div>` : `<div class="set-line"><span>전쟁 허용 (친구와 전쟁)<br><small class="muted">켜면 친구가 선전포고할 수 있어요. 거절도 할 수 있어요.</small></span><button class="switch ${s.pvp ? 'on' : ''}" id="swPvp" aria-label="전쟁 허용"></button></div>
     <div class="set-line"><span>내 정보</span><button class="btn" id="stProfile">이름·번호·얼굴 바꾸기</button></div>`}
@@ -479,18 +482,20 @@ export function openSettings() {
     <textarea class="code" id="codeOut" readonly>${GM.exportCode()}</textarea>
     <div style="display:flex;gap:.5em;margin:.4em 0 1em"><button class="btn" id="stCopy">코드 복사</button></div>
     <textarea class="code" id="codeIn" placeholder="여기에 백업 코드를 붙여 넣고 ‘불러오기’를 눌러요"></textarea>
-    <div style="display:flex;gap:.5em;margin-top:.4em"><button class="btn green" id="stImport">불러오기</button><span style="flex:1"></span><button class="btn red" id="stReset">처음부터 다시</button></div>
+    <div style="display:flex;gap:.5em;margin-top:.4em"><button class="btn green" id="stImport">불러오기</button><span style="flex:1"></span>${s.teacher ? '' : '<button class="btn red" id="stReset">처음부터 다시</button>'}</div>
     <p class="muted" style="margin-top:1em">히스토리 빌더 v${VERSION} · ${sync.enabled ? `학급 서버에 자동 저장 중 (학급 코드 ${esc(G.s.classCode)} · ${G.s.studentNo}번)` : sync.configured ? '학급 서버 연결 안 됨 — 이 기기에만 저장 중' : '로컬 저장 모드'}</p>
   </div>`, 'narrow');
   $('swSfx').onclick = () => { s.settings.sfx = !s.settings.sfx; setSfx(s.settings.sfx); $('swSfx').classList.toggle('on', s.settings.sfx); sfx('click'); GM.save('settings'); };
   $('swBgm').onclick = () => { s.settings.bgm = !s.settings.bgm; setBgm(s.settings.bgm); $('swBgm').classList.toggle('on', s.settings.bgm); GM.save('settings'); };
   $('sheet').querySelectorAll('[data-era]').forEach(b => b.onclick = () => { const r = GM.teacherEra(Number(b.dataset.era)); sfx('click'); toast(r.msg, r.ok ? 'good' : 'bad'); openSettings(); });
+  if ($('swInf')) $('swInf').onclick = () => { const r = GM.teacherInf(); sfx('click'); toast(r.msg, 'good', 'coin'); updateHud(true); $('swInf').classList.toggle('on', !!s.teacherInf); };
+  if ($('stTRestart')) $('stTRestart').onclick = () => confirmBox('선생님 테스트 마을을 1단계부터 다시 시작할까요?', () => { const r = GM.teacherRestart(); closeModal(); ctx.renderer.fitPending = true; ctx.renderer.sceneryKey = ''; updateHud(true); toast(r.msg, 'good', 'crown'); setTimeout(() => foundScreen({}), 400); }, '다시 시작', true);
   if ($('stProfile')) $('stProfile').onclick = () => { closeModal(); startScreen(true); };
   $('stNation').onclick = () => { sfx('click'); closeModal(); foundScreen({ onCancel: () => {} }); };
   if ($('swPvp')) $('swPvp').onclick = () => { const r = GM.setPvp(!s.pvp); sfx(r.ok ? 'click' : 'wrong'); toast(r.msg, r.ok ? 'good' : 'bad', 'war'); $('swPvp').classList.toggle('on', !!s.pvp); };
   $('stCopy').onclick = async () => { const t = $('codeOut'); t.select(); try { await navigator.clipboard.writeText(t.value); toast('복사했어요!', 'good'); } catch (e) { toast('코드를 길게 눌러 직접 복사해 주세요.'); } };
   $('stImport').onclick = () => { const v = $('codeIn').value.trim(); if (!v) return; confirmBox('지금 마을을 백업 코드의 마을로 바꿀까요?', () => { const r = GM.importCode(v); toast(r.msg, r.ok ? 'good' : 'bad'); ctx.renderer.fitPending = true; ctx.renderer.sceneryKey = ''; }); };
-  $('stReset').onclick = () => confirmBox('정말 처음부터 다시 할까요?<br><span class="muted">지금까지의 마을이 모두 사라져요. 백업 코드를 먼저 복사해 두세요.</span>', () => confirmBox('마지막 확인! 정말 지울까요?', () => { GM.resetGame(); location.reload(); }, '모두 지우기', true), '지우기', true);
+  if ($('stReset')) $('stReset').onclick = () => confirmBox('정말 처음부터 다시 할까요?<br><span class="muted">지금까지의 마을이 모두 사라져요. 백업 코드를 먼저 복사해 두세요.</span>', () => confirmBox('마지막 확인! 정말 지울까요?', () => { GM.resetGame(); location.reload(); }, '모두 지우기', true), '지우기', true);
 }
 
 // ---------- 학급 랭킹 ----------

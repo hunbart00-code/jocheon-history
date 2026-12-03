@@ -2,16 +2,16 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612040001';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612040001';
-import { B, D, WONDER } from './data-buildings.js?v=202612040001';
-import { H } from './data-heroes.js?v=202612040001';
-import { T } from './data-techs.js?v=202612040001';
-import { R, RELICS } from './data-relics.js?v=202612040001';
-import { sync } from './sync.js?v=202612040001';
-import { TEACHER_MODE, INF } from './mode.js?v=202612040001';
-import { badWord } from './badwords.js?v=202612040001';
-import { FLAGS } from './sprites.js?v=202612040001';
+import * as E from './economy.js?v=202612040010';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612040010';
+import { B, D, WONDER } from './data-buildings.js?v=202612040010';
+import { H } from './data-heroes.js?v=202612040010';
+import { T } from './data-techs.js?v=202612040010';
+import { R, RELICS } from './data-relics.js?v=202612040010';
+import { sync } from './sync.js?v=202612040010';
+import { TEACHER_MODE, INF } from './mode.js?v=202612040010';
+import { badWord } from './badwords.js?v=202612040010';
+import { FLAGS } from './sprites.js?v=202612040010';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -176,7 +176,7 @@ export const fever = () => G.s.feverUntil > now();
 let saveClock = 0, crisisClock = 0;
 export function tick(dt) {
   const s = G.s; if (!s) return;
-  if (s.teacher) { if (s.gold < INF) s.gold = INF; if (s.kp < INF) s.kp = INF; }
+  if (s.teacher && s.teacherInf) { if (s.gold < INF) s.gold = INF; if (s.kp < INF) s.kp = INF; }
   s.stats.playSec += dt;
   const mult = fever() ? BAL.feverGold : 1;
   if (s.storage < G.cap) {
@@ -543,16 +543,37 @@ function newsCheck() {
 
 // ---------- 선생님 테스트 마을 ----------
 // 재화 무한 · 모든 위인·유물(도감) 열림 · 7단계(모든 건물 열림) · 가장 큰 땅
+// v2.0: 선생님 테스트 마을도 학생처럼 1단계·건국부터 (재화 무한은 설정에서 켜고 끄기)
 export function teacherSetup() {
-  const s = G.s; if (!s) return;
+  let s = G.s; if (!s) return;
+  if ((s.teacherInit | 0) < 2) s = teacherFresh(s);
   s.teacher = true; s.pvp = false; s.studentNo = 0; s.name = '선생님';
-  s.gold = INF; s.kp = INF;
-  if (!s.teacherInit) { s.era = MAX_ERA; s.teacherInit = true; }
-  if (!s.founded) { s.founded = true; s.nation ||= '선생님 나라'; s.flag ||= { c: 1, m: 2 }; }
-  s.mapSize = 10;
-  for (const id of Object.keys(H)) if (!s.heroes[id]) s.heroes[id] = { lv: 1 };
-  for (const r of RELICS) if (!(s.relics[r.id] > 0)) s.relics[r.id] = 1;
+  if (s.teacherInf) { s.gold = INF; s.kp = INF; }
   recalc(); save('teacher');
+}
+function teacherFresh(old) {
+  const s = E.newState({ studentNo: 0, name: '선생님', classCode: old.classCode, avatar: old.avatar || 0 });
+  if (old.settings) s.settings = old.settings;
+  s.rev = old.rev || 0; s.teacher = true; s.teacherInit = 2;
+  G.s = s; G.titles = null; G.titlesKey = '';
+  sync.replaceNext();   // 서버의 예전 마을(10단계·도감 전부)을 통째로 바꿔요
+  return s;
+}
+export function teacherRestart() {
+  if (!G.s?.teacher) return no('선생님만 쓸 수 있어요.');
+  G.s.teacherInit = 0; teacherSetup(); emit('teacherEra', { era: 1 });
+  return ok('1단계부터 다시 시작해요.');
+}
+export function teacherInf() {
+  const s = G.s; if (!s?.teacher) return no('선생님만 쓸 수 있어요.');
+  if (s.teacherInf) {
+    const b = s.teacherBank || {};
+    s.teacherInf = false; s.gold = b.gold ?? BAL.startGold; s.kp = b.kp ?? 0; delete s.teacherBank;
+  } else {
+    s.teacherBank = { gold: s.gold, kp: s.kp }; s.teacherInf = true; s.gold = INF; s.kp = INF;
+  }
+  recalc(); save('teacher');
+  return ok(s.teacherInf ? '엽전·KP 무한' : '엽전·KP 무한 끔');
 }
 // 시대 바로 가기 (선생님만) — 그 시대의 퀴즈·보스·건물을 시험해 볼 때
 export function teacherEra(n) {
