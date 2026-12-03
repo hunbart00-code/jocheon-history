@@ -17,7 +17,7 @@
 //   img/events/{역경아이디}.webp      시대 돌파 역경 장면 배경 (제미나이)  예) e_han.webp
 // =============================================================
 const reg = new Map();   // 'buildings/bulguksa' → HTMLImageElement
-const LAZY = ['events'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
+const LAZY = ['events', 'era', 'units', 'battle', 'towers', 'foes', 'cards', 'goods', 'trade'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
 
 function loadOne(path) {
   return new Promise(res => {
@@ -32,7 +32,7 @@ function loadOne(path) {
 export async function preloadImages() {
   let list = [];
   try {
-    const r = await fetch('img/list.json?v=202612040010', { cache: 'no-cache' });
+    const r = await fetch('img/list.json?v=202612040122', { cache: 'no-cache' });
     if (r.ok) list = await r.json();
   } catch (e) { list = []; }
   if (!Array.isArray(list) || !list.length) return 0;

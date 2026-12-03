@@ -1,22 +1,23 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612040010';
-import { G } from './game.js?v=202612040010';
-import * as UI from './ui.js?v=202612040010';
-import { ctx } from './ui.js?v=202612040010';
-import { Renderer } from './render.js?v=202612040010';
-import * as S from './sprites.js?v=202612040010';
-import * as E from './economy.js?v=202612040010';
-import { B, D } from './data-buildings.js?v=202612040010';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040010';
-import { sync } from './sync.js?v=202612040010';
-import { preloadImages, uiImages } from './images.js?v=202612040010';
-import { initSocial } from './social.js?v=202612040010';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040010';
-import * as Title from './title.js?v=202612040010';
-import * as FS from './fullscreen.js?v=202612040010';
-import { startRoom } from './room.js?v=202612040010';
+import * as GM from './game.js?v=202612040122';
+import { G } from './game.js?v=202612040122';
+import * as UI from './ui.js?v=202612040122';
+import { ctx } from './ui.js?v=202612040122';
+import { Renderer } from './render.js?v=202612040122';
+import * as S from './sprites.js?v=202612040122';
+import * as E from './economy.js?v=202612040122';
+import { B, D } from './data-buildings.js?v=202612040122';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040122';
+import { sync } from './sync.js?v=202612040122';
+import { preloadImages, uiImages } from './images.js?v=202612040122';
+import { initSocial } from './social.js?v=202612040122';
+import { eraIntro } from './cinema.js?v=202612040122';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040122';
+import * as Title from './title.js?v=202612040122';
+import * as FS from './fullscreen.js?v=202612040122';
+import { startRoom } from './room.js?v=202612040122';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -164,7 +165,7 @@ btn('btnRank', () => UI.openRanking());
 btn('btnFame', () => UI.openRanking('fame'));
 btn('btnConds', UI.openConds);
 btn('tube', UI.openConds);
-btn('btnChallenge', () => { if (E.canChallenge(G.s)) UI.runChallenge(); else UI.openConds(); });
+btn('btnChallenge', () => UI.openTimeline());
 // ---------- 저장 버튼 ----------
 const SAVE_TXT = { idle: '저장', saving: '저장 중', saved: '저장됨', error: '저장 안 됨', stale: '멈춤', offline: '이 기기' };
 function showSaveState(st) {
@@ -204,8 +205,8 @@ $('btnGold').addEventListener('click', () => { unlockAudio(); ctx.collect(); });
 $('goal').addEventListener('click', UI.goalClick);
 
 // ---------- 게임 이벤트 ----------
-GM.on('eraUp', d => { setTimeout(() => sync.backup(G.s, 'era'), 1500); UI.celebrate(d); R.people = []; R.addFx({ kind: 'stars', i: 3.5, j: 3.5, life: 1.5 }); });
-GM.on('teacherEra', () => { R.people = []; R.sceneryKey = ''; R.fitPending = true; UI.updateHud(true); });
+GM.on('eraUp', d => { setTimeout(() => sync.backup(G.s, 'era'), 1500); if (d.completed) UI.celebrate(d); else eraIntro(d.to, () => UI.celebrate(d)); R.people = []; R.addFx({ kind: 'stars', i: 3.5, j: 3.5, life: 1.5 }); });
+GM.on('teacherEra', d => { R.people = []; R.sceneryKey = ''; R.fitPending = true; UI.updateHud(true); if (d?.era && G.s.founded) eraIntro(d.era); });
 GM.on('titles', ({ gained, lost }) => {
   for (const k of gained) { sfx('levelup'); UI.toast(`${E.BRANCH_NAME[k]}강국! ${E.POWER_FX[k].text}`, 'good', 'crown'); }
   for (const k of lost) UI.toast(`${E.BRANCH_NAME[k]}강국 칭호가 꺼졌어요`, 'bad', 'warn');
@@ -229,7 +230,7 @@ function boot() {
   if (G.awayGain > 1) setTimeout(() => UI.toast(`자리를 비운 동안 창고에 엽전 ${E.fmt(G.awayGain)}이 쌓였어요!`, 'good', 'coin'), 600);
   const afterFound = () => { if (G.s.newEraNotice) { delete G.s.newEraNotice; GM.save('era'); setTimeout(() => UI.newEraNews?.(), 900); } };
   // v2.0: 아직 나라를 세우지 않았으면 건국 화면 (기존 친구도 다음 접속 때 한 번)
-  if (!G.s.founded) setTimeout(() => UI.foundScreen({ onDone: afterFound }), 500); else afterFound();
+  if (!G.s.founded) setTimeout(() => UI.foundScreen({ onDone: () => eraIntro(G.s.era, afterFound) }), 500); else afterFound();
   // 내 마을에 놀러 온 친구들이 걸어 다니는 모습 보기 (구경만)
   if (sync.enabled && sync.docId && !G.s.teacher && !hostRoom) hostRoom = makeHostRoom();
   requestAnimationFrame(loop);

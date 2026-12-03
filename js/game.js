@@ -2,16 +2,17 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612040010';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612040010';
-import { B, D, WONDER } from './data-buildings.js?v=202612040010';
-import { H } from './data-heroes.js?v=202612040010';
-import { T } from './data-techs.js?v=202612040010';
-import { R, RELICS } from './data-relics.js?v=202612040010';
-import { sync } from './sync.js?v=202612040010';
-import { TEACHER_MODE, INF } from './mode.js?v=202612040010';
-import { badWord } from './badwords.js?v=202612040010';
-import { FLAGS } from './sprites.js?v=202612040010';
+import * as E from './economy.js?v=202612040122';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612040122';
+import { B, D, WONDER } from './data-buildings.js?v=202612040122';
+import { H } from './data-heroes.js?v=202612040122';
+import { T } from './data-techs.js?v=202612040122';
+import { R, RELICS } from './data-relics.js?v=202612040122';
+import { sync } from './sync.js?v=202612040122';
+import { TEACHER_MODE, INF } from './mode.js?v=202612040122';
+import { badWord } from './badwords.js?v=202612040122';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612040122';
+import { FLAGS } from './sprites.js?v=202612040122';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -406,6 +407,39 @@ export function challengeWin() {
   s.combo = 0; recalc(); save('era');
   emit('eraUp', { from, to: s.era, completed: s.completed });
 }
+
+
+// ---------- v2.1: 역사 사건 연표 (시대 도전) ----------
+export const histList = (era = G.s.era) => HISTORY[era] || [];
+export const histDone = id => !!G.s.histDone?.[id];
+export const histNext = () => histList().find(e => !histDone(e.id)) || null;
+export const histEvent = id => HEV[id] || null;
+export function histStart(id) {
+  const s = G.s, ev = HEV[id]; if (!ev || ev.era !== s.era) return no('지금 시대의 사건이 아니에요.');
+  if (s.completed) return no('모든 시대를 완성했어요!');
+  const nx = histNext(); if (!nx || nx.id !== id) return no('앞의 사건부터 해결해요.');
+  if (ev.last) {
+    if (!E.canChallenge(s)) return no('아직 시대 돌파 조건을 다 채우지 못했어요.');
+    if (!s.teacher && s.era >= sync.classControl.maxEra) return no(`선생님이 아직 ${s.era + 1}단계를 열지 않았어요. 조금만 기다려요!`);
+    const fee = ERAS[s.era].fee;
+    if (!s.feePaid) { if (s.kp < fee) return no(`응시료 ${fee} KP가 필요해요.`); s.kp -= fee; s.feePaid = true; }
+  }
+  s.histCur = id; save('hist');
+  return ok('');
+}
+export function histReward(ev) {
+  const m = G.mods; return { kp: Math.round(E.baseKp(G.s, m) * (6 + ev.n * 2)), gold: Math.round(Math.max(80, G.inc) * 150), fame: E.fameGain(BAL.fame.boss, m) };
+}
+export function histWin(id, mode) {
+  const s = G.s, ev = HEV[id]; if (!ev) return null;
+  s.histDone ||= {}; if (s.histDone[id]) return null;
+  s.histDone[id] = mode || 1; s.histCur = null;
+  const r = histReward(ev); s.kp += r.kp; s.gold += r.gold; s.fame += r.fame;
+  if (ev.last) challengeWin(); else { recalc(); save('hist'); }
+  emit('hist', { id, ...r });
+  return r;
+}
+export const histLevel = ev => eventLevel(ev);
 
 export const eraBoss = () => ERA_BOSSES[G.s.era] || ERA_BOSSES[1];
 

@@ -21,7 +21,19 @@ function tone(freq, t0, dur, type = 'square', vol = 0.12, slide = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
   o.connect(g); g.connect(master); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + 0.02);
 }
+// 두둥 — 시대 전환 북소리 (낮은 사인파 + 잡음 한 번)
+function thump(t0, f, vol) {
+  const c = ac(); if (!c) return;
+  tone(f, t0, 1.1, 'sine', vol, -f * 0.45); tone(f * 2, t0, 0.35, 'triangle', vol * 0.35, -f);
+  const n = c.createBuffer(1, c.sampleRate * 0.25, c.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 380; s.buffer = n; g.gain.value = vol * 0.9;
+  s.connect(lp); lp.connect(g); g.connect(master); s.start(c.currentTime + t0);
+}
 const SFX = {
+  doom: () => { thump(0, 72, 0.55); thump(0.42, 58, 0.7); },
+  doom1: () => thump(0, 64, 0.6),
   click: () => tone(660, 0, 0.06, 'square', 0.05),
   coin: () => { tone(988, 0, 0.08, 'square', 0.08); tone(1319, 0.07, 0.18, 'square', 0.08); },
   correct: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.06, 0.16, 'square', 0.07)); },

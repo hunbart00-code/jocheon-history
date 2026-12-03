@@ -190,7 +190,7 @@ export const ERA_BOSSES = [
 
 // v2.0: 시대 돌파 역경 — 시대마다 2~3종 중 하나 (첫 번째는 위의 돌파 보스). 응시료를 낼 때 정해져서 이길 때까지 그대로예요
 //  kind: inv 침략 · dip 외교 압박 · eco 경제 압박 · dis 재해 · pla 역병
-export const KINDS = { inv: '침략', dip: '외교 압박', eco: '경제 압박', dis: '재해', pla: '역병' };
+export const KINDS = { inv: '침략', dip: '외교 압박', eco: '경제 문제', dis: '재해', pla: '역병', soc: '나라 안의 문제' };
 const MORE_EVENTS = [
   null,
   [{ id: 'e_drought', name: '긴 가뭄', foe: '메마른 하늘', hp: 5, kind: 'dis', line: '한 방울의 비도 내리지 않으리라…',
@@ -233,7 +233,10 @@ export const AFFINITY = {
   eco: { mil: 'normal', cul: 'normal', eco: 'good', sci: 'bad' },
   dis: { mil: 'bad', cul: 'bad', eco: 'normal', sci: 'good' },
   pla: { mil: 'normal', cul: 'normal', eco: 'bad', sci: 'good' },
+  soc: { mil: 'bad', cul: 'good', eco: 'normal', sci: 'normal' },
 };
+// v2.1: 돌파 조건에 ‘이 시대 역사 사건 모두 해결’ 더하기
+for (let e = 1; e < ERAS.length; e++) ERAS[e].conds.unshift({ type: 'hist', label: '이 시대 역사 사건 해결' });
 
 // 역사 보스전 (6단계~). questionEras: 출제 시대
 export const BOSSES = [

@@ -6,8 +6,8 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612040010';
-import { powerTitles } from './economy.js?v=202612040010';
+import { firebaseConfig } from './firebase-config.js?v=202612040122';
+import { powerTitles } from './economy.js?v=202612040122';
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -111,7 +111,7 @@ export const sync = {
     if (this.global.closed && !state?.teacher) return;   // 서버를 닫은 동안은 저장하지 않아요
     if (!this.enabled || !this.docId || this.stale) return;
     this._pending = state;
-    const important = ['era', 'build', 'hero', 'tech', 'relic', 'wonder', 'new', 'import', 'profile', 'close', 'hide', 'crisis', 'expand', 'boss', 'war', 'pvp', 'repair', 'teacher', 'resume', 'sync', 'found'].includes(reason);
+    const important = ['era', 'build', 'hero', 'tech', 'relic', 'wonder', 'new', 'import', 'profile', 'close', 'hide', 'crisis', 'expand', 'boss', 'war', 'pvp', 'repair', 'teacher', 'resume', 'sync', 'found', 'hist'].includes(reason);
     if (important || Date.now() - this._last > this.minInterval) this.flush();
     else if (!this._timer) this._timer = setTimeout(() => { this._timer = null; this.flush(); }, this.minInterval);
   },

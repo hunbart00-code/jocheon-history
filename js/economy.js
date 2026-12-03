@@ -1,11 +1,12 @@
 // =============================================================
 //  경제 엔진 — 순수 계산 함수 모음 (게임과 밸런스 시뮬레이터가 함께 사용)
 // =============================================================
-import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612040010';
-import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040010';
-import { H } from './data-heroes.js?v=202612040010';
-import { T } from './data-techs.js?v=202612040010';
-import { RELICS, R } from './data-relics.js?v=202612040010';
+import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612040122';
+import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040122';
+import { H } from './data-heroes.js?v=202612040122';
+import { T } from './data-techs.js?v=202612040122';
+import { RELICS, R } from './data-relics.js?v=202612040122';
+import { HISTORY } from './data-events.js?v=202612040122';
 
 export const GRID = 10;   // v1.7: 8 → 10 (예전 저장의 건물 좌표는 game.js migrate 에서 +1 옮겨요)
 
@@ -17,6 +18,7 @@ export function newState(profile = {}) {
     studentNo: profile.studentNo || 0,
     name: profile.name || '',
     avatar: profile.avatar || 0,
+    histDone: {},           // v2.1: 해결한 역사 사건 { id: 대응 }
     founded: false,         // v2.0: 건국(국호·깃발)을 마쳤는지
     nation: '',             // 국호 (최대 8자)
     flag: null,             // 깃발 { c: 색, m: 문양 } (sprites.js FLAGS)
@@ -137,13 +139,14 @@ export function powerTitles(s, p = powerStats(s)) { const need = powerNeed(s); r
 //  r = 20 + min(점수÷기준, 1.5)×48×상성 + 그 분야 강국 보너스 − 불리한 다른 칭호마다 5  (5~95)
 const AFF_MULT = { good: 1, normal: 0.55, bad: 0.2 };
 export function respondCalc(s, ev, k, p = powerStats(s)) {
-  const need = powerNeed(s), aff = AFFINITY[ev.kind]?.[k] || 'normal', titles = powerTitles(s, p);
-  let r = 20 + Math.min(p[k] / need, 1.5) * 48 * AFF_MULT[aff];
+  const need = powerNeed(s), titles = powerTitles(s, p);
+  const aff = ev.no?.includes(k) ? 'no' : ev.rec === k ? 'good' : ev.rec && AFFINITY[ev.kind]?.[k] === 'good' ? 'normal' : AFFINITY[ev.kind]?.[k] || 'normal';
+  let r = 20 + Math.min(p[k] / need, 1.5) * 48 * (AFF_MULT[aff] ?? 0.2);
   if (titles.includes(k)) r += aff === 'bad' ? 3 : 12;
   r -= 5 * titles.filter(t => t !== k && AFFINITY[ev.kind]?.[t] === 'bad').length;
   r = Math.max(5, Math.min(95, Math.round(r)));
   const hearts = BAL.battleHearts + (r >= 80 ? 2 : r >= 60 ? 1 : 0) - (r < 35 ? 1 : 0);
-  const hp = Math.max(1, Math.round(ev.hp * (1.3 - 0.6 * r / 100)));
+  const hp = Math.max(1, Math.round((ev.hp || 4 + (ev.era || s.era) * 1.2) * (1.3 - 0.6 * r / 100)));
   return { k, aff, r, hearts, hp };
 }
 
@@ -323,6 +326,7 @@ export function checkCond(s, c, syn = synergyInfo(s)) {
     case 'wonder': return { cur: s.wonderStage, need: c.stage };
     case 'subj': return { cur: (s.stats.subj?.math || 0) + (s.stats.subj?.eng || 0), need: c.n };
     case 'power': return { cur: powerTitles(s).length, need: c.n };
+    case 'hist': { const L = (HISTORY[s.era] || []).filter(e => !e.last); return { cur: L.filter(e => s.histDone?.[e.id]).length, need: L.length }; }
   }
   return { cur: 0, need: 1 };
 }
