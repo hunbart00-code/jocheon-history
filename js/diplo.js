@@ -2,7 +2,8 @@
 //  문화·외교 대응 — 담판 카드 게임 (세 줄 자리 대결)
 //  내 덱 = 영입한 위인 + 발굴한 유물 + 기본 외교 카드 · 상대 고집을 0으로 만들면 승리
 // =============================================================
-import { sfx } from './audio.js?v=202612040137';
+import { sfx } from './audio.js?v=202612040927';
+import { modeChrome, coach } from './howto.js?v=202612040927';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -61,24 +62,34 @@ export function runDuel(cfg) {
   draw(P[0], 5); draw(P[1], 4);
 
   const root = document.createElement('div'); root.className = 'duel'; root.id = 'duel';
-  if (cfg.bg) root.style.backgroundImage = `linear-gradient(rgba(20,10,4,.72), rgba(20,10,4,.86)), url('${cfg.bg}')`;
-  root.innerHTML = `<div class="dl-side foe"><div class="dl-face">${cfg.foe?.img ? `<img src="${cfg.foe.img}" alt="">` : ''}</div>
+  if (cfg.bg) root.style.backgroundImage = `linear-gradient(rgba(14,10,24,.42), rgba(14,10,24,.62)), url('${cfg.bg}')`;
+  root.innerHTML = `<div class="dl-side foe"><div class="dl-face">${cfg.foe?.img ? `<img src="${cfg.foe.img}" alt="">` : '<img class="dl-noface" src="img/ui/em_card.png" alt="">'}</div>
       <div class="dl-info"><b>${esc(cfg.foe?.name || '상대')}</b><span class="dl-lbl">고집</span><i class="dl-bar"><em id="dHp1"></em><span id="dHpN1"></span></i><span class="dl-mana" id="dMana1"></span></div>
       <div class="dl-fhand" id="dHand1"></div><span class="dl-title">${esc(cfg.title || '')}</span></div>
-    <div class="dl-board" id="dBoard">${[0, 1, 2].map(i => `<div class="dl-lane"><div class="dl-slot foe" data-l="${i}" data-s="1"></div><div class="dl-vs"></div><div class="dl-slot me" data-l="${i}" data-s="0"></div></div>`).join('')}</div>
+    <div class="dl-board" id="dBoard"><span class="dl-rl foe">상대 자리</span><span class="dl-rl me">내 자리</span>${[0, 1, 2].map(i => `<div class="dl-lane"><div class="dl-slot foe" data-l="${i}" data-s="1"></div><div class="dl-vs"><i>⚔</i></div><div class="dl-slot me" data-l="${i}" data-s="0"></div></div>`).join('')}</div>
     <div class="dl-side me"><div class="dl-info"><b>${esc(cfg.nation || '우리 나라')}</b><span class="dl-lbl">민심</span><i class="dl-bar"><em id="dHp0"></em><span id="dHpN0"></span></i><span class="dl-mana" id="dMana0"></span></div>
-      <div class="dl-hand" id="dHand0"></div><button class="btn gold dl-end" id="dEnd">턴 끝 ▶</button></div>
+      <div class="dl-hand" id="dHand0"></div><div class="dl-endw"><button class="btn9 gold dl-end" id="dEnd">턴 끝 ▶</button></div></div>
     <div class="dl-msg" id="dMsg"></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id);
+  modeChrome(root, { kind: 'cul', era: cfg.era, pause: () => {}, quit: () => end(false) });
+  // 손가락 안내: ① 카드 고르기 → ② 빈 칸에 놓기 → ③ 턴 끝
+  const hand = coach(root); let cStep = 1;
+  const coachUpd = () => {
+    if (over || cStep > 3) return hand.hide();
+    if (busy) return hand.hide();
+    if (cStep === 1) { const c = root.querySelector('#dHand0 .dcard:not(.poor)'); if (c) hand.show(() => root.querySelector('#dHand0 .dcard:not(.poor)'), '카드를 눌러요'); else hand.show(() => $('dEnd'), '턴 끝을 눌러요'); }
+    else if (cStep === 2) hand.show(() => root.querySelector('.dl-slot.target') || $('dEnd'), root.querySelector('.dl-slot.target') ? '빈 칸을 눌러요' : '');
+    else hand.show(() => $('dEnd'), '턴 끝을 눌러요');
+  };
 
-  const cardHtml = (c, cls = '') => `<div class="card ${c.spell ? 'spell' : 'unit'} ${c.hero ? 'hero' : ''} ${c.relic ? 'relic' : ''} ${c.boss ? 'boss' : ''} ${cls}" data-c="${c.uid}">
+  const cardHtml = (c, cls = '') => `<div class="dcard ${c.spell ? 'spell' : 'unit'} ${c.hero ? 'hero' : ''} ${c.relic ? 'relic' : ''} ${c.boss ? 'boss' : ''} ${cls}" data-c="${c.uid}">
       <span class="cc">${c.cost}</span><div class="ca">${c.art ? `<img src="${c.art}" alt="">` : ''}</div><b>${esc(c.name)}</b>
       ${c.spell ? `<small>${esc(c.text || '')}</small>` : `<span class="cs"><i class="at">${c.atk}</i><i class="hp">${c.hp}</i></span>`}</div>`;
   const render = () => {
     for (let s = 0; s < 2; s++) {
       const p = P[s]; $('dHp' + s).style.width = Math.max(0, p.hp) / p.max * 100 + '%'; $('dHpN' + s).textContent = `${Math.max(0, p.hp)} / ${p.max}`;
-      $('dMana' + s).innerHTML = Array.from({ length: p.cap }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
+      $('dMana' + s).innerHTML = `<small>힘 ${p.mana}/${p.cap}</small>` + Array.from({ length: p.cap }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
       root.querySelectorAll(`.dl-slot[data-s="${s}"]`).forEach(el => { const u = p.lanes[+el.dataset.l]; el.innerHTML = u ? cardHtml(u, 'onboard' + (u.dmgT > 0 ? ' hurt' : '')) : ''; });
     }
     $('dHand0').innerHTML = P[0].hand.map(c => cardHtml(c, `${c.cost > P[0].mana ? 'poor' : ''} ${picked === c ? 'picked' : ''}`)).join('');
@@ -86,6 +97,7 @@ export function runDuel(cfg) {
     root.querySelectorAll('.dl-slot.me').forEach(el => el.classList.toggle('target', !!(picked && !picked.spell && !P[0].lanes[+el.dataset.l])));
     root.querySelectorAll('.dl-slot.foe').forEach(el => el.classList.toggle('target', !!(picked?.spell === 'unit' && P[1].lanes[+el.dataset.l])));
     $('dEnd').disabled = busy || over;
+    coachUpd();
   };
   const pop = (el, text, cls = 'dmg') => { if (!el) return; const r = el.getBoundingClientRect(), d = document.createElement('div'); d.className = 'dl-pop ' + cls; d.textContent = text; d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 3 + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); };
   const slotEl = (s, l) => root.querySelector(`.dl-slot[data-s="${s}"][data-l="${l}"]`);
@@ -146,7 +158,7 @@ export function runDuel(cfg) {
     busy = false; render();
   }
   $('dEnd').onclick = async () => {
-    if (busy || over) return; busy = true; picked = null; render(); sfx('click');
+    if (busy || over) return; busy = true; picked = null; cStep = 4; render(); sfx('click');
     await strike(0); if (over) return;
     await wait(300); await enemyTurn(); if (over) return;
     if (turn >= 14) { end(P[1].hp / P[1].max < P[0].hp / P[0].max); return; }
@@ -156,17 +168,17 @@ export function runDuel(cfg) {
     if (busy || over) return; const el = e.target.closest('[data-c]'); if (!el) return;
     const c = P[0].hand.find(x => x.uid === +el.dataset.c); if (!c) return;
     if (c.cost > P[0].mana) { sfx('wrong'); el.classList.add('shake'); return; }
-    if (!c.spell || c.spell === 'unit') { picked = picked === c ? null : c; sfx('click'); render(); return; }
-    picked = null; play(0, c); render();
+    if (!c.spell || c.spell === 'unit') { picked = picked === c ? null : c; if (cStep <= 2) cStep = picked ? 2 : 1; sfx('click'); render(); return; }
+    picked = null; if (cStep <= 2) cStep = 3; play(0, c); render();
   };
   $('dBoard').onclick = e => {
     if (busy || over || !picked) return; const sl = e.target.closest('.dl-slot'); if (!sl) return;
     const l = +sl.dataset.l, s = +sl.dataset.s;
-    if (!picked.spell && s === 0 && !P[0].lanes[l]) { play(0, picked, l); picked = null; render(); }
-    else if (picked.spell === 'unit' && s === 1 && P[1].lanes[l]) { play(0, picked, l); picked = null; render(); }
+    if (!picked.spell && s === 0 && !P[0].lanes[l]) { play(0, picked, l); picked = null; if (cStep <= 2) cStep = 3; render(); }
+    else if (picked.spell === 'unit' && s === 1 && P[1].lanes[l]) { play(0, picked, l); picked = null; if (cStep <= 2) cStep = 3; render(); }
   };
   function end(win) {
-    if (over) return; over = true; render();
+    if (over) return; over = true; hand.done(); render();
     say(win ? `${cfg.foe?.name || '상대'}이(가) 고개를 끄덕였어요!` : '담판이 깨졌어요…');
     sfx(win ? 'fanfare' : 'wrong');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { turn }); }, 1600);

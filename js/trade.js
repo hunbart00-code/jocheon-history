@@ -3,9 +3,10 @@
 //  항구·시장을 오가며 싸게 사서 비싸게 팔아 기한 안에 목표 자금을 모아요
 //  그림: img/trade/map_{set}.png · img/goods/{id}.png · img/trade/ship_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612040137';
-import { imageSrc } from './images.js?v=202612040137';
-import { unitSet } from './battle.js?v=202612040137';
+import { sfx } from './audio.js?v=202612040927';
+import { imageSrc } from './images.js?v=202612040927';
+import { unitSet } from './battle.js?v=202612040927';
+import { modeChrome, coach } from './howto.js?v=202612040927';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,10 +54,19 @@ export function runTrade(cfg) {
       <i class="dl-bar tr-bar"><em id="trBar"></em></i>
       <h3 id="trHere"></h3><div class="tr-mkt" id="trMkt"></div>
       <div class="tr-cargo">짐 <b id="trLoad"></b></div>
-      <button class="btn gold" id="trGive">목표 자금 바치기</button>
+      <button class="btn9 gold" id="trGive">목표 자금 바치기</button>
     </div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id);
+  modeChrome(root, { kind: 'eco', era: cfg.era, pause: () => {}, quit: () => end(false) });
+  // 손가락 안내: ① 특산 사기 → ② 다른 항구로 → ③ 인기 물건 팔기
+  const hand = coach(root); let cStep = 1;
+  const coachUpd = () => {
+    if (over || cStep > 3) return hand.hide();
+    if (cStep === 1) hand.show(() => { const r = root.querySelector('.tr-row .cheap')?.closest('.tr-row'); return r?.querySelector('[data-buy]:not([disabled])') || null; }, '특산 물건을 사요');
+    else if (cStep === 2) hand.show(() => root.querySelector('.tr-port:not(.here)'), '다른 항구로 가요');
+    else hand.show(() => root.querySelector('[data-sell]:not([disabled])'), '팔아서 돈을 벌어요');
+  };
   const render = () => {
     $('trMoney').textContent = money.toLocaleString(); $('trDays').textContent = Math.max(0, days - day);
     $('trBar').style.width = Math.min(100, money / target * 100) + '%';
@@ -71,22 +81,23 @@ export function runTrade(cfg) {
     }).join('');
     root.querySelectorAll('.tr-port').forEach(b => { const i = +b.dataset.p; b.classList.toggle('here', i === here); b.querySelector('i').textContent = i === here ? '' : `${travelDays(here, i)}일`; });
     const sh = $('trShip'); sh.style.left = ports[here].x + '%'; sh.style.top = ports[here].y + '%';
+    coachUpd();
   };
   render();
   $('trMkt').onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled || over) return;
-    if (b.dataset.buy) { const k = +b.dataset.buy, p = pr(here, k); if (money < p || load() >= cap) return; money -= p; cargo[k].n++; cargo[k].cost += p; price[here][k] *= 1.04; sfx('coin'); }
-    if (b.dataset.sell) { const k = +b.dataset.sell, p = sellP(here, k); if (!cargo[k].n) return; money += p; cargo[k].cost -= cargo[k].cost / cargo[k].n; cargo[k].n--; price[here][k] *= 0.96; sfx('coin'); }
+    if (b.dataset.buy) { const k = +b.dataset.buy, p = pr(here, k); if (money < p || load() >= cap) return; money -= p; cargo[k].n++; cargo[k].cost += p; price[here][k] *= 1.04; sfx('coin'); if (cStep === 1) cStep = 2; }
+    if (b.dataset.sell) { if (cStep === 3) cStep = 4; const k = +b.dataset.sell, p = sellP(here, k); if (!cargo[k].n) return; money += p; cargo[k].cost -= cargo[k].cost / cargo[k].n; cargo[k].n--; price[here][k] *= 0.96; sfx('coin'); }
     render();
   };
   // 항해 · 사건
   const ev = $('trEv');
-  const showEv = (html, btns) => new Promise(res => { ev.innerHTML = html + `<div class="tr-evb">${btns.map((b, i) => `<button class="btn ${b.c || ''}" data-i="${i}">${b.t}</button>`).join('')}</div>`; ev.classList.remove('hidden'); ev.onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; ev.classList.add('hidden'); res(+x.dataset.i); }; });
+  const showEv = (html, btns) => new Promise(res => { ev.innerHTML = html + `<div class="tr-evb">${btns.map((b, i) => `<button class="btn9 ${b.c || 'navy'}" data-i="${i}">${b.t}</button>`).join('')}</div>`; ev.classList.remove('hidden'); ev.onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; ev.classList.add('hidden'); res(+x.dataset.i); }; });
   let moving = false;
   root.querySelectorAll('.tr-port').forEach(b => b.onclick = async () => {
     const to = +b.dataset.p; if (to === here || moving || over) return;
     let d = travelDays(here, to); if (day + d > days) { sfx('wrong'); return; }
-    moving = true; sfx('click');
+    moving = true; sfx('click'); if (cStep === 2) cStep = 3; hand.hide();
     const sh = $('trShip'); sh.classList.add('sail'); sh.style.left = ports[to].x + '%'; sh.style.top = ports[to].y + '%';
     await new Promise(r => setTimeout(r, 900));
     // 길에서 생기는 일
@@ -110,7 +121,7 @@ export function runTrade(cfg) {
   });
   $('trGive').onclick = () => { if (money >= target) end(true); };
   function end(win) {
-    if (over) return; over = true; render();
+    if (over) return; over = true; hand.done(); render();
     const el = document.createElement('div'); el.className = 'dl-msg on'; el.style.fontSize = '38px'; el.textContent = win ? '목표 달성!' : '기한이 끝났어요…'; root.appendChild(el);
     sfx(win ? 'fanfare' : 'wrong');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { money, target }); }, 1500);

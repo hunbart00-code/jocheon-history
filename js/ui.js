@@ -1,29 +1,30 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612040137';
-import * as GM from './game.js?v=202612040137';
-import { G } from './game.js?v=202612040137';
-import * as S from './sprites.js?v=202612040137';
-import { VERSION } from './mode.js?v=202612040137';
-import * as Q from './quiz.js?v=202612040137';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612040137';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040137';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040137';
-import { HEROES, H } from './data-heroes.js?v=202612040137';
-import { TECHS, T } from './data-techs.js?v=202612040137';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612040137';
-import { QZ } from './data-quizzes.js?v=202612040137';
-import { sync } from './sync.js?v=202612040137';
-import { preloadEra, eraIntro } from './cinema.js?v=202612040137';
-import { HISTORY } from './data-events.js?v=202612040137';
-import { runWar } from './battle.js?v=202612040137';
-import { runDuel } from './diplo.js?v=202612040137';
-import { runDefense } from './defense.js?v=202612040137';
-import { runTrade } from './trade.js?v=202612040137';
-import { imageSrc } from './images.js?v=202612040137';
-import { Renderer } from './render.js?v=202612040137';
-import { startRoom, EMOTES, OX } from './room.js?v=202612040137';
+import * as E from './economy.js?v=202612040927';
+import * as GM from './game.js?v=202612040927';
+import { G } from './game.js?v=202612040927';
+import * as S from './sprites.js?v=202612040927';
+import { VERSION } from './mode.js?v=202612040927';
+import * as Q from './quiz.js?v=202612040927';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612040927';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040927';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040927';
+import { HEROES, H } from './data-heroes.js?v=202612040927';
+import { TECHS, T } from './data-techs.js?v=202612040927';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612040927';
+import { QZ } from './data-quizzes.js?v=202612040927';
+import { sync } from './sync.js?v=202612040927';
+import { preloadEra, eraIntro } from './cinema.js?v=202612040927';
+import { HISTORY } from './data-events.js?v=202612040927';
+import { runWar } from './battle.js?v=202612040927';
+import { runDuel } from './diplo.js?v=202612040927';
+import { runDefense } from './defense.js?v=202612040927';
+import { runTrade } from './trade.js?v=202612040927';
+import { modeIntro } from './howto.js?v=202612040927';
+import { imageSrc } from './images.js?v=202612040927';
+import { Renderer } from './render.js?v=202612040927';
+import { startRoom, EMOTES, OX } from './room.js?v=202612040927';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -1195,12 +1196,13 @@ function runEvent(ev) {
 function chooseEventResponse(ev) {
   const s = G.s, p = E.powerStats(s), titles = E.powerTitles(s, p);
   const opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p));
-  const MODE = { mil: '전술 전투', cul: '담판 카드', eco: '교역', sci: '발명 디펜스' };
+  const MODE = { mil: '전투', cul: '카드 대결', eco: '무역', sci: '성 지키기' }, EM = { mil: 'em_war', cul: 'em_card', eco: 'em_ship', sci: 'em_tower' };
   openModal(`${head(`${esc(ev.name)} — 어떻게 대응할까요?`, 'war')}<div class="sh-body">
     <div class="resp-grid">${opts.map(o => `<button class="resp ${o.aff}" data-r="${o.k}" ${o.aff === 'no' ? 'disabled' : ''}>
-        <b>${RESPONSES[o.k]}</b><em class="resp-mode">${MODE[o.k]}</em>
+        <img class="resp-em" src="${imageSrc('ui', EM[o.k]) || `img/ui/${EM[o.k]}.png`}" alt="">
+        <div class="resp-t"><b>${MODE[o.k]}</b><span>${RESPONSES[o.k]}</span>
         <small>${brChip(o.k)}${F(p[o.k])}${titles.includes(o.k) ? ` · ${E.BRANCH_NAME[o.k]}강국` : ''}${o.aff === 'good' ? ' · 유리' : o.aff === 'bad' ? ' · 불리' : o.aff === 'no' ? ' · 맞지 않아요' : ''}</small>
-        ${o.aff === 'no' ? '' : `<span class="res">유리함 ${o.r}%</span>`}
+        ${o.aff === 'no' ? '' : `<span class="res"><i><em style="width:${o.r}%"></em></i>유리함 ${o.r}%</span>`}</div>
       </button>`).join('')}</div></div>`, 'narrow');
   $('sheet').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
     const o = opts.find(x => x.k === b.dataset.r); if (o.aff === 'no') return;
@@ -1215,12 +1217,13 @@ function myHeroes(pref, ev) {
   return ids.map(id => ({ id, heroId: id, name: H[id].name, era: H[id].era, lv: s.heroes?.[id]?.lv || 1, branch: H[id].branch, img: imageSrc('heroes', id) || S.portraitURL(H[id], 96) }))
     .sort((a, b) => (b.id === ev?.hero) - (a.id === ev?.hero) || (b.branch === pref) - (a.branch === pref) || b.era - a.era);
 }
-function launchMode(ev, o, titled) {
+async function launchMode(ev, o, titled) {
   const s = G.s, era = s.era, ease = Math.max(0, Math.min(1, o.r / 100));
   const foe = { name: ev.foe, img: ev.ch ? imageSrc('bosses', ev.ch) : null };
   const base = { title: `${ev.name} · ${RESPONSES[o.k]}`, era, lvl: GM.histLevel(ev), ease, hearts: o.hearts, titled, foe, kind: ev.kind,
     fallback: () => S.soldierSprite(era, 'me', 0).img, onEnd: win => eventResult(ev, o, win) };
   quizBusy = true;
+  await modeIntro(o.k, { era, title: `${ev.name} · ${RESPONSES[o.k]}` });
   if (o.k === 'mil') runWar({ ...base, leaders: myHeroes('mil', ev).slice(0, 5) });
   else if (o.k === 'cul') runDuel({ ...base, nation: s.nation, heroes: myHeroes('cul', ev), bg: imageSrc('events', ev.bg || '') || imageSrc('era', `era${era}a`) || imageSrc('events', (HISTORY[era] || []).find(e => e.bg)?.bg || ''),
     relics: Object.entries(s.relics || {}).filter(([, n]) => n > 0).map(([id]) => R[id]).filter(Boolean).sort((a, b) => b.era - a.era).map(r => ({ id: r.id, name: r.name, rarity: r.rarity, img: S.relicURL(r, 64) })),

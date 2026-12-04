@@ -3,9 +3,10 @@
 //  길목 자리에 시대 발명품을 세우고 올려서 몰려오는 적을 막아요
 //  그림: img/towers/{set}_{arrow|cannon|slow}.png · img/foes/{kind}.png · img/battle/ground_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612040137';
-import { imageSrc } from './images.js?v=202612040137';
-import { unitSet } from './battle.js?v=202612040137';
+import { sfx } from './audio.js?v=202612040927';
+import { imageSrc } from './images.js?v=202612040927';
+import { unitSet } from './battle.js?v=202612040927';
+import { modeChrome, coach } from './howto.js?v=202612040927';
 
 const W = 960, H = 540;
 const TW = {
@@ -69,9 +70,10 @@ export async function runDefense(cfg) {
   let lives = (cfg.hearts || 5) * 2, money = Math.round(180 + ease * 110 + (cfg.titled ? 100 : 0)), wave = 0, spawnQ = [], spawnT = 0, nextT = 14, foes = [], shots = [], fx = [], over = false, speed = 1, paused = false, sel = null;
 
   const root = document.createElement('div'); root.className = 'war td'; root.id = 'td';
-  root.innerHTML = `<div class="war-top"><div class="td-stat"><b>♥</b><span id="tLives"></span></div><div class="td-stat"><b class="tdg">⚙</b><span id="tMoney"></span></div>
-      <div class="td-stat"><span id="tWave"></span></div><span style="flex:1"></span><span class="dl-title">${esc(cfg.title || '')}</span>
-      <button class="wbtn" id="tNext">다음 물결 ▶</button><button id="tPause" class="wbtn">⏸</button><button id="tSpeed" class="wbtn">1×</button></div>
+  const UI = id => imageSrc('ui', id) || `img/ui/${id}.png`;
+  root.innerHTML = `<div class="war-top has-ctl"><div class="td-stat life"><b>♥</b><span id="tLives"></span></div><div class="td-stat money"><b class="tdg">⚙</b><span id="tMoney"></span></div>
+      <div class="td-stat wave"><small>물결</small><span id="tWave"></span></div><span style="flex:1"></span><span class="dl-title">${esc(cfg.title || '')}</span>
+      <button class="btn9 red" id="tNext">다음 물결 ▶</button><button id="tPause" class="mx-btn sm"><img src="${UI('ic_pause')}" alt="멈춤"></button><button id="tSpeed" class="mx-btn sm spd"><img src="${UI('ic_fast')}" alt="빠르게"><b>1×</b></button></div>
     <div class="war-stage"><canvas id="tCv" width="${W}" height="${H}"></canvas><div class="td-menu hidden" id="tMenu"></div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), cv = $('tCv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
@@ -81,8 +83,15 @@ export async function runDefense(cfg) {
   hud();
   const startWave = () => { if (wave >= nW) return; spawnQ = waves[wave].slice(); wave++; spawnT = 0; nextT = 20; sfx('alarm'); hud(); };
   $('tNext').onclick = () => { if (spawnQ.length || wave >= nW) return; money += Math.max(0, Math.round(nextT * 2)); startWave(); };
-  $('tPause').onclick = () => { paused = !paused; $('tPause').textContent = paused ? '▶' : '⏸'; };
-  $('tSpeed').onclick = () => { speed = speed === 1 ? 2 : 1; $('tSpeed').textContent = speed + '×'; };
+  const setPause = b => { paused = b; $('tPause').classList.toggle('on', paused); };
+  $('tPause').onclick = () => { setPause(!paused); sfx('click'); };
+  $('tSpeed').onclick = () => { speed = speed === 1 ? 2 : 1; $('tSpeed').querySelector('b').textContent = speed + '×'; $('tSpeed').classList.toggle('on', speed > 1); sfx('click'); };
+  modeChrome(root, { kind: 'sci', era: cfg.era, pause: b => { if (!over) setPause(b); }, quit: () => end(false) });
+  // 손가락 안내: ① 길 옆 동그라미 → ② 탑 고르기
+  const hand = coach(root); let cStep = 1;
+  const cvRect = (x, y) => () => { const r = cv.getBoundingClientRect(), k = r.width / W; return { left: r.left + x * k - 16, top: r.top + y * k - 16, width: 32, height: 32 }; };
+  const firstSpot = () => spots.find(s => !s.tower) || spots[0];
+  hand.show(cvRect(firstSpot().x, firstSpot().y), '동그라미를 눌러요');
 
   // 자리·탑 누르기 → 메뉴
   const menu = $('tMenu');
@@ -92,10 +101,11 @@ export async function runDefense(cfg) {
     if (!s.tower) menu.innerHTML = Object.entries(TW).map(([k2, t]) => `<button data-b="${k2}" ${money < t.cost ? 'disabled' : ''}>${pic['t_' + k2] ? `<img src="${pic['t_' + k2].src}" alt="">` : ''}<b>${t.names[set]}</b><small>⚙${t.cost}</small></button>`).join('');
     else { const t = s.tower, up = Math.round(TW[t.k].cost * 0.8 * t.lv); menu.innerHTML = `${t.lv < 3 ? `<button data-u="1" ${money < up ? 'disabled' : ''}><b>올리기 Lv.${t.lv + 1}</b><small>⚙${up}</small></button>` : '<button disabled><b>최고 단계</b></button>'}<button data-s="1"><b>팔기</b><small>⚙${Math.round(t.spent * 0.6)}</small></button>`; }
     menu.classList.remove('hidden');
+    if (cStep === 1 && !s.tower) { cStep = 2; hand.show(() => menu.querySelector('button:not([disabled])'), '탑을 골라요'); }
   };
   menu.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled || !sel) return;
-    if (b.dataset.b) { const t = TW[b.dataset.b]; money -= t.cost; sel.tower = { k: b.dataset.b, lv: 1, cd: 0, spent: t.cost }; sfx('build'); }
+    if (b.dataset.b) { const t = TW[b.dataset.b]; money -= t.cost; sel.tower = { k: b.dataset.b, lv: 1, cd: 0, spent: t.cost }; sfx('build'); if (cStep === 2) { cStep = 3; hand.done(); } }
     else if (b.dataset.u) { const up = Math.round(TW[sel.tower.k].cost * 0.8 * sel.tower.lv); money -= up; sel.tower.lv++; sel.tower.spent += up; sfx('levelup'); }
     else if (b.dataset.s) { money += Math.round(sel.tower.spent * 0.6); sel.tower = null; sfx('coin'); }
     menu.classList.add('hidden'); sel = null; hud();
@@ -103,7 +113,7 @@ export async function runDefense(cfg) {
   cv.addEventListener('pointerdown', e => {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     const s = spots.find(s => Math.hypot(s.x - x, s.y - y) < 30);
-    if (s) { openMenu(s); sfx('click'); } else { menu.classList.add('hidden'); sel = null; }
+    if (s) { openMenu(s); sfx('click'); } else { menu.classList.add('hidden'); sel = null; if (cStep === 2) { cStep = 1; hand.show(cvRect(firstSpot().x, firstSpot().y), '동그라미를 눌러요'); } }
   });
 
   function step(dt) {
@@ -147,7 +157,13 @@ export async function runDefense(cfg) {
     if (pic.home) { const w = 120, h = w * pic.home.height / pic.home.width; g.drawImage(pic.home, -20, P[P.length - 1].y - h + 30, w, h); }
     // 자리·탑
     for (const s of spots) {
-      if (!s.tower) { g.fillStyle = s === sel ? '#ffe06688' : '#00000040'; g.beginPath(); g.ellipse(s.x, s.y, 24, 14, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffffff70'; g.lineWidth = 2; g.stroke(); continue; }
+      if (!s.tower) {
+        const pz = 1 + Math.sin(now / 300 + s.x) * 0.06;
+        g.fillStyle = s === sel ? '#ffe14d77' : 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(s.x, s.y, 26 * pz, 15 * pz, 0, 0, Math.PI * 2); g.fill();
+        g.save(); g.setLineDash([6, 5]); g.lineDashOffset = -now / 70; g.strokeStyle = s === sel ? '#ffe14d' : '#ffffff'; g.lineWidth = 2.5; g.stroke(); g.restore();
+        g.font = '20px Jua, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#2a1c14'; g.strokeText('+', s.x, s.y + 7); g.fillStyle = '#fff'; g.fillText('+', s.x, s.y + 7);
+        continue;
+      }
       const t = s.tower, im = pic['t_' + t.k], sz = 52 + t.lv * 6;
       if (s === sel) { g.strokeStyle = '#ffe06688'; g.lineWidth = 2; g.beginPath(); g.arc(s.x, s.y, TW[t.k].range * (1 + (t.lv - 1) * 0.12), 0, Math.PI * 2); g.stroke(); }
       if (im) g.drawImage(im, s.x - sz / 2, s.y - sz * im.height / im.width + 12, sz, sz * im.height / im.width);
@@ -180,7 +196,7 @@ export async function runDefense(cfg) {
   };
   raf = requestAnimationFrame(loop);
   function end(win) {
-    if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', fitCv); draw(performance.now());
+    if (over) return; over = true; hand.done(); cancelAnimationFrame(raf); window.removeEventListener('resize', fitCv); draw(performance.now());
     const el = document.createElement('div'); el.className = 'dl-msg on'; el.style.fontSize = '42px'; el.textContent = win ? '막아 냈다!' : '뚫렸다…'; root.appendChild(el);
     sfx(win ? 'fanfare' : 'wrong');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { lives }); }, 1500);

@@ -1,23 +1,23 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612040137';
-import { G } from './game.js?v=202612040137';
-import * as UI from './ui.js?v=202612040137';
-import { ctx } from './ui.js?v=202612040137';
-import { Renderer } from './render.js?v=202612040137';
-import * as S from './sprites.js?v=202612040137';
-import * as E from './economy.js?v=202612040137';
-import { B, D } from './data-buildings.js?v=202612040137';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040137';
-import { sync } from './sync.js?v=202612040137';
-import { preloadImages, uiImages } from './images.js?v=202612040137';
-import { initSocial } from './social.js?v=202612040137';
-import { eraIntro } from './cinema.js?v=202612040137';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040137';
-import * as Title from './title.js?v=202612040137';
-import * as FS from './fullscreen.js?v=202612040137';
-import { startRoom } from './room.js?v=202612040137';
+import * as GM from './game.js?v=202612040927';
+import { G } from './game.js?v=202612040927';
+import * as UI from './ui.js?v=202612040927';
+import { ctx } from './ui.js?v=202612040927';
+import { Renderer } from './render.js?v=202612040927';
+import * as S from './sprites.js?v=202612040927';
+import * as E from './economy.js?v=202612040927';
+import { B, D } from './data-buildings.js?v=202612040927';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612040927';
+import { sync } from './sync.js?v=202612040927';
+import { preloadImages, uiImages } from './images.js?v=202612040927';
+import { initSocial } from './social.js?v=202612040927';
+import { eraIntro } from './cinema.js?v=202612040927';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612040927';
+import * as Title from './title.js?v=202612040927';
+import * as FS from './fullscreen.js?v=202612040927';
+import { startRoom } from './room.js?v=202612040927';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -368,18 +368,18 @@ async function linkProfile(profile, err) {
 function applySkins() {
   const have = new Set(uiImages()); if (!have.size) return;
   const u = k => `url("img/ui/${k}.png")`;
-  // 9분할(border-image): 모서리 장식은 그대로 두고 가운데만 늘려요
-  const nine = (k, sel, bw) => have.has(k) ? `${sel}{border:0 solid transparent !important;border-image:${u(k)} 30% 16% fill / ${bw} stretch !important;background:none !important;box-shadow:0 .35em .45em rgba(0,0,0,.32) !important}${sel.split(',').map(x => x + '::after').join(',')}{display:none !important}` : '';
+  // 픽셀랩 보석 버튼(양 끝 금테는 그대로, 가운데만 늘려요) — [그림, 양끝 폭(px), 그림 높이(px)]
+  const P = { red: ['plaque_crimson', 30, 60], blue: ['plaque_blue', 30, 60], teal: ['plaque_teal', 30, 60], gold: ['plaque_gold', 30, 60], green: ['plaque_green', 30, 60], purple: ['plaque_purple', 30, 60], navy: ['plaque_navy', 30, 60] };
+  const pill = (c, sel, cap) => { const [k, sl] = P[c]; if (!have.has(k + '')) return ''; return `${sel}{border-style:solid !important;border-color:transparent !important;border-width:0 ${cap} !important;border-image:${u(k)} 0 ${sl} fill / 0 ${cap} stretch !important;background:none !important;box-shadow:none !important;border-radius:0 !important;filter:drop-shadow(0 .3em .3em rgba(0,0,0,.4))}${sel.split(',').map(x => x + '::after').join(',')}{display:none !important}`; };
   let css = '';
-  css += nine('btn_red', '.big.red', '1.9em 2.1em') + nine('btn_blue', '#btnBuild', '1.9em 2.1em') + nine(have.has('btn_teal') ? 'btn_teal' : 'btn_blue', '#btnRelics', '1.9em 2.1em') + nine(have.has('btn_gold') ? 'btn_gold' : 'btn_blue', '#btnHeroes', '1.9em 2.1em') + nine('btn_green', '.big.green', '1.9em 2.1em') + nine(have.has('btn_purple') ? 'btn_purple' : 'btn_blue', '#btnShop', '1.9em 2.1em');
-  // 가로 휴대폰은 버튼 높이가 낮아서 나무 테두리를 얇게 (글씨 들어갈 자리 넓히기)
-  // 버튼 높이에 맞춘 나무 테두리 두께 (큰 화면 / 가로 휴대폰)
-  if (have.has('btn_red')) css += '#app .bottom .big{border-image-width:1.45em 1.7em !important}@media (max-height: 520px){#app .bottom .big{border-image-width:1.15em 1.4em !important}}';
-  css += nine('btn_gold', '.challenge', '.6em .72em');
-  css += nine('panel_wood', '.hud-top .panel,.g-title', '.66em .8em') + nine('panel_wood', '.tool .t-lb', '.36em .48em');
-  const tile = (k, sel) => have.has(k) ? `${sel}{background:${u(k)} center/100% 100% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:0 .3em .45em rgba(0,0,0,.3) !important}` : '';
-  css += tile('tile_cream', '.tool .t-ic') + tile('tile_blue', '.tool.chat .t-ic') + tile('tile_gold', '.tool.rank .t-ic');
-  if (have.has('round_wood')) css += `.gear,.zoom button{background:${u('round_wood')} center/100% 100% no-repeat !important;border:0 !important;box-shadow:0 .2em .3em rgba(0,0,0,.35) !important}`;
+  css += pill('red', '.big.red', '2.6em') + pill('blue', '#btnBuild', '2.6em') + pill('teal', '#btnRelics', '2.6em') + pill('gold', '#btnHeroes', '2.6em') + pill('green', '.big.green', '2.6em') + pill('purple', '#btnShop', '2.6em');
+  if (have.has('plaque_crimson')) css += '@media (max-height: 520px){#app .bottom .big{border-image-width:0 1.9em !important;border-width:0 1.9em !important}}';
+  css += pill('gold', '.challenge', '1.2em');
+  // 위 막대·도구 판넬: 픽셀랩 나무 액자 (모서리 금장식)
+  const frame = (k, sl, sel, bw) => have.has(k) ? `${sel}{border-style:solid !important;border-color:transparent !important;border-width:${bw} !important;border-image:${u(k)} ${sl} fill / ${bw} stretch !important;background:none !important;box-shadow:0 .3em .45em rgba(0,0,0,.28) !important;border-radius:0 !important}${sel.split(',').map(x => x + '::after').join(',')}{display:none !important}` : '';
+  css += frame('frame_wood', 46, '.hud-top .panel,.g-title', '.62em') + frame('frame_wood', 46, '.tool .t-lb', '.36em');
+  css += frame('frame_navy', 72, '.tool .t-ic', '.55em') + frame('frame_paper', 20, '.tool.chat .t-ic,.tool.rank .t-ic', '.45em');
+  if (have.has('plaque_navy')) css += `.gear,.zoom button{background:${u('plaque_navy')} center/100% 100% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;filter:drop-shadow(0 .2em .25em rgba(0,0,0,.4))}`;
   if (have.has('ribbon_red')) css += `.ribbon{background:${u('ribbon_red')} center/100% 100% no-repeat !important;clip-path:none !important;box-shadow:none !important;padding-top:2.2em !important}.ribbon::before{display:none !important}`;
   const st = document.createElement('style'); st.id = 'uiSkins'; st.textContent = css; document.head.appendChild(st);
 }
