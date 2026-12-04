@@ -5,11 +5,11 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612041326';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612041326';
-import { badWord } from './badwords.js?v=202612041326';
-import { newState } from './economy.js?v=202612041326';
-import { snapshot } from './sync.js?v=202612041326';
+import { firebaseConfig } from './firebase-config.js?v=202612041347';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612041347';
+import { badWord } from './badwords.js?v=202612041347';
+import { newState } from './economy.js?v=202612041347';
+import { snapshot } from './sync.js?v=202612041347';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);

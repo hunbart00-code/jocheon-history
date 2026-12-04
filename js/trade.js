@@ -3,10 +3,10 @@
 //  항구·시장을 오가며 싸게 사서 비싸게 팔아 기한 안에 목표 자금을 모아요
 //  그림: img/trade/map_{set}.png · img/goods/{id}.png · img/trade/ship_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041326';
-import { imageSrc } from './images.js?v=202612041326';
-import { unitSet } from './battle.js?v=202612041326';
-import { modeChrome, coach } from './howto.js?v=202612041326';
+import { sfx } from './audio.js?v=202612041347';
+import { imageSrc } from './images.js?v=202612041347';
+import { unitSet } from './battle.js?v=202612041347';
+import { modeChrome, coach } from './howto.js?v=202612041347';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,16 +32,46 @@ export function runTrade(cfg) {
   const D = ERA_TRADE[cfg.era] || ERA_TRADE[1], G = D.goods.map(([name, id, base]) => ({ name, id, base, img: imageSrc('goods', id) }));
   const PP = set === 3 ? POS_SPACE : POS;
   const ports = D.ports.map((name, i) => ({ name, x: PP[i][0], y: PP[i][1], make: [i % G.length], want: [(i + 2) % G.length, (i + 3) % G.length].filter(k => k !== i % G.length) }));
-  // 시세: 항구마다 물건 값 (특산물은 싸고, 찾는 물건은 비싸요)
-  const price = ports.map(p => G.map((g, k) => g.base * (p.make.includes(k) ? 0.55 : p.want.includes(k) ? 1.7 : 1) * (0.9 + Math.random() * 0.2)));
   const startMoney = Math.round((90 + ease * 70) * (1 + (cfg.era - 1) * 0.6));
   let money = startMoney, day = 0, here = 0, cargo = G.map(() => ({ n: 0, cost: 0 })), over = false;
-  const days = 16 + (cfg.hearts || 5), cap = 10 + (cfg.titled ? 6 : 0) + Math.round(ease * 4);
-  const target = Math.round(startMoney * (2.3 + lvl * 0.1 + (1 - ease) * 0.9) / 10) * 10;
+  const days = 14 + (cfg.hearts || 5), cap = 10 + (cfg.titled ? 6 : 0) + Math.round(ease * 4);
+  // v2.3.7 균형: 특산(싸게)·인기(비싸게) 차이를 줄이고(0.55·1.7 → 0.6·1.6), 물건값을 시작 자금에 맞춰요
+  //  → 짐 한 배를 가득 실어도 한 번에 크게 불어나지 않아, 여러 번 오가야 목표에 닿아요 (시대마다 비슷한 어려움)
+  const MK = 0.6, WT = 1.6, home = (p, k) => G[k].base * (ports[p].make.includes(k) ? MK : ports[p].want.includes(k) ? WT : 1);
+  { const avgMake = ports.reduce((a, p) => a + G[p.make[0]].base * MK, 0) / ports.length, sc = startMoney * 1.2 / ((10 + Math.round(ease * 4)) * avgMake); G.forEach(g => { g.base = g.base * sc; }); }
+  // 시세: 항구마다 물건 값 (특산물은 싸고, 찾는 물건은 비싸요)
+  const price = ports.map((p, i) => G.map((g, k) => home(i, k) * (0.9 + Math.random() * 0.2)));
   const load = () => cargo.reduce((a, c) => a + c.n, 0);
   const pr = (p, k) => Math.max(1, Math.round(price[p][k]));
   const sellP = (p, k) => Math.max(1, Math.round(price[p][k] * 0.92));
   const travelDays = (a, b) => clamp(Math.round(Math.hypot(ports[a].x - ports[b].x, ports[a].y - ports[b].y) / 22), 1, 3);
+  // v2.3.7 목표 자금: 이 판의 시세로 ‘특산 사서 인기 항구에 파는’ 길을 미리 80번 돌려 보고 정해요
+  // (예전에는 목표가 너무 낮아 며칠 만에 끝났어요) 유리함이 높을수록 쉬워요: 따라 하면 약 50~85% 성공
+  const q = clamp(0.55 - 0.4 * ease + clamp((lvl - cfg.era) * 0.08, 0, 0.08), 0.12, 0.6);
+  const target = clamp(Math.round(trial(80, q) / 10) * 10, Math.round(startMoney * 2.5 / 10) * 10, Math.round(startMoney * 7 / 10) * 10);
+  function trial(n, qq) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const pc = price.map(r => r.slice()), cg = G.map(() => 0); let m = startMoney, dd = 0, h = 0;
+      const p1 = (p, k) => Math.max(1, Math.round(pc[p][k])), s1 = (p, k) => Math.max(1, Math.round(pc[p][k] * 0.92)), ld = () => cg.reduce((a, b) => a + b, 0);
+      for (let g = 0; g < 40; g++) {
+        for (let k = 0; k < G.length; k++) while (cg[k] > 0) { m += s1(h, k); cg[k]--; pc[h][k] *= 0.96; }
+        const k = ports[h].make[0]; while (ld() < cap && m >= p1(h, k)) { m -= p1(h, k); cg[k]++; pc[h][k] *= 1.04; }
+        const ws = ports.map((_, p) => p).filter(p => p !== h && ports[p].want.includes(k)).sort((a, b) => travelDays(h, a) - travelDays(h, b));
+        let to = ws.length ? ws[0] : (h + 1) % ports.length, d = travelDays(h, to);
+        if (dd + d > days) break;
+        const roll = Math.random();
+        if (roll < 0.16 && ld()) { if (Math.random() < 0.5) m -= Math.round(m * 0.15); else cg.forEach((c, j) => { cg[j] = c - Math.ceil(c * 0.4); }); }
+        else if (roll < 0.28) d += 1; else if (roll < 0.38) d = Math.max(1, d - 1);
+        dd += d; h = to;
+        for (let p = 0; p < ports.length; p++) for (let j = 0; j < G.length; j++) { pc[p][j] += (home(p, j) - pc[p][j]) * 0.25 * d; pc[p][j] *= 0.92 + Math.random() * 0.16; }
+        if (dd >= days) break;
+      }
+      for (let k = 0; k < G.length; k++) while (cg[k] > 0) { m += s1(h, k); cg[k]--; }
+      out.push(m);
+    }
+    out.sort((a, b) => a - b); return out[Math.floor(qq * out.length)];
+  }
   const shipImg = imageSrc('trade', `ship_${set}`), mapImg = imageSrc('trade', `map_${set}`);
 
   const root = document.createElement('div'); root.className = 'trade'; root.id = 'trade';
@@ -113,8 +143,7 @@ export function runTrade(cfg) {
     day += d; here = to; sh.classList.remove('sail');
     // 날마다 시세가 조금씩 바뀌어요 (원래 값 쪽으로 돌아가려 해요)
     for (let p = 0; p < ports.length; p++) for (let k = 0; k < G.length; k++) {
-      const home = G[k].base * (ports[p].make.includes(k) ? 0.55 : ports[p].want.includes(k) ? 1.7 : 1);
-      price[p][k] += (home - price[p][k]) * 0.25 * d; price[p][k] *= 0.92 + Math.random() * 0.16;
+      price[p][k] += (home(p, k) - price[p][k]) * 0.25 * d; price[p][k] *= 0.92 + Math.random() * 0.16;
     }
     moving = false; render();
     if (day >= days) end(money >= target);
