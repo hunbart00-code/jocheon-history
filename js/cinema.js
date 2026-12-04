@@ -2,9 +2,9 @@
 //  시대 전환 연출 — 어두워짐 → 두둥 → 장면 두 장 페이드 → 「제n장 · 시대 이름」
 //  장면 그림: img/era/era{n}a.webp, era{n}b.webp (제미나이)
 // =============================================================
-import { ERAS } from './data-config.js?v=202612041152';
-import { imageSrc } from './images.js?v=202612041152';
-import { sfx, holdBgm } from './audio.js?v=202612041152';
+import { ERAS } from './data-config.js?v=202612041154';
+import { imageSrc } from './images.js?v=202612041154';
+import { sfx, holdBgm } from './audio.js?v=202612041154';
 
 export const ERA_INTRO = [null,
   { years: '선사 시대 ~ 기원전 108년', lines: ['강가에 움집을 짓고 돌을 갈아 쓰던 사람들', '단군왕검, 아사달에 나라를 세우다'] },

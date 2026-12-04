@@ -1494,13 +1494,13 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 
 /* 시대 전환: 위인 일러스트 */
 .cinema.dim::before { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at center, rgba(60,30,10,.55), #000 80%); }
-.cin-heroes { position: absolute; inset: 9vh 0; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 6vw; pointer-events: none; }
+.cin-heroes { position: absolute; inset: 9vh 0; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 4vw; pointer-events: none; }
 .cin-hero { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; opacity: 0; transform: translateX(-30vw) scale(.9); transition: transform 1s cubic-bezier(.2,.9,.3,1.1), opacity .8s, filter .6s; filter: brightness(.55) saturate(.8); }
 .cin-hero.r { transform: translateX(30vw) scale(.9); }
 .cin-hero.on { opacity: 1; transform: none; }
 .cin-hero.talk { filter: none; transform: scale(1.04); }
 .cin-hero.off { opacity: 0; transform: translateY(-4vh) scale(.95); transition: opacity .7s, transform .7s; }
-.cin-hframe { width: min(42vh, 34vw); aspect-ratio: 1; border-style: solid; border-width: 1.6vh; border-image: url("../img/ui/frame_navy.png") 72 fill / 1.6vh stretch; box-shadow: 0 0 6vh rgba(255,190,90,.25); }
+.cin-hframe { width: min(60vh, 41vw); aspect-ratio: 1; border-style: solid; border-width: 1.6vh; border-image: url("../img/ui/frame_navy.png") 72 fill / 1.6vh stretch; box-shadow: 0 0 6vh rgba(255,190,90,.25); }
 .cin-hero.talk .cin-hframe { box-shadow: 0 0 8vh rgba(255,200,100,.55); }
 .cin-hframe img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
 .cin-hname { text-align: center; font-family: Jua, sans-serif; max-width: 40vw; }
