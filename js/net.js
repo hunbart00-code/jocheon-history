@@ -4,7 +4,7 @@
 //   · 7초 안에 바로 이어지지 않으면(학교 와이파이가 막을 때) 대결 문서로 중계해요
 //   · send(msg) / onMsg(msg) 는 어느 길이든 똑같이 써요
 // =============================================================
-import { sync } from './sync.js?v=202612041154';
+import { sync } from './sync.js?v=202612041318';
 
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
 const RTC_WAIT = 7000;

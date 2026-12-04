@@ -5,9 +5,11 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612041154';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612041154';
-import { badWord } from './badwords.js?v=202612041154';
+import { firebaseConfig } from './firebase-config.js?v=202612041318';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612041318';
+import { badWord } from './badwords.js?v=202612041318';
+import { newState } from './economy.js?v=202612041318';
+import { snapshot } from './sync.js?v=202612041318';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -49,6 +51,7 @@ async function enter() {
   $('maxEra').innerHTML = ERAS.slice(1).map(e => `<option value="${e.id}">${e.id}단계 ${e.name}${e.id === MAX_ERA ? ' (모두 열기)' : ''}</option>`).join('');
   $('code').value = localStorage.getItem('hb.adminClass') || '5-2';
   $('btnLoad').onclick = () => load($('code').value);
+  $('btnResetAll').onclick = resetAll;
   $('code').onkeydown = e => { if (e.key === 'Enter') load($('code').value); };
   bindControls(); watchServer();
   $('btnOldSite').onclick = toggleOldSite; $('newUrl').textContent = NEW_URL;
@@ -186,7 +189,7 @@ function drawRows() {
 }
 
 // ---------- 저장 기록 · 되돌리기 ----------
-const REASON = { manual: '저장 버튼', era: '시대 돌파', auto: '자동' };
+const REASON = { manual: '저장 버튼', era: '시대 돌파', auto: '자동', reset: '초기화 전' };
 async function openBackups(id) {
   const st = students.find(d => d.id === id); const box = $('bkBox');
   box.innerHTML = `<div class="dim">불러오는 중…</div>`; $('bkName').textContent = `${st?.studentNo || ''}번 ${st?.name || ''}`; $('bkModal').classList.remove('hidden');
@@ -200,6 +203,34 @@ async function openBackups(id) {
       <td><button class="btn small gold" data-restore="${r.bid}">이 기록으로 되돌리기</button></td></tr>`).join('')}</tbody></table>` : '<p class="dim">아직 저장 기록이 없어요. 학생이 ‘저장’ 버튼을 누르거나 시대를 돌파하면 기록이 남아요.</p>');
     box.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restore(id, rows.find(r => r.bid === b.dataset.restore)));
   } catch (e) { console.warn(e); box.innerHTML = '<p>기록을 불러오지 못했어요.</p>'; }
+}
+// ---------- 학생 마을 모두 처음부터 (이름·번호·얼굴은 그대로) ----------
+// 지금 마을은 저장 기록(backups)에 먼저 남겨 두어서 ‘기록·되돌리기’로 되살릴 수 있어요.
+// 학생 화면은 되돌리기와 같은 길(restoredAt)로 새 마을을 받아요.
+async function resetAll() {
+  const list = students.slice().sort((a, b) => (a.studentNo || 0) - (b.studentNo || 0));
+  if (!list.length) { toast('초기화할 학생 마을이 없어요'); return; }
+  const word = prompt(`${code} 학생 ${list.length}명의 마을을 모두 처음부터 다시 시작해요.\n이름·번호·얼굴은 그대로, 시대·건물·엽전·기록은 처음으로 돌아가요.\n지금 마을은 저장 기록에 남겨 두어서 ‘기록·되돌리기’로 되살릴 수 있어요.\n\n계속하려면  초기화  라고 써 주세요.`);
+  if ((word || '').trim() !== '초기화') { toast('초기화하지 않았어요'); return; }
+  const btn = $('btnResetAll'); btn.disabled = true; const now = Date.now(); let ok = 0, fail = 0;
+  for (const st of list) {
+    btn.textContent = `초기화하는 중… ${ok + fail + 1}/${list.length}`;
+    try {
+      const ref = F.doc(db, 'villages', st.id);
+      const cur = await F.getDoc(ref); if (!cur.exists()) continue;
+      const d = cur.data(); if (d.teacher || !d.studentNo) continue;
+      const keep = { ...d }; delete keep.updatedAt; delete keep.rev; delete keep.sid;
+      await F.addDoc(F.collection(db, 'villages', st.id, 'backups'), { t: now, reason: 'reset', era: d.era || 1, completed: !!d.completed, solved: d.stats?.solved || 0, playSec: Math.round(d.stats?.playSec || 0), fame: d.fame || 0, name: d.name || '', state: keep });
+      const fresh = snapshot(newState({ classCode: d.classCode, studentNo: d.studentNo, name: d.name, avatar: d.avatar || 0 }));
+      await F.runTransaction(db, async tx => {
+        const c2 = await tx.get(ref); const rev = ((c2.exists() && c2.data().rev) || 0) + 1;
+        tx.set(ref, { ...fresh, rev, sid: 'teacher', owner: auth.currentUser.uid, restoredAt: now, resetAt: now, lastSavedAt: d.lastSavedAt || 0, updatedAt: F.serverTimestamp() });
+      });
+      ok++;
+    } catch (e) { console.warn('초기화 실패', st.id, e); fail++; }
+  }
+  btn.disabled = false; btn.textContent = '학생 마을 모두 처음부터';
+  toast(fail ? `${ok}명 초기화 · ${fail}명은 실패했어요. 다시 눌러 주세요.` : `${ok}명 모두 처음부터 시작해요! 학생 화면에 바로 반영돼요`);
 }
 async function restore(id, bk) {
   if (!bk || !confirm(`${new Date(bk.t).toLocaleString('ko-KR')} 기록(${bk.era}단계)으로 되돌릴까요?\n학생 화면에는 ‘선생님이 되돌려 주었어요’라고 나와요.`)) return;

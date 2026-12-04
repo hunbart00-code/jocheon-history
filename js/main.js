@@ -1,24 +1,24 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612041154';
-import { G } from './game.js?v=202612041154';
-import * as UI from './ui.js?v=202612041154';
-import { ctx } from './ui.js?v=202612041154';
-import { Renderer } from './render.js?v=202612041154';
-import * as S from './sprites.js?v=202612041154';
-import * as E from './economy.js?v=202612041154';
-import { B, D } from './data-buildings.js?v=202612041154';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612041154';
-import { sync } from './sync.js?v=202612041154';
-import { preloadImages, uiImages } from './images.js?v=202612041154';
-import { initSocial } from './social.js?v=202612041154';
-import { eraIntro } from './cinema.js?v=202612041154';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612041154';
-import * as Title from './title.js?v=202612041154';
-import * as FS from './fullscreen.js?v=202612041154';
-import { startRoom } from './room.js?v=202612041154';
-import { openField } from './field.js?v=202612041154';
+import * as GM from './game.js?v=202612041318';
+import { G } from './game.js?v=202612041318';
+import * as UI from './ui.js?v=202612041318';
+import { ctx } from './ui.js?v=202612041318';
+import { Renderer } from './render.js?v=202612041318';
+import * as S from './sprites.js?v=202612041318';
+import * as E from './economy.js?v=202612041318';
+import { B, D } from './data-buildings.js?v=202612041318';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612041318';
+import { sync } from './sync.js?v=202612041318';
+import { preloadImages, uiImages } from './images.js?v=202612041318';
+import { initSocial } from './social.js?v=202612041318';
+import { eraIntro } from './cinema.js?v=202612041318';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612041318';
+import * as Title from './title.js?v=202612041318';
+import * as FS from './fullscreen.js?v=202612041318';
+import { startRoom } from './room.js?v=202612041318';
+import { openField } from './field.js?v=202612041318';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -321,7 +321,7 @@ async function updateToNew(stamp) {
 // 예전에는 ‘더 늦게 저장된 쪽’을 골라서, 오래 켜 둔 다른 크롬북이 앞선 진행을 덮어쓰는 일이 있었어요.
 function pickNewer(cloud) {
   if (!cloud) return;
-  if ((cloud.restoredAt || 0) > (G.s.restoredAt || 0)) { GM.adoptState(cloud); setTimeout(() => UI.toast('선생님이 저장 기록으로 마을을 되돌려 주었어요!', 'good', 'save'), 800); return; }
+  if ((cloud.restoredAt || 0) > (G.s.restoredAt || 0)) { GM.adoptState(cloud); const fresh = cloud.resetAt && cloud.resetAt === cloud.restoredAt; setTimeout(() => UI.toast(fresh ? '선생님이 마을을 처음부터 다시 시작하게 했어요!' : '선생님이 저장 기록으로 마을을 되돌려 주었어요!', 'good', 'save'), 800); return; }
   if (GM.moreProgress(G.s, cloud)) { G.s.rev = cloud.rev || 0; return; }          // 이 기기가 더 앞서 있음 → 이걸로 이어서 저장
   const same = !GM.moreProgress(cloud, G.s) && (cloud.rev || 0) === (G.s.rev || 0);
   if (same) { G.s.rev = cloud.rev || 0; return; }
@@ -339,7 +339,7 @@ async function resolveConflict() {
   } else {
     GM.adoptState(cloud); sync.resume(cloud.rev);
     R.people = []; R.sceneryKey = ''; R.fitPending = true; $('avatar').src = UI.avatarURL(G.s.avatar || 0);
-    UI.toast('가장 최근에 저장된 마을을 불러왔어요!', 'good', 'house');
+    UI.toast(restored && cloud.resetAt && cloud.resetAt === cloud.restoredAt ? '선생님이 마을을 처음부터 다시 시작하게 했어요!' : '가장 최근에 저장된 마을을 불러왔어요!', 'good', 'house');
   }
   GM.save('resume'); UI.updateHud(true);
   return true;

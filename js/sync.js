@@ -6,8 +6,8 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612041154';
-import { powerTitles } from './economy.js?v=202612041154';
+import { firebaseConfig } from './firebase-config.js?v=202612041318';
+import { powerTitles } from './economy.js?v=202612041318';
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -269,7 +269,7 @@ export const sync = {
 };
 
 // Firestore 에 올릴 내용 (남이 쓰는 cheers/help 는 빼고, 크기 큰 기록은 줄여서)
-function snapshot(s) {
+export function snapshot(s) {
   const out = {};
   for (const k of Object.keys(s)) {
     if (k === 'cheers' || k === 'help' || k === 'settings' || k === 'rev' || k === 'sid') continue;
