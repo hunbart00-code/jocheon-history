@@ -3,18 +3,18 @@
 //   전쟁 흐름: 공격 쪽 준비(주민·위인·퀴즈) → 선전포고 → 수비 쪽 ‘전쟁할까요?’
 //            → 거절 또는 수락 → 수비 쪽 준비 → 결과(양쪽이 각자 자기 마을에 반영)
 // =============================================================
-import { badWord } from './badwords.js?v=202612041318';
-import * as E from './economy.js?v=202612041318';
-import * as GM from './game.js?v=202612041318';
-import { G } from './game.js?v=202612041318';
-import * as S from './sprites.js?v=202612041318';
-import * as Q from './quiz.js?v=202612041318';
-import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612041318';
-import { sfx } from './audio.js?v=202612041318';
-import { ERAS, BAL } from './data-config.js?v=202612041318';
-import { H } from './data-heroes.js?v=202612041318';
-import { sync } from './sync.js?v=202612041318';
-import { fieldWars } from './field.js?v=202612041318';
+import { badWord } from './badwords.js?v=202612041325';
+import * as E from './economy.js?v=202612041325';
+import * as GM from './game.js?v=202612041325';
+import { G } from './game.js?v=202612041325';
+import * as S from './sprites.js?v=202612041325';
+import * as Q from './quiz.js?v=202612041325';
+import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612041325';
+import { sfx } from './audio.js?v=202612041325';
+import { ERAS, BAL } from './data-config.js?v=202612041325';
+import { H } from './data-heroes.js?v=202612041325';
+import { sync } from './sync.js?v=202612041325';
+import { fieldWars } from './field.js?v=202612041325';
 
 const $ = id => document.getElementById(id);
 const { head, icon, esc, F } = kit;
@@ -43,8 +43,11 @@ export const myPending = () => [...wars.values()].find(w => w.fromId === sync.do
 function process() {
   const s = G.s; if (!s || !sync.docId) return;
   const done = new Set(s.warsDone || []);
+  // 선생님이 초기화·되돌리기 하기 전의 전쟁, 사흘 넘게 지난 전쟁은 다시 계산하지 않아요 (예전 배상금이 다시 오가는 일 막기)
+  const since = Math.max(s.restoredAt || 0, now() - 3 * 864e5);
   for (const w of wars.values()) {
     if (!isMine(w)) continue;
+    if ((w.t || 0) < since) continue;
     if (w.toId === sync.docId) {
       if (w.status === 'pending' && !expired(w) && !prompted.has(w.id)) { prompted.add(w.id); queue.push(() => incoming(w)); }
       // 수락해 놓고 창을 닫았거나 크롬북을 껐으면 기본 전투력으로 마무리
