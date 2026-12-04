@@ -17,7 +17,7 @@
 //   img/events/{역경아이디}.webp      시대 돌파 역경 장면 배경 (제미나이)  예) e_han.webp
 // =============================================================
 const reg = new Map();   // 'buildings/bulguksa' → HTMLImageElement
-const LAZY = ['events', 'era', 'units', 'battle', 'towers', 'foes', 'cards', 'goods', 'trade'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
+const LAZY = ['events', 'era', 'units', 'battle', 'towers', 'foes', 'cards', 'goods', 'trade', 'field', 'eraheroes', 'audio'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
 
 function loadOne(path) {
   return new Promise(res => {
@@ -32,15 +32,15 @@ function loadOne(path) {
 export async function preloadImages() {
   let list = [];
   try {
-    const r = await fetch('img/list.json?v=202612041006', { cache: 'no-cache' });
+    const r = await fetch('img/list.json?v=202612041128', { cache: 'no-cache' });
     if (r.ok) list = await r.json();
   } catch (e) { list = []; }
   if (!Array.isArray(list) || !list.length) return 0;
   // 큰 장면 그림(events)은 처음에 다 받지 않고, 필요할 때 주소로 바로 불러와요
-  for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg|webm|mp4)$/i, ''), 'img/' + p);
+  for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg|webm|mp4|mp3|wav|ogg|m4a)$/i, ''), 'img/' + p);
   list = list.filter(p => !LAZY.some(f => p.startsWith(f + '/')));
   const results = await Promise.all(list.map(async p => [p, await loadOne(p)]));
-  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg|webm|mp4)$/i, ''), im);
+  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg|webm|mp4|mp3|wav|ogg|m4a)$/i, ''), im);
   return reg.size;
 }
 

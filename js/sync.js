@@ -6,8 +6,8 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612041006';
-import { powerTitles } from './economy.js?v=202612041006';
+import { firebaseConfig } from './firebase-config.js?v=202612041128';
+import { powerTitles } from './economy.js?v=202612041128';
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -196,6 +196,11 @@ export const sync = {
     });
   },
   async updateWar(id, patch) { await F.updateDoc(F.doc(db, 'wars', id), patch); },
+  // 전장 대결: 대결 문서 하나만 지켜보기 (연결 신호·중계)
+  watchWar(id, cb) {
+    if (!this.enabled || !id) return () => {};
+    return F.onSnapshot(F.doc(db, 'wars', id), snap => cb(snap.exists() ? { id, ...snap.data() } : null), e => console.warn('대결 문서 구독 실패', e));
+  },
   async fetchById(id) { try { const s = await F.getDoc(F.doc(db, 'villages', id)); return s.exists() ? { id, ...s.data() } : null; } catch (e) { return null; } },
 
   // ---------- 학급 채팅 ----------

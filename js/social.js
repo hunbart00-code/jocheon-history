@@ -3,17 +3,18 @@
 //   전쟁 흐름: 공격 쪽 준비(주민·위인·퀴즈) → 선전포고 → 수비 쪽 ‘전쟁할까요?’
 //            → 거절 또는 수락 → 수비 쪽 준비 → 결과(양쪽이 각자 자기 마을에 반영)
 // =============================================================
-import { badWord } from './badwords.js?v=202612041006';
-import * as E from './economy.js?v=202612041006';
-import * as GM from './game.js?v=202612041006';
-import { G } from './game.js?v=202612041006';
-import * as S from './sprites.js?v=202612041006';
-import * as Q from './quiz.js?v=202612041006';
-import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612041006';
-import { sfx } from './audio.js?v=202612041006';
-import { ERAS, BAL } from './data-config.js?v=202612041006';
-import { H } from './data-heroes.js?v=202612041006';
-import { sync } from './sync.js?v=202612041006';
+import { badWord } from './badwords.js?v=202612041128';
+import * as E from './economy.js?v=202612041128';
+import * as GM from './game.js?v=202612041128';
+import { G } from './game.js?v=202612041128';
+import * as S from './sprites.js?v=202612041128';
+import * as Q from './quiz.js?v=202612041128';
+import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612041128';
+import { sfx } from './audio.js?v=202612041128';
+import { ERAS, BAL } from './data-config.js?v=202612041128';
+import { H } from './data-heroes.js?v=202612041128';
+import { sync } from './sync.js?v=202612041128';
+import { fieldWars } from './field.js?v=202612041128';
 
 const $ = id => document.getElementById(id);
 const { head, icon, esc, F } = kit;
@@ -30,6 +31,8 @@ let prepId = null;           // 지금 준비 중인 수비 전쟁
 let queue = [];              // 화면이 바쁠 때 기다리는 알림
 
 export function onWars(list) {
+  const fl = list.filter(w => w.kind === 'field'); if (fl.length) fieldWars(fl);   // 전장 대결은 따로
+  list = list.filter(w => w.kind !== 'field');
   for (const w of list) wars.set(w.id, w);
   process();
 }

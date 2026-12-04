@@ -1,23 +1,24 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612041006';
-import { G } from './game.js?v=202612041006';
-import * as UI from './ui.js?v=202612041006';
-import { ctx } from './ui.js?v=202612041006';
-import { Renderer } from './render.js?v=202612041006';
-import * as S from './sprites.js?v=202612041006';
-import * as E from './economy.js?v=202612041006';
-import { B, D } from './data-buildings.js?v=202612041006';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612041006';
-import { sync } from './sync.js?v=202612041006';
-import { preloadImages, uiImages } from './images.js?v=202612041006';
-import { initSocial } from './social.js?v=202612041006';
-import { eraIntro } from './cinema.js?v=202612041006';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612041006';
-import * as Title from './title.js?v=202612041006';
-import * as FS from './fullscreen.js?v=202612041006';
-import { startRoom } from './room.js?v=202612041006';
+import * as GM from './game.js?v=202612041128';
+import { G } from './game.js?v=202612041128';
+import * as UI from './ui.js?v=202612041128';
+import { ctx } from './ui.js?v=202612041128';
+import { Renderer } from './render.js?v=202612041128';
+import * as S from './sprites.js?v=202612041128';
+import * as E from './economy.js?v=202612041128';
+import { B, D } from './data-buildings.js?v=202612041128';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612041128';
+import { sync } from './sync.js?v=202612041128';
+import { preloadImages, uiImages } from './images.js?v=202612041128';
+import { initSocial } from './social.js?v=202612041128';
+import { eraIntro } from './cinema.js?v=202612041128';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612041128';
+import * as Title from './title.js?v=202612041128';
+import * as FS from './fullscreen.js?v=202612041128';
+import { startRoom } from './room.js?v=202612041128';
+import { openField } from './field.js?v=202612041128';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -162,6 +163,7 @@ btn('btnLab', UI.openLab);
 btn('btnWonder', UI.openWonder);
 btn('btnRecord', UI.openRecord);
 btn('btnRank', () => UI.openRanking());
+btn('btnField', () => openField({ toast: UI.toast, updateHud: UI.updateHud }));
 btn('btnFame', () => UI.openRanking('fame'));
 btn('btnConds', UI.openConds);
 btn('tube', UI.openConds);

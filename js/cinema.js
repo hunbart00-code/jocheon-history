@@ -2,9 +2,9 @@
 //  시대 전환 연출 — 어두워짐 → 두둥 → 장면 두 장 페이드 → 「제n장 · 시대 이름」
 //  장면 그림: img/era/era{n}a.webp, era{n}b.webp (제미나이)
 // =============================================================
-import { ERAS } from './data-config.js?v=202612041006';
-import { imageSrc } from './images.js?v=202612041006';
-import { sfx } from './audio.js?v=202612041006';
+import { ERAS } from './data-config.js?v=202612041128';
+import { imageSrc } from './images.js?v=202612041128';
+import { sfx, holdBgm } from './audio.js?v=202612041128';
 
 export const ERA_INTRO = [null,
   { years: '선사 시대 ~ 기원전 108년', lines: ['강가에 움집을 짓고 돌을 갈아 쓰던 사람들', '단군왕검, 아사달에 나라를 세우다'] },
@@ -17,6 +17,19 @@ export const ERA_INTRO = [null,
   { years: '1948년 ~ 오늘', lines: ['폐허 위에 다시 세운 대한민국', '반도체와 한류, 세계로 뻗어 가다'] },
   { years: '가까운 미래', lines: ['우리 로켓이 하늘을 가르고 우주로', '달 위에 세운 첫 기지'] },
   { years: '먼 미래', lines: ['은하 저편에서 낯선 신호가 도착하다', '이제 지구의 역사를 우주에 보여 줄 차례'] },
+];
+// 시대마다 대표 위인 두 명 (픽셀랩 일러스트 img/eraheroes/e{시대}{a|b} · 목소리 img/audio/v{시대}{a|b} · 배경 음악 img/audio/era{시대})
+export const ERA_HEROES = [null,
+  [{ n: '단군왕검', t: '널리 인간을 이롭게 하라!' }, { n: '주몽', t: '이 활로 새 나라를 열겠다!' }],
+  [{ n: '광개토대왕', t: '더 넓은 땅으로, 고구려의 기상을!' }, { n: '선덕여왕', t: '하늘을 살펴 백성을 돌보리라.' }],
+  [{ n: '김유신', t: '세 나라를 하나로 잇겠다!' }, { n: '대조영', t: '고구려의 뜻을 이어 발해를 세우노라!' }],
+  [{ n: '왕건', t: '갈라진 땅을 다시 하나로!' }, { n: '강감찬', t: '귀주에서 적을 막아 내리라!' }],
+  [{ n: '세종대왕', t: '백성이 쉽게 익혀 날마다 쓰게 하라.' }, { n: '이순신', t: '이 바다는 우리가 지킨다!' }],
+  [{ n: '정조', t: '백성을 위한 새 성, 화성을 쌓아라!' }, { n: '정약용', t: '배운 것은 백성의 삶에 쓰여야 한다.' }],
+  [{ n: '유관순', t: '대한 독립 만세!' }, { n: '김구', t: '나의 소원은 대한의 완전한 자주독립이오.' }],
+  [{ n: '우장춘', t: '좋은 씨앗이 나라를 살린다.' }, { n: '장기려', t: '아픈 사람 누구나 치료받게 하겠소.' }],
+  [{ n: '우주 기술자', t: '우리 손으로 만든 위성을 우주로!' }, { n: '우주 비행사', t: '다음 목표는 달이다!' }],
+  [{ n: '우주 탐험가', t: '은하 저편 친구들에게 우리 역사를 들려주자!' }, { n: '우주 함장', t: '지구의 이야기는 이제 시작이야!' }],
 ];
 const CH = ['', '제1장', '제2장', '제3장', '제4장', '제5장', '제6장', '제7장', '제8장', '제9장', '제10장'];
 
@@ -60,22 +73,55 @@ export function eraIntro(era, done) {
     root.onclick = () => end();
     return;
   }
-  at(350, () => sfx('doom'));
-  at(900, () => show(0));
-  at(4600, () => show(1));
-  at(8300, () => { sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); });
-  at(8900, () => { sfx('doom1'); title.classList.add('on'); });
-  at(12400, () => title.classList.add('off'));
-  at(13200, end);
-  root.querySelector('#cinSkip').onclick = e => { e.stopPropagation(); end(); };
-  // 화면을 누르면 다음 장면으로
-  let step = 0;
-  root.onclick = () => {
-    step++;
-    if (step === 1 && !title.classList.contains('on')) { timers.forEach(clearTimeout); timers.length = 0; show(1); at(2600, () => { sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); }); at(3100, () => { sfx('doom1'); title.classList.add('on'); }); at(6000, () => title.classList.add('off')); at(6700, end); }
-    else if (step === 2 && !title.classList.contains('on')) { timers.forEach(clearTimeout); timers.length = 0; sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); at(300, () => { sfx('doom1'); title.classList.add('on'); }); at(3000, () => title.classList.add('off')); at(3700, end); }
-    else end();
+  // 배경 음악 · 위인 목소리 (제미나이) — 없으면 효과음만
+  const bgmSrc = imageSrc('audio', `era${era}`);
+  const bgm = bgmSrc ? new Audio(bgmSrc) : null;
+  const voices = ['a', 'b'].map(k => { const v = imageSrc('audio', `v${era}${k}`); return v ? new Audio(v) : null; });
+  const fadeTo = (a, vol, ms) => { if (!a) return; const v0 = a.volume, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = v0 + (vol - v0) * k; if (k < 1 && !a.paused) requestAnimationFrame(f); }; f(); };
+  holdBgm(true); let held = true;
+  const stopAudio = () => { if (bgm) { fadeTo(bgm, 0, 600); setTimeout(() => bgm.pause(), 650); } voices.forEach(v => v?.pause()); if (held) { held = false; holdBgm(false); } };
+  const say = i => { voices.forEach((o, k) => { if (o && k !== i) o.pause(); }); const v = voices[i]; if (!v) return; fadeTo(bgm, 0.22, 300); v.currentTime = 0; v.volume = 1; v.play().catch(() => {}); v.onended = () => fadeTo(bgm, 0.6, 600); };
+  if (bgm) { bgm.volume = 0; bgm.loop = true; at(200, () => { bgm.play().then(() => fadeTo(bgm, 0.6, 1500)).catch(() => {}); }); }
+  const endAll = end; const end2 = () => { stopAudio(); endAll(); }; running.end = end2;
+  const heroes = (ERA_HEROES[era] || []).map((h, i) => ({ ...h, src: imageSrc('eraheroes', `e${era}${'ab'[i]}`) })).filter(h => h.src);
+  if (heroes.length) {
+    const hb = document.createElement('div'); hb.className = 'cin-heroes'; hb.id = 'cinHeroes';
+    hb.innerHTML = heroes.map((h, i) => `<div class="cin-hero ${i ? 'r' : 'l'}" data-h="${i}"><div class="cin-hframe"><img src="${h.src}" alt=""></div><div class="cin-hname"><b>${h.n}</b><p>“${h.t}”</p></div></div>`).join('');
+    root.insertBefore(hb, title);
+  }
+  const hs = [...root.querySelectorAll('.cin-hero')];
+  const heroOn = i => { hs.forEach((el, k) => el.classList.toggle('on', k <= i)); hs[i]?.classList.add('talk'); hs.forEach((el, k) => { if (k !== i) el.classList.remove('talk'); }); sfx('doom1'); say(i); };
+  const T = heroes.length ? [350, 900, 4400, 7600, 8000, 11200, 14600, 15200, 18700, 19500] : [350, 900, 4600, 8300, 0, 0, 0, 8900, 12400, 13200];
+  at(T[0], () => sfx('doom'));
+  at(T[1], () => show(0));
+  at(T[2], () => show(1));
+  at(T[3], () => { sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); root.classList.add('dim'); });
+  const vlen = i => { const d = voices[i]?.duration; return Number.isFinite(d) && d > 0 ? d * 1000 : 0; };
+  const tail = t => { at(t, () => { sfx('doom1'); title.classList.add('on'); }); at(t + 3500, () => title.classList.add('off')); at(t + 4300, end2); };
+  if (heroes.length) {
+    at(T[4], () => {
+      heroOn(0);
+      const g1 = Math.max(3200, vlen(0) + 600);
+      if (heroes[1]) at(g1, () => { heroOn(1); const g2 = Math.max(3400, vlen(1) + 700); at(g2, () => hs.forEach(el => el.classList.add('off'))); tail(g2 + 600); });
+      else { at(g1, () => hs.forEach(el => el.classList.add('off'))); tail(g1 + 600); }
+    });
+  } else {
+    at(T[7], () => { sfx('doom1'); title.classList.add('on'); });
+    at(T[8], () => title.classList.add('off'));
+    at(T[9], end2);
+  }
+  root.querySelector('#cinSkip').onclick = e => { e.stopPropagation(); end2(); };
+  // 화면을 누르면 다음 장면으로 (장면 → 위인 → 제목 → 끝)
+  let stage = 0;
+  const jump = () => {
+    timers.forEach(clearTimeout); timers.length = 0;
+    if (stage === 0) { stage = 1; show(1); at(2600, () => jump()); return; }
+    if (stage === 1 && heroes.length) { stage = 2; sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); root.classList.add('dim'); heroOn(0); at(Math.max(3200, vlen(0) + 600), () => jump()); return; }
+    if (stage === 2 && heroes[1] && !hs[1].classList.contains('on')) { heroOn(1); at(Math.max(3400, vlen(1) + 700), () => jump()); return; }
+    if (stage < 3) { stage = 3; hs.forEach(el => el.classList.add('off')); sl.forEach(el => el.classList.remove('on')); line.classList.remove('on'); at(400, () => { sfx('doom1'); title.classList.add('on'); }); at(3400, () => title.classList.add('off')); at(4100, end2); return; }
+    end2();
   };
+  root.onclick = jump;
 }
 // 다음 시대 장면을 미리 받아 두기 (시대 돌파 도전을 시작할 때)
-export function preloadEra(era) { for (const k of ['a', 'b']) { const u = imageSrc('era', `era${era}${k}`); if (u) new Image().src = u; } }
+export function preloadEra(era) { for (const k of ['a', 'b']) { for (const u of [imageSrc('era', `era${era}${k}`), imageSrc('eraheroes', `e${era}${k}`)]) if (u) new Image().src = u; } for (const id of [`era${era}`, `v${era}a`, `v${era}b`]) { const u = imageSrc('audio', id); if (u) { const a = new Audio(); a.preload = 'auto'; a.src = u; } } }

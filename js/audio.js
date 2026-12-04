@@ -1,7 +1,7 @@
 // =============================================================
 //  효과음 & 배경음 (WebAudio로 직접 합성 — 음원 파일 없음)
 // =============================================================
-let ctx = null, master = null, bgmTimer = null, bgmOn = false, sfxOn = true;
+let ctx = null, master = null, bgmTimer = null, bgmOn = false, sfxOn = true, bgmHold = 0;
 
 function ac() {
   if (!ctx) {
@@ -60,7 +60,7 @@ export function setBgm(on) {
   if (!on || !ac()) return;
   let step = 0;
   bgmTimer = setInterval(() => {
-    if (!bgmOn) return;
+    if (!bgmOn || bgmHold > 0) return;
     const n = SONG[step % SONG.length];
     if (n >= 0) pluck(PENTA[n], 0);
     if (step % 4 === 0) tone(PENTA[0] / 2, 0, 0.6, 'sine', 0.05);
@@ -68,3 +68,17 @@ export function setBgm(on) {
   }, 380);
 }
 export function unlockAudio() { ac(); }
+// 음악 파일(제미나이)을 트는 동안 합성 배경음은 잠깐 쉬어요
+export function holdBgm(on) { bgmHold = Math.max(0, bgmHold + (on ? 1 : -1)); }
+export const soundOn = () => sfxOn;
+// 음악 파일 한 곡: 부드럽게 켜고 끄기, 소리 줄이기
+export function music(src, vol = 0.5) {
+  if (!src) return { play() { }, stop() { }, to() { } };
+  const a = new Audio(src); a.loop = true; a.volume = 0; let want = vol, raf = 0, held = false;
+  const to = (v, ms = 600) => { cancelAnimationFrame(raf); const v0 = a.volume, t0 = performance.now(); want = v; const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k < 1) raf = requestAnimationFrame(f); else if (v === 0) a.pause(); }; f(); };
+  return {
+    play() { if (!held) { held = true; holdBgm(true); } a.play().then(() => to(want || vol, 1200)).catch(() => { }); },
+    stop(ms = 500) { if (held) { held = false; holdBgm(false); } to(0, ms); },
+    to(v, ms) { want = v; if (a.paused && v > 0) a.play().catch(() => { }); to(v, ms); },
+  };
+}

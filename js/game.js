@@ -2,17 +2,17 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612041006';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612041006';
-import { B, D, WONDER } from './data-buildings.js?v=202612041006';
-import { H } from './data-heroes.js?v=202612041006';
-import { T } from './data-techs.js?v=202612041006';
-import { R, RELICS } from './data-relics.js?v=202612041006';
-import { sync } from './sync.js?v=202612041006';
-import { TEACHER_MODE, INF } from './mode.js?v=202612041006';
-import { badWord } from './badwords.js?v=202612041006';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612041006';
-import { FLAGS } from './sprites.js?v=202612041006';
+import * as E from './economy.js?v=202612041128';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612041128';
+import { B, D, WONDER } from './data-buildings.js?v=202612041128';
+import { H } from './data-heroes.js?v=202612041128';
+import { T } from './data-techs.js?v=202612041128';
+import { R, RELICS } from './data-relics.js?v=202612041128';
+import { sync } from './sync.js?v=202612041128';
+import { TEACHER_MODE, INF } from './mode.js?v=202612041128';
+import { badWord } from './badwords.js?v=202612041128';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612041128';
+import { FLAGS } from './sprites.js?v=202612041128';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -461,6 +461,20 @@ export function setPvp(on) {
   if (on && s.era < WAR.minEra) return no(`전쟁은 ${WAR.minEra}단계(삼국 시대)부터 할 수 있어요.`);
   s.pvp = !!on; save('pvp');
   return ok(on ? '전쟁 허용! 친구가 선전포고를 할 수 있어요.' : '평화 모드! 이제 아무도 선전포고를 할 수 없어요.');
+}
+// ---------- 전장 대결 (실시간 군사 게임) ----------
+export const FIELD_DAILY = 5;
+export function fieldLeft() { dailyReset(); return Math.max(0, FIELD_DAILY - (G.s.daily.field || 0)); }
+export function fieldResult(win) {
+  const s = G.s; dailyReset(); if (win == null) return null;
+  s.daily.field = (s.daily.field || 0) + 1;
+  s.warStats ||= { win: 0, lose: 0 }; s.fieldStats ||= { win: 0, lose: 0 };
+  const inc = Math.max(80, G.inc);
+  const r = win ? { gold: Math.round(inc * 60), kp: Math.round(E.baseKp(s, G.mods) * 4), fame: E.fameGain(30, G.mods) } : { gold: Math.round(inc * 15), kp: Math.round(E.baseKp(s, G.mods)), fame: 0 };
+  s.gold += r.gold; s.kp += r.kp; s.fame += r.fame;
+  if (win) s.fieldStats.win++; else s.fieldStats.lose++;
+  recalc(); save('war');
+  return r;
 }
 export function warsLeft() { dailyReset(); return Math.max(0, WAR.daily - (G.s.daily.wars || 0)); }
 // 선전포고 가능한지 (상대 요약 정보 sm 으로 판단)

@@ -3,9 +3,9 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041006';
-import { imageSrc } from './images.js?v=202612041006';
-import { modeChrome, coach } from './howto.js?v=202612041006';
+import { sfx } from './audio.js?v=202612041128';
+import { imageSrc } from './images.js?v=202612041128';
+import { modeChrome, coach } from './howto.js?v=202612041128';
 
 const W = 960, H = 540;
 const TYPES = {
@@ -68,7 +68,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
  * cfg: { title, era, lvl(1~10), ease(0~1), hearts, leaders:[{name, heroId, img}], foe:{name, img}, fallback:{me(f), foe(f)}, onEnd(win, info) }
  */
 export async function runWar(cfg) {
-  const set = unitSet(cfg.era), ease = clamp(cfg.ease ?? 0.5, 0, 1), lvl = cfg.lvl || cfg.era;
+  // 전장 2인 대결: pv = { role:'host'|'guest', send(msg), on(fn), start(guest: 호스트가 보낸 판 정보), myLeaders, foeLeaders, myName, foeName, bonus:[0~.15,0~.15] }
+  const pv = cfg.pvp || null, isHost = pv?.role === 'host', isGuest = pv?.role === 'guest';
+  const set = unitSet(isGuest ? pv.start.era : cfg.era), ease = clamp(cfg.ease ?? 0.5, 0, 1), lvl = cfg.lvl || cfg.era;
+  let fxOut = [];
+  const addFx = e => { fx.push(e); if (isHost) fxOut.push(e); };
   // ---------- 그림 불러오기 ----------
   const pic = {};
   const want = { ground: ['battle', `ground_${set}`], tree: ['battle', `tree_${set}`], fort: ['battle', `fort_${set}`], baseMe: ['battle', `base_${set}`], fire: ['battle', 'fx_fire'], puff: ['battle', 'fx_puff'] };
@@ -80,21 +84,23 @@ export async function runWar(cfg) {
     SP[t] = [base, mirror(redden(base))];
   }
   const leaderImgs = await Promise.all((cfg.leaders || []).map(l => loadImg(l.img)));
+  const heroImg = {};   // 2인 대결: 위인 아이디 → 그림
+  if (pv) { const ids = isHost ? [...(pv.myLeaders || []), ...(pv.foeLeaders || [])].map(l => l.heroId) : (pv.start.roster || []).map(r => r.heroId); await Promise.all([...new Set(ids.filter(Boolean))].map(async id => { heroImg[id] = await loadImg(imageSrc('heroes', id)); })); }
   const foeImg = await loadImg(cfg.foe?.img);
   const baseFoe = pic.baseMe ? mirror(redden(pic.baseMe)) : null;
 
   // ---------- 판 만들기 ----------
   const forts = [{ x: 480, y: 112 }, { x: 480, y: 270 }, { x: 480, y: 428 }].map(f => ({ ...f, owner: -1, prog: 0, who: -1 }));
-  const forests = [];
-  for (let i = 0; i < 5; i++) {
+  const forests = isGuest ? (pv.start.forests || []) : [];
+  for (let i = 0; i < (isGuest ? 0 : 5); i++) {
     let f, ok = false;
     for (let t = 0; t < 30 && !ok; t++) { f = { x: rnd(240, 720), y: rnd(60, 480), r: rnd(40, 58) }; ok = forts.every(o => dist(o, f) > f.r + 46) && forests.every(o => dist(o, f) > o.r + f.r); }
     if (ok) { f.trees = Array.from({ length: 5 }, () => ({ dx: rnd(-f.r * 0.6, f.r * 0.6), dy: rnd(-f.r * 0.5, f.r * 0.5), s: rnd(0.8, 1.1) })).sort((a, b) => a.dy - b.dy); forests.push(f); }
   }
   const inForest = p => forests.some(f => Math.hypot((p.x - f.x) / f.r, (p.y - f.y) / (f.r * 0.8)) < 1);
   const bases = [
-    { side: 0, x: 62, y: 270, hp: 0, max: 5200 + (cfg.hearts || 5) * 420 },
-    { side: 1, x: 898, y: 270, hp: 0, max: 4200 + lvl * 520 },
+    { side: 0, x: 62, y: 270, hp: 0, max: pv ? 6400 : 5200 + (cfg.hearts || 5) * 420 },
+    { side: 1, x: 898, y: 270, hp: 0, max: pv ? 6400 : 4200 + lvl * 520 },
   ];
   bases.forEach(b => { b.hp = b.max; b.cd = 0; });
   const units = [];
@@ -103,8 +109,20 @@ export async function runWar(cfg) {
     const u = { id: ++uid, side, type, troops, max: troops, x, y, tx: null, ty: null, target: null, gauge: side ? 10 : 30, cd: 0, buff: 0, buffT: 0, stun: 0, flash: 0, face: side ? -1 : 1, walk: 0, lead: lead || {}, alive: true };
     units.push(u); return u;
   };
+  const PV_TYPES = ['spear', 'bow', 'cav', 'spear'], PV_YS = [270, 160, 380, 90];
+  if (isHost) {
+    for (const side of [0, 1]) {
+      const Ls = (side ? pv.foeLeaders : pv.myLeaders) || [], bonus = clamp(pv.bonus?.[side] || 0, 0, 0.15);
+      for (let i = 0; i < 4; i++) {
+        const L = Ls[i]; const lead = L ? { name: L.name, heroId: L.heroId, img: heroImg[L.heroId] } : { name: `${i + 1}부대` };
+        mk(side, PV_TYPES[i], Math.round((2600 + (L?.heroId ? 400 : 0)) * (1 + bonus)), side ? W - 150 : 150, PV_YS[i], lead);
+      }
+    }
+  } else if (isGuest) {
+    for (const r of pv.start.roster || []) { const sd = 1 - r.side, u = mk(sd, r.type, r.max, sd ? W - 150 : 150, 270, { name: r.name, heroId: r.heroId, img: heroImg[r.heroId] }); u.id = r.id; }
+  }
   // 우리 부대
-  const myN = clamp(3 + (cfg.titled ? 1 : 0) + ((cfg.hearts || 5) >= 6 ? 1 : 0) + (ease > 0.6 ? 1 : 0), 3, 5);
+  const myN = pv ? 0 : clamp(3 + (cfg.titled ? 1 : 0) + ((cfg.hearts || 5) >= 6 ? 1 : 0) + (ease > 0.6 ? 1 : 0), 3, 5);
   const myTypes = ['spear', 'bow', 'cav', 'spear', 'bow'];
   const ys = [270, 170, 370, 90, 450];
   for (let i = 0; i < myN; i++) {
@@ -112,20 +130,23 @@ export async function runWar(cfg) {
     mk(0, myTypes[i], Math.round(2000 + lvl * 110 + 1400 * ease + (L?.heroId ? 400 : 0)), 150, ys[i], lead);
   }
   // 적 부대
-  const foeN = clamp(3 + Math.floor(lvl / 4) + (ease < 0.4 ? 1 : 0), 3, 6);
+  const foeN = pv ? 0 : clamp(3 + Math.floor(lvl / 4) + (ease < 0.4 ? 1 : 0), 3, 6);
   const foeTypes = ['spear', 'cav', 'bow', 'spear', 'bow', 'cav', 'spear'];
   for (let i = 0; i < foeN; i++) mk(1, foeTypes[i], Math.round(1900 + lvl * 130 + (1 - ease) * 1100), 790 - (i % 2) * 40, 270 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 78), { name: `적 ${TYPES[foeTypes[i]].name[set]}` });
-  const boss = mk(1, 'spear', Math.round((2000 + lvl * 200) * (1.3 - ease * 0.3)), 850, 270, { name: cfg.foe?.name || '적장', img: foeImg, boss: true });
-  const foeAtk = 0.9 + (1 - ease) * 0.35;
+  const boss = pv ? null : mk(1, 'spear', Math.round((2000 + lvl * 200) * (1.3 - ease * 0.3)), 850, 270, { name: cfg.foe?.name || '적장', img: foeImg, boss: true });
+  const foeAtk = pv ? 1 : 0.9 + (1 - ease) * 0.35;
+  uid = Math.max(uid, ...units.map(u => u.id), 0);
+  // 호스트: 판 정보를 상대에게 (상대 화면은 좌우를 뒤집어서 자기 군대가 왼쪽에 보여요)
+  if (isHost) pv.send({ t: 'start', era: cfg.era, forests, roster: units.map(u => ({ id: u.id, side: u.side, type: u.type, max: u.max, name: u.lead.name, heroId: u.lead.heroId || null })) });
   if (window.__warDebug) window.__warState = { units, bases, forts, set: v => { speed = v; }, tac: u => useTactic(u), plan: (id, x, y) => castPlan(PLANS.find(p => p.id === id), x, y), jr: () => jr };
 
   // ---------- 화면 ----------
   const root = document.createElement('div'); root.className = 'war'; root.id = 'war';
   const UI = id => imageSrc('ui', id) || `img/ui/${id}.png`;
   root.innerHTML = `<div class="war-top has-ctl">
-      <div class="wb me"><b>우리 성</b><i class="bar9"><em id="wbMe"></em></i></div>
+      <div class="wb me"><b>${pv ? esc(pv.myName || '우리 성') : '우리 성'}</b><i class="bar9"><em id="wbMe"></em></i></div>
       <div class="wt"><span class="wt-clock" id="wTime">4:00</span><button id="wPause" class="mx-btn sm"><img src="${UI('ic_pause')}" alt="멈춤"></button><button id="wSpeed" class="mx-btn sm spd"><img src="${UI('ic_fast')}" alt="빠르게"><b>1×</b></button></div>
-      <div class="wb foe"><i class="bar9"><em id="wbFoe"></em></i><b>${esc(cfg.foe?.name || '적의 성')}</b></div>
+      <div class="wb foe"><i class="bar9"><em id="wbFoe"></em></i><b>${esc(pv ? pv.foeName || '상대' : cfg.foe?.name || '적의 성')}</b></div>
     </div>
     <div class="war-stage"><canvas id="wCv" width="${W}" height="${H}"></canvas><div class="war-paused hidden" id="wPaused">일시 정지</div></div>
     <div class="war-bot"><div class="war-units" id="wUnits"></div>
@@ -135,7 +156,7 @@ export async function runWar(cfg) {
   const $ = id => root.querySelector('#' + id);
   const fitCv = () => { const st = cv.parentElement, w = st.clientWidth - 8, h = st.clientHeight - 8, k = Math.min(w / W, h / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; };
   window.addEventListener('resize', fitCv);
-  let paused = false, speed = 1, time = 240, jr = 3, sel = units.find(u => u.side === 0), planMode = null, over = false, fx = [], fires = [], tAcc = 0, aiT = 0;
+  let paused = false, speed = 1, time = 240, jr = 3, jr1 = 3, sel = units.find(u => u.side === 0), planMode = null, over = false, fx = [], fires = [], tAcc = 0, aiT = 0;
   const mine = () => units.filter(u => u.side === 0 && u.alive), foes = () => units.filter(u => u.side === 1 && u.alive);
 
   // 아래 부대 카드
@@ -165,40 +186,50 @@ export async function runWar(cfg) {
     const tac = e.target.closest('[data-tac]'); const card = e.target.closest('[data-u]'); if (!card) return;
     const u = units.find(x => x.id === +card.dataset.u); if (!u?.alive) return;
     sel = u; sfx('click'); if (coachStep === 1) coachNext();
-    if (tac && u.gauge >= 100) useTactic(u);
+    if (tac && u.gauge >= 100) order({ k: 'tac', id: u.id });
     updHud();
   };
   $('wPlans').onclick = e => {
     const b = e.target.closest('[data-p]'); if (!b || b.disabled) return;
     const p = PLANS.find(x => x.id === b.dataset.p); sfx('click');
-    if (!p.area) { castPlan(p, 0, 0); return; }
+    if (!p.area) { order({ k: 'plan', p: p.id }); return; }
     planMode = planMode === p.id ? null : p.id; updHud();
   };
   const setPause = b => { paused = b; $('wPause').classList.toggle('on', paused); $('wPaused').classList.toggle('hidden', !paused); };
   $('wPause').onclick = () => { setPause(!paused); sfx('click'); };
   $('wSpeed').onclick = () => { speed = speed === 1 ? 2 : 1; $('wSpeed').querySelector('b').textContent = speed + '×'; $('wSpeed').classList.toggle('on', speed > 1); sfx('click'); };
-  modeChrome(root, { kind: 'mil', era: cfg.era, pause: b => { if (!over) setPause(b); }, quit: () => end(false) });
+  if (pv) { $('wPause').classList.add('hidden'); $('wSpeed').classList.add('hidden'); }
+  modeChrome(root, { kind: 'mil', era: cfg.era, pause: b => { if (!over && !pv) setPause(b); }, quit: () => { if (pv) pv.send({ t: 'quit' }); end(false); } });
   // 손가락 안내: ① 부대 고르기 → ② 적의 성 누르기
   const hand = coach(root); let coachStep = 1;
   const cvRect = (x, y) => () => { const r = cv.getBoundingClientRect(), k = r.width / W; return { left: r.left + x * k - 20, top: r.top + y * k - 20, width: 40, height: 40 }; };
   hand.show(() => root.querySelector('.wu:not(.dead)'), '내 부대를 눌러요');
   const coachNext = () => { if (coachStep === 1) { coachStep = 2; hand.show(cvRect(bases[1].x, bases[1].y - 10), '적의 성을 눌러요'); } else if (coachStep === 2) { coachStep = 3; hand.done(); } };
-  const onKey = e => { if (e.code === 'Space') { e.preventDefault(); $('wPause').click(); } if (/^Digit[1-5]$/.test(e.code)) { const u = units.filter(x => x.side === 0)[+e.code.slice(5) - 1]; if (u?.alive) { sel = u; updHud(); } } };
+  // 명령: 혼자 하거나 호스트면 바로, 상대(게스트)면 호스트에게 보내요 (게스트 화면은 좌우가 뒤집혀 있어요)
+  function order(c) { if (isGuest) { pv.send({ t: 'cmd', c: { ...c, ...(c.x != null ? { x: W - c.x } : {}) } }); return; } applyCmd(c, 0); }
+  function applyCmd(c, side) {
+    const u = c.id != null ? units.find(x => x.id === c.id && x.side === side && x.alive) : null;
+    if (c.k === 'go' && u) { u.target = null; u.tx = clamp(c.x, 20, W - 20); u.ty = clamp(c.y, 30, H - 14); }
+    else if (c.k === 'atk' && u) { const t = c.tid === 'base' ? bases[1 - side] : units.find(x => x.id === c.tid && x.side !== side && x.alive); if (t) { u.target = t; u.tx = null; } }
+    else if (c.k === 'tac' && u) { if (u.gauge >= 100) useTactic(u); }
+    else if (c.k === 'plan') { const pl = PLANS.find(x => x.id === c.p); if (pl) castPlan(pl, c.x ?? 0, c.y ?? 0, side); }
+  }
+  const onKey = e => { if (e.code === 'Space' && !pv) { e.preventDefault(); $('wPause').click(); } if (/^Digit[1-5]$/.test(e.code)) { const u = units.filter(x => x.side === 0)[+e.code.slice(5) - 1]; if (u?.alive) { sel = u; updHud(); } } };
   window.addEventListener('keydown', onKey);
 
   // 지도 누르기: 내 부대 → 고르기 · 적/본진 → 공격 · 땅 → 이동 · 비책 → 그 자리에
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
   cv.addEventListener('pointerdown', e => {
     if (over) return; const p = pos(e);
-    if (planMode) { const pl = PLANS.find(x => x.id === planMode); if (jr >= pl.cost) castPlan(pl, p.x, p.y); planMode = null; updHud(); return; }
+    if (planMode) { const pl = PLANS.find(x => x.id === planMode); if (jr >= pl.cost) order({ k: 'plan', p: pl.id, x: p.x, y: p.y }); planMode = null; updHud(); return; }
     const hitMine = mine().find(u => Math.abs(u.x - p.x) < 26 && Math.abs(u.y - 8 - p.y) < 26);
     if (hitMine) { sel = hitMine; sfx('click'); if (coachStep === 1) coachNext(); updHud(); return; }
     if (!sel?.alive) return;
     const hitFoe = foes().find(u => Math.abs(u.x - p.x) < 28 && Math.abs(u.y - 8 - p.y) < 28);
     if (coachStep < 3) { coachStep = 2; coachNext(); }
-    if (hitFoe) { sel.target = hitFoe; sel.tx = null; mark(hitFoe.x, hitFoe.y, '#ff5040'); sfx('click'); return; }
-    if (dist(p, bases[1]) < 70) { sel.target = bases[1]; sel.tx = null; mark(bases[1].x, bases[1].y, '#ff5040'); sfx('click'); return; }
-    sel.target = null; sel.tx = clamp(p.x, 20, W - 20); sel.ty = clamp(p.y, 30, H - 14); mark(sel.tx, sel.ty, '#ffe066'); sfx('click');
+    if (hitFoe) { order({ k: 'atk', id: sel.id, tid: hitFoe.id }); mark(hitFoe.x, hitFoe.y, '#ff5040'); sfx('click'); return; }
+    if (dist(p, bases[1]) < 70) { order({ k: 'atk', id: sel.id, tid: 'base' }); mark(bases[1].x, bases[1].y, '#ff5040'); sfx('click'); return; }
+    const gx = clamp(p.x, 20, W - 20), gy = clamp(p.y, 30, H - 14); order({ k: 'go', id: sel.id, x: gx, y: gy }); mark(gx, gy, '#ffe066'); sfx('click');
   });
   const mark = (x, y, c) => fx.push({ k: 'mark', x, y, c, t: 0.6, life: 0.6 });
 
@@ -213,15 +244,15 @@ export async function runWar(cfg) {
     if (target.max && target.side !== undefined && target.troops !== undefined) {
       let d = dmg / TYPES[target.type].def; if (target.type === 'bow' && inForest(target)) d /= 1.4;
       target.troops -= d; target.flash = 0.12;
-      if (dmg >= 150) fx.push({ k: 'dmg', x: target.x + rnd(-8, 8), y: target.y - 52, text: '-' + Math.round(d), side: target.side, t: 1, life: 1 });
+      if (dmg >= 150) addFx({ k: 'dmg', x: target.x + rnd(-8, 8), y: target.y - 52, text: '-' + Math.round(d), side: target.side, t: 1, life: 1 });
       if (from) from.gauge = Math.min(100, from.gauge + d / 45);
       if (target.troops <= 0 && target.alive) {
-        target.alive = false; target.troops = 0; fx.push({ k: 'boom', x: target.x, y: target.y, t: 0.8, life: 0.8 });
+        target.alive = false; target.troops = 0; addFx({ k: 'boom', x: target.x, y: target.y, t: 0.8, life: 0.8 });
         sfx(target.side ? 'coin' : 'wrong');
         if (target === sel) sel = mine()[0] || null;
         updHud();
       }
-    } else { target.hp -= dmg * 0.55; target.flash = 0.12; if (dmg >= 150) fx.push({ k: 'dmg', x: target.x + rnd(-14, 14), y: target.y - 70, text: '-' + Math.round(dmg * 0.55), side: target.side, t: 1, life: 1 }); }
+    } else { target.hp -= dmg * 0.55; target.flash = 0.12; if (dmg >= 150) addFx({ k: 'dmg', x: target.x + rnd(-14, 14), y: target.y - 70, text: '-' + Math.round(dmg * 0.55), side: target.side, t: 1, life: 1 }); }
   };
   const dps = (u, v) => 0.7 * (10 + u.troops / 55) * TYPES[u.type].atk * (v.type ? (COUNTER[u.type][v.type] || 1) : 1.2) * atkMult(u);
   function useTactic(u) {
@@ -229,27 +260,27 @@ export async function runWar(cfg) {
     const hero = HERO_TACTIC[u.lead.heroId], pw = hero ? 1.4 : 1;
     const tgt = u.target?.alive !== false && u.target ? u.target : nearest(u, u.side ? mine() : foes(), 400) || (u.side ? bases[0] : bases[1]);
     u.gauge = 0; sfx('fever');
-    fx.push({ k: 'name', x: u.x, y: u.y - 46, text: hero || TACTIC[u.type], side: u.side, t: 1.4, life: 1.4 });
-    if (u.type === 'spear') { hurt(tgt, 420 * pw, u); if (tgt.type) { tgt.stun = 1.2; const a = Math.atan2(tgt.y - u.y, tgt.x - u.x); tgt.x = clamp(tgt.x + Math.cos(a) * 26, 20, W - 20); tgt.y = clamp(tgt.y + Math.sin(a) * 26, 30, H - 14); } fx.push({ k: 'slash', x: tgt.x, y: tgt.y, t: 0.5, life: 0.5 }); }
+    addFx({ k: 'name', x: u.x, y: u.y - 46, text: hero || TACTIC[u.type], side: u.side, t: 1.4, life: 1.4 });
+    if (u.type === 'spear') { hurt(tgt, 420 * pw, u); if (tgt.type) { tgt.stun = 1.2; const a = Math.atan2(tgt.y - u.y, tgt.x - u.x); tgt.x = clamp(tgt.x + Math.cos(a) * 26, 20, W - 20); tgt.y = clamp(tgt.y + Math.sin(a) * 26, 30, H - 14); } addFx({ k: 'slash', x: tgt.x, y: tgt.y, t: 0.5, life: 0.5 }); }
     else if (u.type === 'cav') {
       const a = Math.atan2(tgt.y - u.y, tgt.x - u.x), L = Math.min(170, dist(u, tgt) + 40);
       const ex = clamp(u.x + Math.cos(a) * L, 20, W - 20), ey = clamp(u.y + Math.sin(a) * L, 30, H - 14);
       for (const v of (u.side ? mine() : foes())) { const t = ((v.x - u.x) * (ex - u.x) + (v.y - u.y) * (ey - u.y)) / (L * L); if (t < 0 || t > 1) continue; const px = u.x + (ex - u.x) * t, py = u.y + (ey - u.y) * t; if (Math.hypot(v.x - px, v.y - py) < 36) hurt(v, 330 * pw, u); }
-      fx.push({ k: 'dash', x: u.x, y: u.y, x2: ex, y2: ey, t: 0.5, life: 0.5 }); u.x = ex; u.y = ey;
+      addFx({ k: 'dash', x: u.x, y: u.y, x2: ex, y2: ey, t: 0.5, life: 0.5 }); u.x = ex; u.y = ey;
     } else {
       for (const v of (u.side ? mine() : foes())) if (dist(v, tgt) < 70) hurt(v, 300 * pw, u);
       if (!tgt.type) hurt(tgt, 300 * pw, u);
-      for (let i = 0; i < 14; i++) fx.push({ k: 'arrow', x: u.x, y: u.y - 10, x2: tgt.x + rnd(-50, 50), y2: tgt.y + rnd(-40, 40), t: 0.5 + i * 0.02, life: 0.5 + i * 0.02 });
+      for (let i = 0; i < 14; i++) addFx({ k: 'arrow', x: u.x, y: u.y - 10, x2: tgt.x + rnd(-50, 50), y2: tgt.y + rnd(-40, 40), t: 0.5 + i * 0.02, life: 0.5 + i * 0.02 });
     }
   }
-  function castPlan(p, x, y) {
-    if (jr < p.cost) return; jr -= p.cost; sfx('fever');
-    if (p.id === 'fire') mkFire(x, y, 70, 6, 0);
-    else if (p.id === 'rally') { for (const u of mine()) { u.troops = Math.min(u.max, u.troops + u.max * 0.12); u.buff = 0.25; u.buffT = 10; fx.push({ k: 'up', x: u.x, y: u.y - 30, t: 1, life: 1 }); } }
+  function castPlan(p, x, y, side = 0) {
+    if ((side ? jr1 : jr) < p.cost) return; if (side) jr1 -= p.cost; else jr -= p.cost; sfx('fever');
+    if (p.id === 'fire') mkFire(x, y, 70, 6, side);
+    else if (p.id === 'rally') { for (const u of (side ? foes() : mine())) { u.troops = Math.min(u.max, u.troops + u.max * 0.12); u.buff = 0.25; u.buffT = 10; addFx({ k: 'up', x: u.x, y: u.y - 30, t: 1, life: 1 }); } }
     else if (p.id === 'ambush') {
       const f = forests.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-      const at = f && Math.hypot(f.x - x, f.y - y) < 160 ? f : { x: clamp(x, 120, 520), y };
-      const u = mk(0, 'spear', 1700, at.x, at.y, { name: '복병' }); u.gauge = 60; fx.push({ k: 'boom', x: at.x, y: at.y, t: 0.6, life: 0.6 });
+      const at = f && Math.hypot(f.x - x, f.y - y) < 160 ? f : { x: side ? clamp(x, W - 520, W - 120) : clamp(x, 120, 520), y };
+      const u = mk(side, 'spear', 1700, at.x, at.y, { name: '복병' }); u.gauge = 60; addFx({ k: 'boom', x: at.x, y: at.y, t: 0.6, life: 0.6 });
       drawCards();
     }
     updHud();
@@ -260,6 +291,7 @@ export async function runWar(cfg) {
   // 적 생각 (0.7초마다)
   function ai() {
     const ms = mine();
+    if (pv) { for (const side of [0, 1]) for (const u of (side ? foes() : ms)) if (!u.target && u.tx === null) { const n = nearest(u, side ? ms : foes(), 130); if (n) u.target = n; } return; }
     for (const u of foes()) {
       if (u.stun > 0) continue;
       if (u.lead.boss && time > 150 && !ms.some(m => dist(m, bases[1]) < 260)) { u.target = null; u.tx = null; continue; }
@@ -274,11 +306,12 @@ export async function runWar(cfg) {
     }
     // 우리 부대: 쉬고 있으면 가까운 적과 싸워요
     for (const u of ms) if (!u.target && u.tx === null) { const n = nearest(u, foes(), 130); if (n) u.target = n; }
-    if (ease < 0.4 && Math.random() < 0.02 && ms.length) { const t = ms[Math.floor(Math.random() * ms.length)]; mkFire(t.x, t.y, 60, 5, 1); fx.push({ k: 'name', x: t.x, y: t.y - 40, text: '적의 화계!', side: 1, t: 1.4, life: 1.4 }); }
+    if (ease < 0.4 && Math.random() < 0.02 && ms.length) { const t = ms[Math.floor(Math.random() * ms.length)]; mkFire(t.x, t.y, 60, 5, 1); addFx({ k: 'name', x: t.x, y: t.y - 40, text: '적의 화계!', side: 1, t: 1.4, life: 1.4 }); }
   }
 
   function step(dt) {
     time -= dt; jr = Math.min(10, jr + dt * (0.3 + 0.2 * forts.filter(f => f.owner === 0).length));
+    if (pv) jr1 = Math.min(10, jr1 + dt * (0.3 + 0.2 * forts.filter(f => f.owner === 1).length));
     aiT -= dt; if (aiT <= 0) { aiT = 0.7; ai(); }
     for (const u of units) {
       if (!u.alive) continue;
@@ -295,7 +328,7 @@ export async function runWar(cfg) {
             fighting = true; u.face = u.target.x >= u.x ? 1 : -1;
             u.cd -= dt;
             if (u.cd <= 0) { u.cd = u.type === 'bow' ? 1.1 : 0.6; if (u.type !== 'bow') u.lunge = 0.2; const dmg = dps(u, u.target) * (u.type === 'bow' ? 1.1 : 0.6); hurt(u.target, dmg, u);
-              if (u.type === 'bow') fx.push({ k: 'arrow', x: u.x, y: u.y - 10, x2: u.target.x, y2: u.target.y - 6, t: 0.35, life: 0.35 }); else fx.push({ k: 'hit', x: (u.x + u.target.x) / 2, y: (u.y + u.target.y) / 2 - 8, t: 0.25, life: 0.25 }); }
+              if (u.type === 'bow') addFx({ k: 'arrow', x: u.x, y: u.y - 10, x2: u.target.x, y2: u.target.y - 6, t: 0.35, life: 0.35 }); else addFx({ k: 'hit', x: (u.x + u.target.x) / 2, y: (u.y + u.target.y) / 2 - 8, t: 0.25, life: 0.25 }); }
           } else goal = u.target;
         }
       } else if (u.tx !== null) { goal = { x: u.tx, y: u.ty }; if (dist(u, goal) < 4) { u.tx = null; goal = null; } }
@@ -311,13 +344,13 @@ export async function runWar(cfg) {
     for (const b of bases) {
       b.flash = Math.max(0, (b.flash || 0) - dt); b.cd -= dt;
       const n = nearest(b, b.side ? mine() : foes(), 130);
-      if (n && b.cd <= 0) { b.cd = 0.9; hurt(n, 38, null); fx.push({ k: 'arrow', x: b.x, y: b.y - 30, x2: n.x, y2: n.y - 6, t: 0.35, life: 0.35 }); }
+      if (n && b.cd <= 0) { b.cd = 0.9; hurt(n, 38, null); addFx({ k: 'arrow', x: b.x, y: b.y - 30, x2: n.x, y2: n.y - 6, t: 0.35, life: 0.35 }); }
     }
     // 거점 점령
     for (const f of forts) {
       const a = mine().filter(u => dist(u, f) < 52).length, b = foes().filter(u => dist(u, f) < 52).length;
       const who = a && !b ? 0 : b && !a ? 1 : -1;
-      if (who >= 0 && f.owner !== who) { if (f.who !== who) { f.who = who; f.prog = 0; } f.prog += dt / 3.5; if (f.prog >= 1) { f.owner = who; f.prog = 0; sfx(who ? 'wrong' : 'levelup'); fx.push({ k: 'name', x: f.x, y: f.y - 40, text: who ? '거점을 빼앗겼다!' : '거점 점령!', side: who, t: 1.4, life: 1.4 }); } }
+      if (who >= 0 && f.owner !== who) { if (f.who !== who) { f.who = who; f.prog = 0; } f.prog += dt / 3.5; if (f.prog >= 1) { f.owner = who; f.prog = 0; sfx(who ? 'wrong' : 'levelup'); addFx({ k: 'name', x: f.x, y: f.y - 40, text: who ? '거점을 빼앗겼다!' : '거점 점령!', side: who, t: 1.4, life: 1.4 }); } }
       else if (who < 0) f.prog = Math.max(0, f.prog - dt / 6);
     }
     // 불
@@ -331,7 +364,10 @@ export async function runWar(cfg) {
     // 끝?
     if (bases[1].hp <= 0 || !foes().length) return end(true);
     if (bases[0].hp <= 0 || !mine().length) return end(false);
-    if (time <= 0) return end(bases[1].hp / bases[1].max < bases[0].hp / bases[0].max && foes().reduce((a, u) => a + u.troops, 0) < mine().reduce((a, u) => a + u.troops, 0));
+    if (time <= 0) {
+      if (pv) { const sc = side => bases[side].hp / bases[side].max + units.filter(u => u.side === side && u.alive).reduce((a, u) => a + u.troops, 0) / units.filter(u => u.side === side).reduce((a, u) => a + u.max, 0); return end(sc(0) >= sc(1)); }
+      return end(bases[1].hp / bases[1].max < bases[0].hp / bases[0].max && foes().reduce((a, u) => a + u.troops, 0) < mine().reduce((a, u) => a + u.troops, 0));
+    }
   }
 
   // ---------- 그리기 (2.5D: 아래쪽일수록 크게 · 그림자 · 통통 걷기) ----------
@@ -392,7 +428,7 @@ export async function runWar(cfg) {
         continue;
       }
       const u = o.u, im = SP[u.type][u.side], n = Math.max(1, Math.ceil(u.troops / u.max * 3)), k = depth(u.y);
-      const moving = u.tx !== null || (u.target && dist(u, u.target) > TYPES[u.type].range + 2), mach = isMachine(u.type);
+      const moving = isGuest ? !!u.mv : u.tx !== null || (u.target && dist(u, u.target) > TYPES[u.type].range + 2), mach = isMachine(u.type);
       const flip = (u.face < 0) !== (u.side === 1);
       if (u === sel) { const pz = 1 + Math.sin(now / 160) * 0.06; g.lineWidth = 3; g.strokeStyle = '#ffe14d'; g.beginPath(); g.ellipse(u.x, u.y + 4, 34 * k * pz, 15 * k * pz, 0, 0, Math.PI * 2); g.stroke(); g.fillStyle = 'rgba(255,225,77,.18)'; g.fill(); }
       const spots = [[0, 9], [-19, -6], [19, -6]].slice(0, n).sort((a, b) => a[1] - b[1]);
@@ -448,9 +484,14 @@ export async function runWar(cfg) {
 
   // ---------- 돌리기 ----------
   let last = performance.now(), raf = 0, hudT = 0;
+  let netT = 0, heard = performance.now(), pingT = 0;
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!paused && !over) { let t = dt * speed; while (t > 0 && !over) { const s = Math.min(t, 0.025); step(s); t -= s; } }
+    if (isGuest) guestTick(dt);
+    else if (!paused && !over) { let t = dt * speed; while (t > 0 && !over) { const s = Math.min(t, 0.025); step(s); t -= s; } }
+    if (isHost && !over) { netT -= dt; if (netT <= 0) { netT = 0.1; pv.send(snap()); } }
+    if (isGuest && !over) { pingT -= dt; if (pingT <= 0) { pingT = 3; pv.send({ t: 'p' }); } }
+    if (pv && !over && now - heard > 15000) endVoid();
     draw(now);
     hudT -= dt; if (hudT <= 0) { hudT = 0.15; updHud(); }
     if (!over) raf = requestAnimationFrame(loop);
@@ -458,9 +499,58 @@ export async function runWar(cfg) {
   raf = requestAnimationFrame(loop);
   sfx('doom1');
 
-  function end(win) {
+  // ---------- 2인 대결: 주고받기 ----------
+  const sentName = new Set();
+  function snap() {
+    const out = { t: 's', tm: +time.toFixed(1), jr: +jr1.toFixed(2),
+      u: units.map(u => { const a = [u.id, u.side, u.type, Math.round(u.x), Math.round(u.y), Math.round(u.troops), u.max, u.face, Math.round(u.gauge), u.stun > 0 ? 1 : 0, u.flash > 0 ? 1 : 0, u.alive ? 1 : 0, u.lunge > 0 ? 1 : 0, (u.tx !== null || (u.target && dist(u, u.target) > TYPES[u.type].range + 2)) ? 1 : 0]; if (!sentName.has(u.id)) { sentName.add(u.id); a.push(u.lead.name); } return a; }),
+      b: bases.map(b => [Math.round(b.hp), b.flash > 0 ? 1 : 0]), f: forts.map(f => [f.owner, +f.prog.toFixed(2), f.who]),
+      fi: fires.map(f => [Math.round(f.x), Math.round(f.y), f.r, +f.t.toFixed(1), f.side]),
+      fx: fxOut.map(e => ({ ...e, x: Math.round(e.x), y: Math.round(e.y), ...(e.x2 != null ? { x2: Math.round(e.x2), y2: Math.round(e.y2) } : {}) })) };
+    fxOut = []; return out;
+  }
+  const flipSide = v => v < 0 ? -1 : 1 - v;
+  function applySnap(m) {
+    time = m.tm; jr = m.jr;
+    for (const a of m.u) {
+      const [id, side, type, x, y, troops, max, face, gauge, stun, flash, alive, lunge, mv, nm] = a;
+      let u = units.find(v => v.id === id);
+      if (!u) { u = mk(1 - side, type, max, W - x, y, { name: nm || '복병' }); u.id = id; if (u.side === 0) setTimeout(drawCards, 0); }
+      if (u.alive && !alive && u === sel) sel = null;
+      u.nx = W - x; u.ny = y; u.troops = troops; u.max = max; u.face = -face; u.gauge = gauge; u.stun = stun ? 0.3 : 0; if (flash) u.flash = 0.12; u.alive = !!alive; if (lunge) u.lunge = 0.2; u.mv = mv;
+    }
+    if (!sel?.alive) sel = mine()[0] || null;
+    bases[0].hp = m.b[1][0]; bases[1].hp = m.b[0][0]; if (m.b[1][1]) bases[0].flash = 0.12; if (m.b[0][1]) bases[1].flash = 0.12;
+    m.f.forEach((v, i) => { forts[i].owner = flipSide(v[0]); forts[i].prog = v[1]; forts[i].who = flipSide(v[2]); });
+    fires = []; for (const [x, y, r, t, side] of m.fi) mkFire(W - x, y, r, t, 1 - side);
+    for (const e of m.fx || []) fx.push({ ...e, x: W - e.x, ...(e.x2 != null ? { x2: W - e.x2 } : {}), side: e.side != null ? 1 - e.side : e.side });
+  }
+  function guestTick(dt) {
+    const k = Math.min(1, dt * 9);
+    for (const u of units) { if (u.nx == null) continue; u.x += (u.nx - u.x) * k; u.y += (u.ny - u.y) * k; if (u.mv) u.walk += dt * 8; u.flash = Math.max(0, u.flash - dt); u.lunge = Math.max(0, (u.lunge || 0) - dt); }
+    for (const b of bases) b.flash = Math.max(0, (b.flash || 0) - dt);
+    for (const e of fx) e.t -= dt; fx = fx.filter(e => e.t > 0);
+  }
+  if (pv) pv.on(m => {
+    heard = performance.now();
+    if (over) return;
+    if (m.t === 's' && isGuest) applySnap(m);
+    else if (m.t === 'cmd' && isHost) applyCmd(m.c, 1);
+    else if (m.t === 'end' && isGuest) end(m.w === 1);
+    else if (m.t === 'quit') { addFx({ k: 'name', x: W / 2, y: H / 2 - 50, text: '상대가 나갔어요', side: 0, t: 2, life: 2 }); end(true); }
+    else if (m.t === 'drop') endVoid();
+  });
+  function endVoid() {
     if (over) return; over = true; hand.done(); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitCv);
-    fx.push({ k: 'name', x: W / 2, y: H / 2, text: win ? '승리!' : '패배…', side: win ? 0 : 1, t: 2, life: 2 });
+    fx.push({ k: 'name', x: W / 2, y: H / 2, text: '연결이 끊겼어요', side: 1, t: 2, life: 2 }); draw(performance.now());
+    setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(null, { void: true }); }, 1400);
+  }
+
+  function end(win) {
+    if (over) return;
+    if (isHost) pv.send({ t: 'end', w: win ? 0 : 1 });
+    over = true; hand.done(); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitCv);
+    addFx({ k: 'name', x: W / 2, y: H / 2, text: win ? '승리!' : '패배…', side: win ? 0 : 1, t: 2, life: 2 });
     draw(performance.now()); updHud();
     const info = { left: mine().length, time: Math.round(240 - time) };
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, info); }, 1400);
