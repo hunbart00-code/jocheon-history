@@ -3,9 +3,10 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041347';
-import { imageSrc } from './images.js?v=202612041347';
-import { modeChrome, coach } from './howto.js?v=202612041347';
+import { sfx } from './audio.js?v=202612041409';
+import { imageSrc } from './images.js?v=202612041409';
+import { modeChrome, coach } from './howto.js?v=202612041409';
+import * as J from './juice.js?v=202612041409';
 
 const W = 960, H = 540;
 const TYPES = {
@@ -73,6 +74,9 @@ export async function runWar(cfg) {
   const set = unitSet(isGuest ? pv.start.era : cfg.era), ease = clamp(cfg.ease ?? 0.5, 0, 1), lvl = cfg.lvl || cfg.era;
   let fxOut = [];
   const addFx = e => { fx.push(e); if (isHost) fxOut.push(e); };
+  // v2.3.8 손맛: 화면 흔들림·컷인·큰 글씨·효과음 (호스트가 정하고 손님 화면에는 거울로 보내요)
+  let jzOut = [], stopT = 0, kills = 0, killT = 0;
+  const jz = e => { playJz(e, false); if (isHost) jzOut.push(e); };
   // ---------- 그림 불러오기 ----------
   const pic = {};
   const want = { ground: ['battle', `ground_${set}`], tree: ['battle', `tree_${set}`], fort: ['battle', `fort_${set}`], baseMe: ['battle', `base_${set}`], fire: ['battle', 'fx_fire'], puff: ['battle', 'fx_puff'] };
@@ -243,24 +247,25 @@ export async function runWar(cfg) {
   const hurt = (target, dmg, from) => {
     if (target.max && target.side !== undefined && target.troops !== undefined) {
       let d = dmg / TYPES[target.type].def; if (target.type === 'bow' && inForest(target)) d /= 1.4;
-      target.troops -= d; target.flash = 0.12;
+      target.troops -= d; target.flash = 0.12; if (from && Math.random() < 0.18) sfx(from.type === 'bow' ? 'hit' : Math.random() < 0.5 ? 'clash' : 'hit');
       if (dmg >= 150) addFx({ k: 'dmg', x: target.x + rnd(-8, 8), y: target.y - 52, text: '-' + Math.round(d), side: target.side, t: 1, life: 1 });
       if (from) from.gauge = Math.min(100, from.gauge + d / 45);
       if (target.troops <= 0 && target.alive) {
         target.alive = false; target.troops = 0; addFx({ k: 'boom', x: target.x, y: target.y, t: 0.8, life: 0.8 });
-        sfx(target.side ? 'coin' : 'wrong');
+        jz({ k: 'kill', side: target.side, x: target.x, y: target.y, name: target.lead?.name || '' });
         if (target === sel) sel = mine()[0] || null;
         updHud();
       }
-    } else { target.hp -= dmg * 0.55; target.flash = 0.12; if (dmg >= 150) addFx({ k: 'dmg', x: target.x + rnd(-14, 14), y: target.y - 70, text: '-' + Math.round(dmg * 0.55), side: target.side, t: 1, life: 1 }); }
+    } else { target.hp -= dmg * 0.55; target.flash = 0.12; if (dmg >= 100 || Math.random() < 0.08) jz({ k: 'base', side: target === bases[0] ? 0 : 1, big: dmg >= 150 }); if (dmg >= 150) addFx({ k: 'dmg', x: target.x + rnd(-14, 14), y: target.y - 70, text: '-' + Math.round(dmg * 0.55), side: target.side, t: 1, life: 1 }); }
   };
   const dps = (u, v) => 0.7 * (10 + u.troops / 55) * TYPES[u.type].atk * (v.type ? (COUNTER[u.type][v.type] || 1) : 1.2) * atkMult(u);
   function useTactic(u) {
     if (u.gauge < 100 || !u.alive) return;
     const hero = HERO_TACTIC[u.lead.heroId], pw = hero ? 1.4 : 1;
     const tgt = u.target?.alive !== false && u.target ? u.target : nearest(u, u.side ? mine() : foes(), 400) || (u.side ? bases[0] : bases[1]);
-    u.gauge = 0; sfx('fever');
+    u.gauge = 0;
     addFx({ k: 'name', x: u.x, y: u.y - 46, text: hero || TACTIC[u.type], side: u.side, t: 1.4, life: 1.4 });
+    jz({ k: 'tac', side: u.side, type: u.type, name: u.lead?.heroId ? u.lead.name : (u.lead?.name || ''), skill: hero || TACTIC[u.type], img: u.lead?.img?.src || '' });
     if (u.type === 'spear') { hurt(tgt, 420 * pw, u); if (tgt.type) { tgt.stun = 1.2; const a = Math.atan2(tgt.y - u.y, tgt.x - u.x); tgt.x = clamp(tgt.x + Math.cos(a) * 26, 20, W - 20); tgt.y = clamp(tgt.y + Math.sin(a) * 26, 30, H - 14); } addFx({ k: 'slash', x: tgt.x, y: tgt.y, t: 0.5, life: 0.5 }); }
     else if (u.type === 'cav') {
       const a = Math.atan2(tgt.y - u.y, tgt.x - u.x), L = Math.min(170, dist(u, tgt) + 40);
@@ -274,7 +279,8 @@ export async function runWar(cfg) {
     }
   }
   function castPlan(p, x, y, side = 0) {
-    if ((side ? jr1 : jr) < p.cost) return; if (side) jr1 -= p.cost; else jr -= p.cost; sfx('fever');
+    if ((side ? jr1 : jr) < p.cost) return; if (side) jr1 -= p.cost; else jr -= p.cost;
+    jz({ k: 'plan', side, id: p.id, name: p.name || '' });
     if (p.id === 'fire') mkFire(x, y, 70, 6, side);
     else if (p.id === 'rally') { for (const u of (side ? foes() : mine())) { u.troops = Math.min(u.max, u.troops + u.max * 0.12); u.buff = 0.25; u.buffT = 10; addFx({ k: 'up', x: u.x, y: u.y - 30, t: 1, life: 1 }); } }
     else if (p.id === 'ambush') {
@@ -488,7 +494,7 @@ export async function runWar(cfg) {
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (isGuest) guestTick(dt);
-    else if (!paused && !over) { let t = dt * speed; while (t > 0 && !over) { const s = Math.min(t, 0.025); step(s); t -= s; } }
+    else if (!paused && !over) { if (stopT > 0) stopT -= dt; else { let t = dt * speed; while (t > 0 && !over) { const s = Math.min(t, 0.025); step(s); t -= s; } } }
     if (isHost && !over) { netT -= dt; if (netT <= 0) { netT = 0.1; pv.send(snap()); } }
     if (isGuest && !over) { pingT -= dt; if (pingT <= 0) { pingT = 3; pv.send({ t: 'p' }); } }
     if (pv && !over && now - heard > 15000) endVoid();
@@ -498,20 +504,49 @@ export async function runWar(cfg) {
   };
   raf = requestAnimationFrame(loop);
   sfx('doom1');
+  if (!isGuest) setTimeout(() => jz({ k: 'start', side: 0, x: W / 2, y: H / 2, sub: pv ? `${pv.myName || ''} vs ${pv.foeName || ''}` : (cfg.foe?.name ? `상대: ${cfg.foe.name}` : '') }), 350);
 
   // ---------- 2인 대결: 주고받기 ----------
   const sentName = new Set();
+  // 손맛 연출 틀기 (flip: 2인 대결 손님 화면 — 편과 좌우가 거울)
+  function playJz(e, flip) {
+    const side = flip ? 1 - e.side : e.side, x = flip ? W - e.x : e.x, mineSide = side === 0;
+    const cv = root.querySelector('#wCv'), stage = root.querySelector('.war-stage') || cv;
+    const scr = (wx, wy) => { const r = cv.getBoundingClientRect(), rr = root.getBoundingClientRect(); return [r.left - rr.left + wx * r.width / W, r.top - rr.top + wy * r.height / H]; };
+    if (e.k === 'kill') {
+      sfx('hit2');
+      if (mineSide) { J.shake(stage, 9, 320); J.flash(root, 'rgba(255,40,30,.22)'); const [sx, sy] = scr(x, e.y - 40); J.pop(root, sx, sy, `${e.name || '우리 부대'} 무너짐`, 'bad'); }
+      else {
+        J.shake(stage, 6, 260); sfx('coins');
+        const now = performance.now(); kills = now - killT < 9000 ? kills + 1 : 1; killT = now;
+        const [sx, sy] = scr(x, e.y - 40); J.pop(root, sx, sy, kills >= 2 ? `${kills}연속 격파!` : '격파!', 'good big');
+        if (kills >= 3) J.banner(root, `${kills}연속 격파!`, { sub: '기세가 올랐어요', ms: 1100 });
+      }
+    } else if (e.k === 'tac') {
+      sfx('whoosh'); setTimeout(() => sfx('slam'), 180); if (!flip && !pv) stopT = 0.32;
+      J.cutin(root, { img: e.img || '', name: e.skill, line: e.name ? `${e.name}${mineSide ? '' : ' (적)'}` : '', tone: mineSide ? 'gold' : 'red', ms: 1050 });
+      setTimeout(() => J.shake(stage, e.type === 'cav' ? 12 : 9, 360), 250);
+    } else if (e.k === 'plan') {
+      const P1 = { fire: ['화계!', 'boom', 'red'], rally: ['사기 진작!', 'horn', 'gold'], ambush: ['복병 출현!', 'drum', 'blue'] }[e.id] || ['작전!', 'horn', 'gold'];
+      sfx(P1[1]); J.banner(root, mineSide ? P1[0] : `적의 ${P1[0]}`, { tone: mineSide ? P1[2] : 'red', ms: 1100 });
+      if (e.id === 'fire') J.shake(stage, 8, 320);
+    } else if (e.k === 'base') {
+      sfx(e.big ? 'boom' : 'hit2');
+      if (mineSide) { J.shake(stage, e.big ? 10 : 5, 300); J.flash(root, 'rgba(255,30,20,.25)'); } else J.shake(stage, e.big ? 6 : 3, 220);
+    } else if (e.k === 'start') { sfx('horn'); setTimeout(() => sfx('drum'), 300); J.banner(root, '전투 시작!', { sub: e.sub || '', ms: 1500 }); }
+  }
   function snap() {
     const out = { t: 's', tm: +time.toFixed(1), jr: +jr1.toFixed(2),
       u: units.map(u => { const a = [u.id, u.side, u.type, Math.round(u.x), Math.round(u.y), Math.round(u.troops), u.max, u.face, Math.round(u.gauge), u.stun > 0 ? 1 : 0, u.flash > 0 ? 1 : 0, u.alive ? 1 : 0, u.lunge > 0 ? 1 : 0, (u.tx !== null || (u.target && dist(u, u.target) > TYPES[u.type].range + 2)) ? 1 : 0]; if (!sentName.has(u.id)) { sentName.add(u.id); a.push(u.lead.name); } return a; }),
       b: bases.map(b => [Math.round(b.hp), b.flash > 0 ? 1 : 0]), f: forts.map(f => [f.owner, +f.prog.toFixed(2), f.who]),
       fi: fires.map(f => [Math.round(f.x), Math.round(f.y), f.r, +f.t.toFixed(1), f.side]),
-      fx: fxOut.map(e => ({ ...e, x: Math.round(e.x), y: Math.round(e.y), ...(e.x2 != null ? { x2: Math.round(e.x2), y2: Math.round(e.y2) } : {}) })) };
-    fxOut = []; return out;
+      fx: fxOut.map(e => ({ ...e, x: Math.round(e.x), y: Math.round(e.y), ...(e.x2 != null ? { x2: Math.round(e.x2), y2: Math.round(e.y2) } : {}) })), j: jzOut };
+    fxOut = []; jzOut = []; return out;
   }
   const flipSide = v => v < 0 ? -1 : 1 - v;
   function applySnap(m) {
     time = m.tm; jr = m.jr;
+    for (const e of m.j || []) playJz(e, true);
     for (const a of m.u) {
       const [id, side, type, x, y, troops, max, face, gauge, stun, flash, alive, lunge, mv, nm] = a;
       let u = units.find(v => v.id === id);
@@ -550,11 +585,11 @@ export async function runWar(cfg) {
     if (over) return;
     if (isHost) pv.send({ t: 'end', w: win ? 0 : 1 });
     over = true; hand.done(); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitCv);
-    addFx({ k: 'name', x: W / 2, y: H / 2, text: win ? '승리!' : '패배…', side: win ? 0 : 1, t: 2, life: 2 });
     draw(performance.now()); updHud();
     const info = { left: mine().length, time: Math.round(240 - time) };
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, info); }, 1400);
     sfx(win ? 'fanfare' : 'wrong');
+    if (win) { J.confetti(root); setTimeout(() => sfx('cheer'), 200); J.banner(root, '승리!', { sub: '적을 물리쳤어요', ms: 1400 }); } else { J.flash(root, 'rgba(0,0,0,.35)', 600); J.banner(root, '패배…', { tone: 'red', ms: 1400 }); }
   }
   return { quit: () => end(false) };
 }

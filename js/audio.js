@@ -31,6 +31,36 @@ function thump(t0, f, vol) {
   lp.type = 'lowpass'; lp.frequency.value = 380; s.buffer = n; g.gain.value = vol * 0.9;
   s.connect(lp); lp.connect(g); g.connect(master); s.start(c.currentTime + t0);
 }
+// v2.3.8 손맛 효과음: 잡음(noise)을 걸러서 타격·폭발·칼 부딪힘·바람 소리를 만들어요
+let NB = null;
+function noise(t0, dur, vol, type = 'lowpass', f0 = 1200, f1 = 0, q = 0.8) {
+  const c = ac(); if (!c) return;
+  if (!NB) { NB = c.createBuffer(1, c.sampleRate * 1.2, c.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter(), t = c.currentTime + t0;
+  s.buffer = NB; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+const JUICE = {
+  hit: () => { noise(0, 0.09, 0.32, 'bandpass', 1800, 600, 1.2); tone(140, 0, 0.08, 'square', 0.06, -60); },
+  hit2: () => { noise(0, 0.14, 0.45, 'lowpass', 2600, 300); tone(90, 0, 0.16, 'sine', 0.22, -40); },
+  clash: () => { tone(2100, 0, 0.12, 'triangle', 0.05, -300); tone(3150, 0.01, 0.1, 'square', 0.025, -500); noise(0, 0.06, 0.2, 'highpass', 3000); },
+  whoosh: () => noise(0, 0.22, 0.16, 'bandpass', 600, 2600, 2),
+  boom: () => { noise(0, 0.6, 0.55, 'lowpass', 900, 60); tone(70, 0, 0.5, 'sine', 0.35, -45); },
+  bigboom: () => { noise(0, 1.0, 0.7, 'lowpass', 1400, 50); tone(55, 0, 0.9, 'sine', 0.45, -30); tone(110, 0.02, 0.4, 'sawtooth', 0.08, -70); },
+  horn: () => { tone(196, 0, 0.7, 'sawtooth', 0.07, 8); tone(294, 0.05, 0.65, 'sawtooth', 0.05, 6); tone(98, 0, 0.75, 'triangle', 0.1); },
+  drum: () => { thump(0, 80, 0.35); thump(0.18, 80, 0.3); thump(0.36, 70, 0.45); },
+  kaching: () => { tone(1568, 0, 0.07, 'square', 0.06); tone(2093, 0.06, 0.2, 'square', 0.06); noise(0.02, 0.12, 0.12, 'highpass', 5000); },
+  coins: () => { for (let i = 0; i < 5; i++) tone(1300 + Math.random() * 900, i * 0.045, 0.07, 'square', 0.035); },
+  pop: () => { tone(520, 0, 0.06, 'sine', 0.14, 380); noise(0, 0.05, 0.12, 'bandpass', 2400); },
+  splash: () => noise(0, 0.5, 0.25, 'bandpass', 900, 300, 0.7),
+  waves: () => { noise(0, 1.1, 0.12, 'lowpass', 500, 1400); noise(0.5, 0.9, 0.08, 'lowpass', 1200, 400); },
+  cheer: () => { for (let i = 0; i < 4; i++) noise(i * 0.05, 0.7, 0.07, 'bandpass', 900 + i * 400, 1600 + i * 300, 3); },
+  slam: () => { tone(60, 0, 0.25, 'sine', 0.4, -25); noise(0, 0.18, 0.4, 'lowpass', 700, 120); },
+  spark: () => { tone(2600, 0, 0.05, 'square', 0.04, 800); tone(3300, 0.05, 0.08, 'square', 0.03, 900); },
+};
+// 같은 소리가 한꺼번에 너무 많이 나지 않게 (전투 중 수십 번 맞을 때)
+const lastAt = {}, GAP = { hit: 0.05, hit2: 0.07, clash: 0.06, whoosh: 0.05, pop: 0.04, coins: 0.08, kaching: 0.06, spark: 0.05 };
 const SFX = {
   doom: () => { thump(0, 72, 0.55); thump(0.42, 58, 0.7); },
   doom1: () => thump(0, 64, 0.6),
@@ -47,7 +77,13 @@ const SFX = {
   alarm: () => { tone(880, 0, 0.12, 'square', 0.07); tone(660, 0.15, 0.12, 'square', 0.07); tone(880, 0.3, 0.12, 'square', 0.07); },
   tick: () => tone(1200, 0, 0.03, 'square', 0.03),
 };
-export function sfx(name) { if (sfxOn) try { SFX[name]?.(); } catch (e) { /* 무시 */ } }
+export function sfx(name) {
+  if (!sfxOn) return;
+  try {
+    if (JUICE[name]) { const c = ac(); if (!c) return; const t = c.currentTime; if (t - (lastAt[name] || -1) < (GAP[name] || 0.03)) return; lastAt[name] = t; JUICE[name](); return; }
+    SFX[name]?.();
+  } catch (e) { /* 무시 */ }
+}
 export function setSfx(on) { sfxOn = on; }
 
 // 국악 느낌의 5음계 배경음 (가야금 뜯는 소리 흉내)

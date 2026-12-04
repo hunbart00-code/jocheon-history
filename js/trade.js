@@ -3,10 +3,11 @@
 //  항구·시장을 오가며 싸게 사서 비싸게 팔아 기한 안에 목표 자금을 모아요
 //  그림: img/trade/map_{set}.png · img/goods/{id}.png · img/trade/ship_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041347';
-import { imageSrc } from './images.js?v=202612041347';
-import { unitSet } from './battle.js?v=202612041347';
-import { modeChrome, coach } from './howto.js?v=202612041347';
+import { sfx } from './audio.js?v=202612041409';
+import { imageSrc } from './images.js?v=202612041409';
+import { unitSet } from './battle.js?v=202612041409';
+import { modeChrome, coach } from './howto.js?v=202612041409';
+import * as J from './juice.js?v=202612041409';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,7 +99,12 @@ export function runTrade(cfg) {
     else hand.show(() => root.querySelector('[data-sell]:not([disabled])'), '팔아서 돈을 벌어요');
   };
   const render = () => {
-    $('trMoney').textContent = money.toLocaleString(); $('trDays').textContent = Math.max(0, days - day);
+    if (shownMoney === null) $('trMoney').textContent = money.toLocaleString(); else if (money !== shownMoney) J.count($('trMoney'), money, 380); shownMoney = money;
+    $('trDays').textContent = Math.max(0, days - day);
+    // 목표까지 반·다 왔을 때 알려 줘요
+    const pct = money / target; if (pct >= 0.5 && !half) { half = true; J.banner(root, '목표의 절반!', { sub: '조금만 더 벌어요', ms: 1100 }); sfx('levelup'); }
+    if (pct >= 1 && !full) { full = true; J.banner(root, '목표 달성!', { sub: '‘목표 자금 바치기’를 눌러요', ms: 1500 }); sfx('fever'); }
+    $('trGive').classList.toggle('jz-ready', money >= target);
     $('trBar').style.width = Math.min(100, money / target * 100) + '%';
     $('trHere').textContent = ports[here].name;
     $('trLoad').textContent = `${load()} / ${cap}`;
@@ -113,11 +119,20 @@ export function runTrade(cfg) {
     const sh = $('trShip'); sh.style.left = ports[here].x + '%'; sh.style.top = ports[here].y + '%';
     coachUpd();
   };
+  let shownMoney = null, half = false, full = false;
   render();
   $('trMkt').onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled || over) return;
-    if (b.dataset.buy) { const k = +b.dataset.buy, p = pr(here, k); if (money < p || load() >= cap) return; money -= p; cargo[k].n++; cargo[k].cost += p; price[here][k] *= 1.04; sfx('coin'); if (cStep === 1) cStep = 2; }
-    if (b.dataset.sell) { if (cStep === 3) cStep = 4; const k = +b.dataset.sell, p = sellP(here, k); if (!cargo[k].n) return; money += p; cargo[k].cost -= cargo[k].cost / cargo[k].n; cargo[k].n--; price[here][k] *= 0.96; sfx('coin'); }
+    if (b.dataset.buy) { const k = +b.dataset.buy, p = pr(here, k); if (money < p || load() >= cap) return; money -= p; cargo[k].n++; cargo[k].cost += p; price[here][k] *= 1.04; sfx('coin'); J.coins(root, $('trMoney'), b, 1); if (cStep === 1) cStep = 2; }
+    if (b.dataset.sell) {
+      if (cStep === 3) cStep = 4; const k = +b.dataset.sell, p = sellP(here, k); if (!cargo[k].n) return;
+      const avg = cargo[k].cost / cargo[k].n, gain = Math.round(p - avg);
+      money += p; cargo[k].cost -= avg; cargo[k].n--; price[here][k] *= 0.96;
+      // 판 값이 산 값보다 얼마나 남았는지 바로 보여 줘요
+      const rr = b.getBoundingClientRect(), root0 = root.getBoundingClientRect(), x = rr.left - root0.left + rr.width / 2, y = rr.top - root0.top;
+      if (gain > 0) { sfx(gain >= avg * 0.8 ? 'kaching' : 'coins'); J.coins(root, b, $('trMoney'), gain >= avg * 0.8 ? 4 : 2); J.pop(root, x, y, gain >= avg * 0.8 ? `대박! +${gain}` : `+${gain}`, gain >= avg * 0.8 ? 'good big' : 'good'); }
+      else { sfx('wrong'); J.pop(root, x, y, `손해 ${gain}`, 'bad'); }
+    }
     render();
   };
   // 항해 · 사건
@@ -127,20 +142,22 @@ export function runTrade(cfg) {
   root.querySelectorAll('.tr-port').forEach(b => b.onclick = async () => {
     const to = +b.dataset.p; if (to === here || moving || over) return;
     let d = travelDays(here, to); if (day + d > days) { sfx('wrong'); return; }
-    moving = true; sfx('click'); if (cStep === 2) cStep = 3; hand.hide();
+    moving = true; sfx('click'); sfx('waves'); if (cStep === 2) cStep = 3; hand.hide();
+    { const r0 = root.getBoundingClientRect(), sr = $('trShip').getBoundingClientRect(); J.pop(root, sr.left - r0.left + sr.width / 2, sr.top - r0.top, `출항! ${d}일`, 'blue'); }
     const sh = $('trShip'); sh.classList.add('sail'); sh.style.left = ports[to].x + '%'; sh.style.top = ports[to].y + '%';
     await new Promise(r => setTimeout(r, 900));
     // 길에서 생기는 일
     const roll = Math.random();
     if (roll < 0.16 && load()) {
+      sfx('horn'); J.shake(root.querySelector('#trMap'), 5, 300);
       const fee = Math.round(money * 0.15);
       const pick = await showEv(`<h4>${cfg.era >= 9 ? '우주 해적' : '해적'}이 나타났어요!</h4><p>짐을 노리고 다가와요.</p>`, [{ t: `통행세 ${fee}`, c: 'gold' }, { t: '짐 일부 버리고 달아나기', c: 'gray' }]);
       if (pick === 0) money -= fee; else cargo.forEach(c => { const lose = Math.ceil(c.n * 0.4); if (lose) { c.cost -= c.cost / c.n * lose; c.n -= lose; } });
-      sfx('wrong');
-    } else if (roll < 0.28) { d += 1; await showEv(`<h4>${cfg.era >= 9 ? '태양풍' : '풍랑'}을 만났어요</h4><p>하루가 더 걸렸어요.</p>`, [{ t: '계속' }]); }
-    else if (roll < 0.38) { d = Math.max(1, d - 1); await showEv(`<h4>${cfg.era >= 9 ? '중력 가속' : '순풍'}!</h4><p>하루 일찍 도착했어요.</p>`, [{ t: '좋아요', c: 'gold' }]); }
+      sfx('boom'); J.shake(root.querySelector('#trMap'), 10, 400); J.flash(root, 'rgba(255,40,30,.22)');
+    } else if (roll < 0.28) { d += 1; sfx('waves'); J.shake(root.querySelector('#trMap'), 7, 500); await showEv(`<h4>${cfg.era >= 9 ? '태양풍' : '풍랑'}을 만났어요</h4><p>하루가 더 걸렸어요.</p>`, [{ t: '계속' }]); }
+    else if (roll < 0.38) { d = Math.max(1, d - 1); sfx('whoosh'); await showEv(`<h4>${cfg.era >= 9 ? '중력 가속' : '순풍'}!</h4><p>하루 일찍 도착했어요.</p>`, [{ t: '좋아요', c: 'gold' }]); }
     else if (roll < 0.48) { const p = Math.floor(Math.random() * ports.length), k = Math.floor(Math.random() * G.length); price[p][k] *= 1.6; await showEv(`<h4>소문</h4><p>${esc(ports[p].name)}에서 ${esc(G[k].name)}을(를) 애타게 찾는대요!</p>`, [{ t: '알았어요' }]); }
-    day += d; here = to; sh.classList.remove('sail');
+    day += d; here = to; sh.classList.remove('sail'); sfx('splash');
     // 날마다 시세가 조금씩 바뀌어요 (원래 값 쪽으로 돌아가려 해요)
     for (let p = 0; p < ports.length; p++) for (let k = 0; k < G.length; k++) {
       price[p][k] += (home(p, k) - price[p][k]) * 0.25 * d; price[p][k] *= 0.92 + Math.random() * 0.16;
@@ -152,7 +169,7 @@ export function runTrade(cfg) {
   function end(win) {
     if (over) return; over = true; hand.done(); render();
     const el = document.createElement('div'); el.className = 'dl-msg on'; el.style.fontSize = '38px'; el.textContent = win ? '목표 달성!' : '기한이 끝났어요…'; root.appendChild(el);
-    sfx(win ? 'fanfare' : 'wrong');
+    sfx(win ? 'fanfare' : 'wrong'); if (win) { J.confetti(root); setTimeout(() => sfx('cheer'), 200); J.coins(root, $('trMoney'), { x: root.clientWidth / 2, y: root.clientHeight / 2 }, 12); }
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { money, target }); }, 1500);
   }
   return { quit: () => end(false) };

@@ -1529,3 +1529,31 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 .cinema .cin-line { bottom: calc(9vh + 5vh); font-size: calc(var(--p) * 11); transform: none; opacity: 0; transition: opacity .6s ease; text-shadow: none; padding: 0 3vw; }
 .cinema .cin-line.on { opacity: 1; }
 .cinema .cin-line.on .cap i { opacity: 1; transform: none; }
+
+/* ---------- v2.3.8 손맛 연출 (juice.js) ---------- */
+.jz-flash { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
+.jz-banner { position: absolute; left: 50%; top: 40%; z-index: 61; pointer-events: none; text-align: center; white-space: nowrap; }
+.jz-banner b { display: block; font-family: 'Jua', sans-serif; font-weight: normal; font-size: clamp(40px, 8.5vh, 88px); color: #fff3c4; letter-spacing: .04em; -webkit-text-stroke: 4px #3a1d06; paint-order: stroke fill; text-shadow: 0 6px 0 #3a1d06, 0 0 34px rgba(255, 190, 60, .85); }
+.jz-banner.red b { color: #ffe0d8; -webkit-text-stroke-color: #3a0606; text-shadow: 0 6px 0 #3a0606, 0 0 34px rgba(255, 60, 40, .9); }
+.jz-banner.blue b { color: #e2f6ff; -webkit-text-stroke-color: #06203a; text-shadow: 0 6px 0 #06203a, 0 0 34px rgba(60, 170, 255, .9); }
+.jz-banner small { display: block; margin-top: .35em; font-family: 'Jua', sans-serif; font-size: clamp(16px, 2.8vh, 28px); color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
+.jz-cut { position: absolute; left: 0; right: 0; top: 28%; height: clamp(120px, 24vh, 210px); z-index: 62; pointer-events: none; overflow: hidden; }
+.jz-cut .band { position: absolute; inset: 0 -12%; background: linear-gradient(90deg, rgba(30, 16, 4, 0), rgba(30, 16, 4, .94) 14%, rgba(70, 36, 8, .94) 50%, rgba(30, 16, 4, .94) 86%, rgba(30, 16, 4, 0)); border-top: 5px solid #ffd36b; border-bottom: 5px solid #ffd36b; box-shadow: 0 0 40px rgba(255, 190, 60, .5); }
+.jz-cut.red .band { background: linear-gradient(90deg, rgba(40, 6, 6, 0), rgba(50, 8, 8, .94) 14%, rgba(110, 16, 12, .94) 50%, rgba(50, 8, 8, .94) 86%, rgba(40, 6, 6, 0)); border-color: #ff7a5a; }
+.jz-cut.blue .band { background: linear-gradient(90deg, rgba(6, 16, 40, 0), rgba(8, 20, 50, .94) 14%, rgba(14, 50, 110, .94) 50%, rgba(8, 20, 50, .94) 86%, rgba(6, 16, 40, 0)); border-color: #7ad0ff; }
+.jz-cut img { position: absolute; left: 14%; bottom: 0; height: 118%; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 210, 100, .85)); }
+.jz-cut .txt { position: absolute; left: 36%; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.jz-cut .txt b { font-family: 'Jua', sans-serif; font-weight: normal; font-size: clamp(34px, 7vh, 70px); color: #fff3c4; -webkit-text-stroke: 3px #2a1204; paint-order: stroke fill; text-shadow: 0 5px 0 #2a1204; white-space: nowrap; }
+.jz-cut .txt small { font-family: 'Jua', sans-serif; font-size: clamp(16px, 2.8vh, 26px); color: #ffe9b0; text-shadow: 0 2px 0 #000; }
+.jz-pop { position: absolute; z-index: 59; pointer-events: none; font-family: 'Jua', sans-serif; font-size: clamp(20px, 3.6vh, 34px); color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; white-space: nowrap; }
+.jz-pop.good { color: #ffe27a; } .jz-pop.bad { color: #ff8a7a; } .jz-pop.blue { color: #9fe0ff; } .jz-pop.big { font-size: clamp(30px, 5.4vh, 52px); }
+.jz-coin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; z-index: 63; pointer-events: none; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6b0, #ffc83a 45%, #b87910); box-shadow: inset 0 0 0 2px #6a3d05; background-size: cover; }
+.jz-conf { position: absolute; top: 0; width: 10px; height: 14px; z-index: 64; pointer-events: none; }
+.jz-bump { display: inline-block; animation: jzBump .35s ease-out; }
+@keyframes jzBump { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
+/* 무역: 바칠 수 있으면 버튼이 반짝, 배는 둥실 */
+#trGive.jz-ready { animation: jzReady 1s ease-in-out infinite; }
+@keyframes jzReady { 0%, 100% { filter: brightness(1) drop-shadow(0 0 0 rgba(255, 220, 90, 0)); transform: scale(1); } 50% { filter: brightness(1.2) drop-shadow(0 0 14px rgba(255, 220, 90, .95)); transform: scale(1.05); } }
+.tr-ship img { animation: jzBob 1.6s ease-in-out infinite; }
+.tr-ship.sail img { animation: jzBob .5s ease-in-out infinite; }
+@keyframes jzBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }

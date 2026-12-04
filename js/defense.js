@@ -3,10 +3,11 @@
 //  길목 자리에 시대 발명품을 세우고 올려서 몰려오는 적을 막아요
 //  그림: img/towers/{set}_{arrow|cannon|slow}.png · img/foes/{kind}.png · img/battle/ground_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041347';
-import { imageSrc } from './images.js?v=202612041347';
-import { unitSet } from './battle.js?v=202612041347';
-import { modeChrome, coach } from './howto.js?v=202612041347';
+import { sfx } from './audio.js?v=202612041409';
+import { imageSrc } from './images.js?v=202612041409';
+import { unitSet } from './battle.js?v=202612041409';
+import { modeChrome, coach } from './howto.js?v=202612041409';
+import * as J from './juice.js?v=202612041409';
 
 const W = 960, H = 540;
 const TW = {
@@ -79,9 +80,15 @@ export async function runDefense(cfg) {
   const $ = id => root.querySelector('#' + id), cv = $('tCv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const fitCv = () => { const st = cv.parentElement, w = st.clientWidth - 8, h = st.clientHeight - 8, k = Math.min(w / W, h / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; };
   window.addEventListener('resize', fitCv); requestAnimationFrame(fitCv); fitCv();
-  const hud = () => { $('tLives').textContent = lives; $('tMoney').textContent = money; $('tWave').textContent = `${Math.min(wave, nW)} / ${nW}`; $('tNext').disabled = wave >= nW || spawnQ.length > 0; };
+  // v2.3.8 손맛: 캔버스 좌표 → 화면 좌표, 연속 처치
+  const scr = (x, y) => { const r = cv.getBoundingClientRect(), rr = root.getBoundingClientRect(); return [r.left - rr.left + x * r.width / W, r.top - rr.top + y * r.height / H]; };
+  const stage = () => root.querySelector('.war-stage');
+  let combo = 0, comboT = 0, lastMoney = null;
+  const hud = () => { $('tLives').textContent = lives; if (lastMoney === null) $('tMoney').textContent = money; else if (money !== lastMoney) J.count($('tMoney'), money, 320); lastMoney = money; $('tWave').textContent = `${Math.min(wave, nW)} / ${nW}`; $('tNext').disabled = wave >= nW || spawnQ.length > 0; };
   hud();
-  const startWave = () => { if (wave >= nW) return; spawnQ = waves[wave].slice(); wave++; spawnT = 0; nextT = 20; sfx('alarm'); hud(); };
+  const startWave = () => { if (wave >= nW) return; spawnQ = waves[wave].slice(); wave++; spawnT = 0; nextT = 20; hud();
+    const boss = spawnQ.includes('boss'); sfx('horn'); setTimeout(() => sfx('drum'), 250);
+    J.banner(root, boss ? '마지막 물결 · 보스 등장!' : `${wave}번째 물결!`, { sub: boss ? '끝까지 막아요!' : `적 ${spawnQ.length}명이 몰려와요`, tone: boss ? 'red' : 'gold', ms: 1400 }); if (boss) J.shake(stage(), 6, 400); };
   $('tNext').onclick = () => { if (spawnQ.length || wave >= nW) return; money += Math.max(0, Math.round(nextT * 2)); startWave(); };
   const setPause = b => { paused = b; $('tPause').classList.toggle('on', paused); };
   $('tPause').onclick = () => { setPause(!paused); sfx('click'); };
@@ -105,8 +112,8 @@ export async function runDefense(cfg) {
   };
   menu.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled || !sel) return;
-    if (b.dataset.b) { const t = TW[b.dataset.b]; money -= t.cost; sel.tower = { k: b.dataset.b, lv: 1, cd: 0, spent: t.cost }; sfx('build'); if (cStep === 2) { cStep = 3; hand.done(); } }
-    else if (b.dataset.u) { const up = Math.round(TW[sel.tower.k].cost * 0.8 * sel.tower.lv); money -= up; sel.tower.lv++; sel.tower.spent += up; sfx('levelup'); }
+    if (b.dataset.b) { const t = TW[b.dataset.b]; money -= t.cost; sel.tower = { k: b.dataset.b, lv: 1, cd: 0, spent: t.cost }; sfx('slam'); J.shake(stage(), 4, 200); { const [sx, sy] = scr(sel.x, sel.y - 40); J.pop(root, sx, sy, `${t.names[set] || '건설'}!`, 'good'); } if (cStep === 2) { cStep = 3; hand.done(); } }
+    else if (b.dataset.u) { const up = Math.round(TW[sel.tower.k].cost * 0.8 * sel.tower.lv); money -= up; sel.tower.lv++; sel.tower.spent += up; sfx('levelup'); sfx('spark'); { const [sx, sy] = scr(sel.x, sel.y - 46); J.pop(root, sx, sy, `강화 Lv.${sel.tower.lv}!`, 'blue big'); } }
     else if (b.dataset.s) { money += Math.round(sel.tower.spent * 0.6); sel.tower = null; sfx('coin'); }
     menu.classList.add('hidden'); sel = null; hud();
   };
@@ -122,7 +129,7 @@ export async function runDefense(cfg) {
     for (const f of foes) {
       f.flash = Math.max(0, f.flash - dt); f.slowT = Math.max(0, f.slowT - dt);
       f.d += f.sp * (f.slowT > 0 ? 0.55 : 1) * dt; f.wob += dt * 8;
-      if (f.d >= total) { f.dead = true; lives -= f.t === 'boss' ? 5 : 1; sfx('wrong'); fx.push({ k: 'leak', t: 0.5, life: 0.5 }); hud(); }
+      if (f.d >= total) { f.dead = true; lives -= f.t === 'boss' ? 5 : 1; sfx('wrong'); sfx('hit2'); fx.push({ k: 'leak', t: 0.5, life: 0.5 }); hud(); J.shake(stage(), f.t === 'boss' ? 14 : 7, 320); J.flash(root, 'rgba(255,30,20,.28)'); { const [sx, sy] = scr(P[P.length - 1].x < 0 ? 40 : P[P.length - 1].x, P[P.length - 1].y); J.pop(root, sx, sy, `♥ -${f.t === 'boss' ? 5 : 1}`, 'bad big'); } }
     }
     for (const s of spots) {
       const t = s.tower; if (!t) continue; const T = TW[t.k], range = T.range * (1 + (t.lv - 1) * 0.12);
@@ -131,11 +138,12 @@ export async function runDefense(cfg) {
       if (!tgt) continue;
       t.cd = T.rate / (1 + (t.lv - 1) * 0.15);
       shots.push({ k: t.k, x: s.x, y: s.y - 20, tgt, t: 0, dmg: T.dmg * tier * (1 + (t.lv - 1) * 0.6), lv: t.lv });
+      if (Math.random() < (t.k === 'cannon' ? 0.9 : 0.35)) sfx(t.k === 'cannon' ? 'hit2' : t.k === 'slow' ? 'spark' : 'whoosh');
     }
     for (const sh of shots) {
       sh.t += dt * 3.2; if (sh.t < 1) continue; sh.done = true;
       const p = at(sh.tgt.d);
-      if (sh.k === 'cannon') { for (const f of foes) if (!f.dead && Math.hypot(at(f.d).x - p.x, at(f.d).y - p.y) < TW.cannon.splash) hit(f, sh.dmg); fx.push({ k: 'boom', x: p.x, y: p.y, t: 0.4, life: 0.4 }); }
+      if (sh.k === 'cannon') { for (const f of foes) if (!f.dead && Math.hypot(at(f.d).x - p.x, at(f.d).y - p.y) < TW.cannon.splash) hit(f, sh.dmg); fx.push({ k: 'boom', x: p.x, y: p.y, t: 0.4, life: 0.4 }); sfx('boom'); J.shake(stage(), 3, 160); }
       else { hit(sh.tgt, sh.dmg); if (sh.k === 'slow') sh.tgt.slowT = 1.6; }
     }
     shots = shots.filter(s => !s.done);
@@ -144,7 +152,18 @@ export async function runDefense(cfg) {
     if (lives <= 0) return end(false);
     if (wave >= nW && !spawnQ.length && !foes.length) return end(true);
   }
-  function hit(f, d) { if (f.dead) return; f.hp -= d; f.flash = 0.1; if (f.hp <= 0) { f.dead = true; money += FOE[f.t].gold; hud(); if (f.t === 'boss') sfx('fanfare'); } }
+  function hit(f, d) {
+    if (f.dead) return; f.hp -= d; f.flash = 0.1; if (Math.random() < 0.25) sfx('hit');
+    if (f.hp <= 0) {
+      f.dead = true; money += FOE[f.t].gold; hud(); sfx('pop'); sfx('coins');
+      const p = at(f.d), [sx, sy] = scr(p.x, p.y - 30), now = performance.now();
+      combo = now - comboT < 1600 ? combo + 1 : 1; comboT = now;
+      J.pop(root, sx, sy, combo >= 3 ? `${combo}연속! +${FOE[f.t].gold}` : `+${FOE[f.t].gold}`, combo >= 3 ? 'good big' : 'good');
+      J.coins(root, { x: sx, y: sy }, $('tMoney'), f.t === 'boss' ? 10 : f.t === 'tank' ? 3 : 1);
+      if (combo === 5 || combo === 10) J.banner(root, `${combo}연속 처치!`, { sub: '대단해요', ms: 1000 });
+      if (f.t === 'boss') { sfx('bigboom'); J.shake(stage(), 16, 600); J.flash(root, 'rgba(255,240,180,.6)', 400); J.banner(root, '보스 격파!', { ms: 1500 }); }
+    }
+  }
 
   function draw(now) {
     if (pic.ground) { const s = Math.max(W / pic.ground.width, H / pic.ground.height); g.drawImage(pic.ground, (W - pic.ground.width * s) / 2, (H - pic.ground.height * s) / 2, pic.ground.width * s, pic.ground.height * s); }
@@ -198,7 +217,7 @@ export async function runDefense(cfg) {
   function end(win) {
     if (over) return; over = true; hand.done(); cancelAnimationFrame(raf); window.removeEventListener('resize', fitCv); draw(performance.now());
     const el = document.createElement('div'); el.className = 'dl-msg on'; el.style.fontSize = '42px'; el.textContent = win ? '막아 냈다!' : '뚫렸다…'; root.appendChild(el);
-    sfx(win ? 'fanfare' : 'wrong');
+    sfx(win ? 'fanfare' : 'wrong'); if (win) { J.confetti(root); setTimeout(() => sfx('cheer'), 200); } else J.shake(stage(), 12, 500);
     setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 500); cfg.onEnd?.(win, { lives }); }, 1500);
   }
   return { quit: () => end(false) };

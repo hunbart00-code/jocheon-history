@@ -2,8 +2,8 @@
 //  문화·외교 대응 — 담판 카드 게임 (세 줄 자리 대결)
 //  내 덱 = 영입한 위인 + 발굴한 유물 + 기본 외교 카드 · 상대 고집을 0으로 만들면 승리
 // =============================================================
-import { sfx } from './audio.js?v=202612041347';
-import { modeChrome, coach } from './howto.js?v=202612041347';
+import { sfx } from './audio.js?v=202612041409';
+import { modeChrome, coach } from './howto.js?v=202612041409';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
