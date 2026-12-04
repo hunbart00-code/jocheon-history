@@ -1509,3 +1509,23 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 .cin-hero.talk .cin-hname p, .cin-hero.on .cin-hname p { opacity: 1; }
 /* v2.3.1 왼쪽 도구 6개(전장 추가)가 아래 버튼에 가리지 않게 조금 작게 */
 .side-tools .tool { font-size: 0.86em; }
+
+/* ---------- v2.4 시대 전환 도트 자막 (갈무리 픽셀 글꼴 · 글자마다 페이드인) ---------- */
+@font-face { font-family: 'Galmuri11B'; src: url('../fonts/Galmuri11-Bold.woff2') format('woff2'); font-display: swap; }
+.cinema { --p: 3px; --pq: 2px; --gold: #f6d27a; --gold2: #b8822e; --ink: #120c1c; }
+.cinema .cin-line { font-family: 'Galmuri11B', 'Jua', sans-serif; -webkit-font-smoothing: none; font-smooth: never; font-weight: normal; }
+/* 자막 상자: 남색 반투명 판 + 금색 1칸 테두리(모서리는 도트처럼 깎임) + 아래 그림자 */
+.cinema .cap { display: inline-block; position: relative; max-width: 86vw; padding: calc(var(--p) * 4) calc(var(--p) * 13) calc(var(--p) * 5); background: rgba(14, 10, 30, .82); color: #fff6dc; line-height: 1.45; word-break: keep-all; text-align: center;
+  box-shadow: 0 calc(var(--p) * -1) 0 0 var(--gold), 0 var(--p) 0 0 var(--gold), calc(var(--p) * -1) 0 0 0 var(--gold), var(--p) 0 0 0 var(--gold),
+              0 calc(var(--p) * -2) 0 0 var(--ink), 0 calc(var(--p) * 2) 0 0 var(--ink), calc(var(--p) * -2) 0 0 0 var(--ink), calc(var(--p) * 2) 0 0 0 var(--ink),
+              0 calc(var(--p) * 4) 0 0 rgba(0, 0, 0, .45); }
+/* 양쪽 금색 마름모 장식 */
+.cinema .cap::before, .cinema .cap::after { content: ''; position: absolute; top: 50%; width: calc(var(--p) * 3); height: calc(var(--p) * 3); margin-top: calc(var(--p) * -1.5); background: var(--gold); box-shadow: 0 0 0 var(--p) var(--ink); transform: rotate(45deg); }
+.cinema .cap::before { left: calc(var(--p) * 4); } .cinema .cap::after { right: calc(var(--p) * 4); }
+.cinema .w { white-space: nowrap; display: inline-block; font-weight: inherit; }
+.cinema .cap i { font-style: normal; display: inline-block; opacity: 0; transform: translateY(var(--p)); color: #fff; letter-spacing: .04em; text-shadow: var(--p) 0 0 #000, calc(var(--p) * -1) 0 0 #000, 0 var(--p) 0 #000, 0 calc(var(--p) * -1) 0 #000, var(--p) var(--p) 0 #000; transition: opacity .45s ease calc(var(--i) * 32ms), transform .45s ease calc(var(--i) * 32ms); }
+
+/* 장면 자막 */
+.cinema .cin-line { bottom: calc(9vh + 5vh); font-size: calc(var(--p) * 11); transform: none; opacity: 0; transition: opacity .6s ease; text-shadow: none; padding: 0 3vw; }
+.cinema .cin-line.on { opacity: 1; }
+.cinema .cin-line.on .cap i { opacity: 1; transform: none; }

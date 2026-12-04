@@ -2,9 +2,9 @@
 //  시대 전환 연출 — 어두워짐 → 두둥 → 장면 두 장 페이드 → 「제n장 · 시대 이름」
 //  장면 그림: img/era/era{n}a.webp, era{n}b.webp (제미나이)
 // =============================================================
-import { ERAS } from './data-config.js?v=202612041138';
-import { imageSrc } from './images.js?v=202612041138';
-import { sfx, holdBgm } from './audio.js?v=202612041138';
+import { ERAS } from './data-config.js?v=202612041152';
+import { imageSrc } from './images.js?v=202612041152';
+import { sfx, holdBgm } from './audio.js?v=202612041152';
 
 export const ERA_INTRO = [null,
   { years: '선사 시대 ~ 기원전 108년', lines: ['강가에 움집을 짓고 돌을 갈아 쓰던 사람들', '단군왕검, 아사달에 나라를 세우다'] },
@@ -34,13 +34,23 @@ export const ERA_HEROES = [null,
 const CH = ['', '제1장', '제2장', '제3장', '제4장', '제5장', '제6장', '제7장', '제8장', '제9장', '제10장'];
 
 let running = null;
+// 도트 자막: 갈무리 픽셀 글꼴 + 글자마다 차례로 페이드인
+const FONT = '11px Galmuri11B';
+const loadFont = () => { try { document.fonts?.load(FONT); } catch (e) { } };
+const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 낱말은 한 덩어리로 묶어 낱말 가운데서 줄이 바뀌지 않게
+const chars = t => { let i = 0; return String(t).split(' ').map(w => `<b class="w">${[...w].map(ch => `<i style="--i:${i++}">${escH(ch)}</i>`).join('')}</b>`).join(' '); };
+// 화면 크기에 맞춘 도트 한 칸 크기 (11px 글꼴을 정수배로만 키워야 또렷해요)
+const pixUnit = () => Math.max(2, Math.min(6, Math.round(Math.min(innerWidth / 480, innerHeight / 270))));
 export function eraIntro(era, done) {
   if (running) running.end();
   const info = ERA_INTRO[era], E = ERAS[era]; if (!info || !E) { done?.(); return; }
   const FB = [null, ['e_drought', 'e_han'], ['e_sui', 'e_wa'], ['e_tang', 'e_pirate'], ['b_khitan', 'b_mongol'], ['b_imjin', 'e_famine'], ['b_byeongja', 'b_yangyo'], ['e_trade', 'e_debt'], ['e_imf', 'e_smog'], ['e_meteor', 'e_alien'], ['e_signal', 'e_alien']][era] || [];
   const slides = ['a', 'b'].map((k, i) => ({ src: imageSrc('era', `era${era}${k}`) || imageSrc('events', FB[i]), line: info.lines[i] }));
   const vid = imageSrc('era', `era${era}v`);   // 제미나이 영상이 있으면 영상으로
+  loadFont();
   const root = document.createElement('div'); root.className = 'cinema'; root.id = 'cinema';
+  { const p = pixUnit(); root.style.setProperty('--p', p + 'px'); root.style.setProperty('--pq', Math.max(2, p - 1) + 'px'); }
   root.innerHTML = `<div class="cin-bar top"></div><div class="cin-bar bot"></div>
     ${vid ? `<video class="cin-video" src="${vid}" playsinline preload="auto"></video>` : ''}
     ${slides.map((s, i) => `<div class="cin-slide${s.src ? '' : ' empty'} ${i % 2 ? 'pan-l' : 'pan-r'}" data-i="${i}"${s.src ? ` style="background-image:url('${s.src}')"` : ''}></div>`).join('')}
@@ -52,7 +62,8 @@ export function eraIntro(era, done) {
   const sl = [...root.querySelectorAll('.cin-slide')], line = root.querySelector('#cinLine'), title = root.querySelector('#cinTitle');
   const show = i => {
     sl.forEach((el, k) => el.classList.toggle('on', k === i));
-    line.classList.remove('on'); setTimeout(() => { line.textContent = slides[i].line; line.classList.add('on'); }, 500);
+    const had = line.classList.contains('on'); line.classList.remove('on');
+    at(had ? 650 : 450, () => { line.innerHTML = `<span class="cap">${chars(slides[i].line)}</span>`; void line.offsetWidth; line.classList.add('on'); });
   };
   let ended = false;
   const end = () => {
@@ -90,7 +101,7 @@ export function eraIntro(era, done) {
     root.insertBefore(hb, title);
   }
   const hs = [...root.querySelectorAll('.cin-hero')];
-  const heroOn = i => { hs.forEach((el, k) => el.classList.toggle('on', k <= i)); hs[i]?.classList.add('talk'); hs.forEach((el, k) => { if (k !== i) el.classList.remove('talk'); }); sfx('doom1'); say(i); };
+  const heroOn = i => { hs.forEach((el, k) => el.classList.toggle('on', k <= i)); hs[i]?.classList.add('talk', 'said'); hs.forEach((el, k) => { if (k !== i) el.classList.remove('talk'); }); sfx('doom1'); say(i); };
   const T = heroes.length ? [350, 900, 4400, 7600, 8000, 11200, 14600, 15200, 18700, 19500] : [350, 900, 4600, 8300, 0, 0, 0, 8900, 12400, 13200];
   at(T[0], () => sfx('doom'));
   at(T[1], () => show(0));
@@ -124,4 +135,4 @@ export function eraIntro(era, done) {
   root.onclick = jump;
 }
 // 다음 시대 장면을 미리 받아 두기 (시대 돌파 도전을 시작할 때)
-export function preloadEra(era) { for (const k of ['a', 'b']) { for (const u of [imageSrc('era', `era${era}${k}`), imageSrc('eraheroes', `e${era}${k}`)]) if (u) new Image().src = u; } for (const id of [`era${era}`, `v${era}a`, `v${era}b`]) { const u = imageSrc('audio', id); if (u) { const a = new Audio(); a.preload = 'auto'; a.src = u; } } }
+export function preloadEra(era) { loadFont(); for (const k of ['a', 'b']) { for (const u of [imageSrc('era', `era${era}${k}`), imageSrc('eraheroes', `e${era}${k}`)]) if (u) new Image().src = u; } for (const id of [`era${era}`, `v${era}a`, `v${era}b`]) { const u = imageSrc('audio', id); if (u) { const a = new Audio(); a.preload = 'auto'; a.src = u; } } }

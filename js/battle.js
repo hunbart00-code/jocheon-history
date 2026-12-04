@@ -3,9 +3,9 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx } from './audio.js?v=202612041138';
-import { imageSrc } from './images.js?v=202612041138';
-import { modeChrome, coach } from './howto.js?v=202612041138';
+import { sfx } from './audio.js?v=202612041152';
+import { imageSrc } from './images.js?v=202612041152';
+import { modeChrome, coach } from './howto.js?v=202612041152';
 
 const W = 960, H = 540;
 const TYPES = {

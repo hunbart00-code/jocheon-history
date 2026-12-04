@@ -1,30 +1,30 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612041138';
-import * as GM from './game.js?v=202612041138';
-import { G } from './game.js?v=202612041138';
-import * as S from './sprites.js?v=202612041138';
-import { VERSION } from './mode.js?v=202612041138';
-import * as Q from './quiz.js?v=202612041138';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612041138';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612041138';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612041138';
-import { HEROES, H } from './data-heroes.js?v=202612041138';
-import { TECHS, T } from './data-techs.js?v=202612041138';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612041138';
-import { QZ } from './data-quizzes.js?v=202612041138';
-import { sync } from './sync.js?v=202612041138';
-import { preloadEra, eraIntro } from './cinema.js?v=202612041138';
-import { HISTORY } from './data-events.js?v=202612041138';
-import { runWar } from './battle.js?v=202612041138';
-import { runDuel } from './diplo.js?v=202612041138';
-import { runDefense } from './defense.js?v=202612041138';
-import { runTrade } from './trade.js?v=202612041138';
-import { modeIntro } from './howto.js?v=202612041138';
-import { imageSrc } from './images.js?v=202612041138';
-import { Renderer } from './render.js?v=202612041138';
-import { startRoom, EMOTES, OX } from './room.js?v=202612041138';
+import * as E from './economy.js?v=202612041152';
+import * as GM from './game.js?v=202612041152';
+import { G } from './game.js?v=202612041152';
+import * as S from './sprites.js?v=202612041152';
+import { VERSION } from './mode.js?v=202612041152';
+import * as Q from './quiz.js?v=202612041152';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612041152';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612041152';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612041152';
+import { HEROES, H } from './data-heroes.js?v=202612041152';
+import { TECHS, T } from './data-techs.js?v=202612041152';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612041152';
+import { QZ } from './data-quizzes.js?v=202612041152';
+import { sync } from './sync.js?v=202612041152';
+import { preloadEra, eraIntro } from './cinema.js?v=202612041152';
+import { HISTORY } from './data-events.js?v=202612041152';
+import { runWar } from './battle.js?v=202612041152';
+import { runDuel } from './diplo.js?v=202612041152';
+import { runDefense } from './defense.js?v=202612041152';
+import { runTrade } from './trade.js?v=202612041152';
+import { modeIntro } from './howto.js?v=202612041152';
+import { imageSrc } from './images.js?v=202612041152';
+import { Renderer } from './render.js?v=202612041152';
+import { startRoom, EMOTES, OX } from './room.js?v=202612041152';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
