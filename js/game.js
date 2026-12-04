@@ -2,17 +2,17 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612040927';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612040927';
-import { B, D, WONDER } from './data-buildings.js?v=202612040927';
-import { H } from './data-heroes.js?v=202612040927';
-import { T } from './data-techs.js?v=202612040927';
-import { R, RELICS } from './data-relics.js?v=202612040927';
-import { sync } from './sync.js?v=202612040927';
-import { TEACHER_MODE, INF } from './mode.js?v=202612040927';
-import { badWord } from './badwords.js?v=202612040927';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612040927';
-import { FLAGS } from './sprites.js?v=202612040927';
+import * as E from './economy.js?v=202612041006';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612041006';
+import { B, D, WONDER } from './data-buildings.js?v=202612041006';
+import { H } from './data-heroes.js?v=202612041006';
+import { T } from './data-techs.js?v=202612041006';
+import { R, RELICS } from './data-relics.js?v=202612041006';
+import { sync } from './sync.js?v=202612041006';
+import { TEACHER_MODE, INF } from './mode.js?v=202612041006';
+import { badWord } from './badwords.js?v=202612041006';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612041006';
+import { FLAGS } from './sprites.js?v=202612041006';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -440,6 +440,16 @@ export function histWin(id, mode) {
   return r;
 }
 export const histLevel = ev => eventLevel(ev);
+// 선생님 시험: 사건을 바로 통과 (앞 사건도 함께 통과) — 마지막 사건이면 진짜 시대 돌파 장면까지 이어져요
+export function teacherPass(id) {
+  const s = G.s, ev = HEV[id]; if (!s?.teacher) return no('선생님만 쓸 수 있어요.');
+  if (!ev || ev.era !== s.era) return no('지금 시대의 사건이 아니에요.');
+  if (s.histDone?.[id]) return no('이미 해결한 사건이에요.');
+  s.histDone ||= {};
+  for (const e of histList()) { if (e.id === id) break; if (!s.histDone[e.id]) s.histDone[e.id] = 'test'; }
+  histWin(id, 'test');
+  return ok(ev.last ? '' : `‘${ev.name}’ 통과`);
+}
 
 export const eraBoss = () => ERA_BOSSES[G.s.era] || ERA_BOSSES[1];
 

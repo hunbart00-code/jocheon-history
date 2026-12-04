@@ -1,8 +1,8 @@
 // =============================================================
 //  대응 게임 공통 — 시작 설명 화면 · 나가기(패배 확인) · 도움말 · 손가락 안내
 // =============================================================
-import { sfx } from './audio.js?v=202612040927';
-import { imageSrc } from './images.js?v=202612040927';
+import { sfx } from './audio.js?v=202612041006';
+import { imageSrc } from './images.js?v=202612041006';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ui = id => imageSrc('ui', id) || `img/ui/${id}.png`;

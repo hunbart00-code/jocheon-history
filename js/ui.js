@@ -1,30 +1,30 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612040927';
-import * as GM from './game.js?v=202612040927';
-import { G } from './game.js?v=202612040927';
-import * as S from './sprites.js?v=202612040927';
-import { VERSION } from './mode.js?v=202612040927';
-import * as Q from './quiz.js?v=202612040927';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612040927';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612040927';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612040927';
-import { HEROES, H } from './data-heroes.js?v=202612040927';
-import { TECHS, T } from './data-techs.js?v=202612040927';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612040927';
-import { QZ } from './data-quizzes.js?v=202612040927';
-import { sync } from './sync.js?v=202612040927';
-import { preloadEra, eraIntro } from './cinema.js?v=202612040927';
-import { HISTORY } from './data-events.js?v=202612040927';
-import { runWar } from './battle.js?v=202612040927';
-import { runDuel } from './diplo.js?v=202612040927';
-import { runDefense } from './defense.js?v=202612040927';
-import { runTrade } from './trade.js?v=202612040927';
-import { modeIntro } from './howto.js?v=202612040927';
-import { imageSrc } from './images.js?v=202612040927';
-import { Renderer } from './render.js?v=202612040927';
-import { startRoom, EMOTES, OX } from './room.js?v=202612040927';
+import * as E from './economy.js?v=202612041006';
+import * as GM from './game.js?v=202612041006';
+import { G } from './game.js?v=202612041006';
+import * as S from './sprites.js?v=202612041006';
+import { VERSION } from './mode.js?v=202612041006';
+import * as Q from './quiz.js?v=202612041006';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612041006';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612041006';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612041006';
+import { HEROES, H } from './data-heroes.js?v=202612041006';
+import { TECHS, T } from './data-techs.js?v=202612041006';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612041006';
+import { QZ } from './data-quizzes.js?v=202612041006';
+import { sync } from './sync.js?v=202612041006';
+import { preloadEra, eraIntro } from './cinema.js?v=202612041006';
+import { HISTORY } from './data-events.js?v=202612041006';
+import { runWar } from './battle.js?v=202612041006';
+import { runDuel } from './diplo.js?v=202612041006';
+import { runDefense } from './defense.js?v=202612041006';
+import { runTrade } from './trade.js?v=202612041006';
+import { modeIntro } from './howto.js?v=202612041006';
+import { imageSrc } from './images.js?v=202612041006';
+import { Renderer } from './render.js?v=202612041006';
+import { startRoom, EMOTES, OX } from './room.js?v=202612041006';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -481,6 +481,7 @@ export function openSettings() {
     <div class="set-line"><span>엽전·KP 무한</span><button class="switch ${s.teacherInf ? 'on' : ''}" id="swInf" aria-label="엽전·KP 무한"></button></div>
     <div class="set-line"><span>1단계부터 다시 (건국부터)</span><button class="btn red" id="stTRestart">다시 시작</button></div>
     <div class="set-line" style="flex-wrap:wrap"><span>시대 바로 가기<br><small class="muted">그 시대의 퀴즈·보스전·건물을 시험해 볼 수 있어요.</small></span><div class="era-jump">${Array.from({ length: MAX_ERA }, (_, i) => i + 1).map(n => `<button class="btn ${n === s.era ? 'gold' : ''}" data-era="${n}" title="${ERAS[n].name}">${n}</button>`).join('')}</div></div>
+    <div class="set-line" style="flex-wrap:wrap"><span>시대 전환 장면 보기<br><small class="muted">단계는 그대로 두고 장면만 봐요.</small></span><div class="era-jump">${Array.from({ length: MAX_ERA }, (_, i) => i + 1).map(n => `<button class="btn purple" data-cin="${n}" title="${ERAS[n].name}">${n}</button>`).join('')}</div></div>
     <div class="set-line"><span>교사 화면 (진도 보기·멈춤·채팅 관리)</span><a class="btn green" href="admin.html" target="_blank" style="text-decoration:none">교사 화면 열기</a></div>` : `<div class="set-line"><span>전쟁 허용 (친구와 전쟁)<br><small class="muted">켜면 친구가 선전포고할 수 있어요. 거절도 할 수 있어요.</small></span><button class="switch ${s.pvp ? 'on' : ''}" id="swPvp" aria-label="전쟁 허용"></button></div>
     <div class="set-line"><span>내 정보</span><button class="btn" id="stProfile">이름·번호·얼굴 바꾸기</button></div>`}
     <div class="set-line"><span>나라 ${s.founded ? `<img class="nation-flag" src="${S.flagURL(s.flag, 48)}" alt=""> ${esc(s.nation)}` : ''}</span><button class="btn" id="stNation">국호·깃발 바꾸기</button></div>
@@ -494,7 +495,8 @@ export function openSettings() {
   </div>`, 'narrow');
   $('swSfx').onclick = () => { s.settings.sfx = !s.settings.sfx; setSfx(s.settings.sfx); $('swSfx').classList.toggle('on', s.settings.sfx); sfx('click'); GM.save('settings'); };
   $('swBgm').onclick = () => { s.settings.bgm = !s.settings.bgm; setBgm(s.settings.bgm); $('swBgm').classList.toggle('on', s.settings.bgm); GM.save('settings'); };
-  $('sheet').querySelectorAll('[data-era]').forEach(b => b.onclick = () => { const r = GM.teacherEra(Number(b.dataset.era)); sfx('click'); toast(r.msg, r.ok ? 'good' : 'bad'); openSettings(); });
+  $('sheet').querySelectorAll('[data-era]').forEach(b => b.onclick = () => { sfx('click'); closeModal(); const r = GM.teacherEra(Number(b.dataset.era)); toast(r.msg, r.ok ? 'good' : 'bad'); });
+  $('sheet').querySelectorAll('[data-cin]').forEach(b => b.onclick = () => { sfx('click'); closeModal(); eraIntro(Number(b.dataset.cin)); });
   if ($('swInf')) $('swInf').onclick = () => { const r = GM.teacherInf(); sfx('click'); toast(r.msg, 'good', 'coin'); updateHud(true); $('swInf').classList.toggle('on', !!s.teacherInf); };
   if ($('stTRestart')) $('stTRestart').onclick = () => confirmBox('선생님 테스트 마을을 1단계부터 다시 시작할까요?', () => { const r = GM.teacherRestart(); closeModal(); ctx.renderer.fitPending = true; ctx.renderer.sceneryKey = ''; updateHud(true); toast(r.msg, 'good', 'crown'); setTimeout(() => foundScreen({ onDone: () => eraIntro(G.s.era) }), 400); }, '다시 시작', true);
   if ($('stProfile')) $('stProfile').onclick = () => { closeModal(); startScreen(true); };
@@ -1180,11 +1182,19 @@ export function openTimeline(focusId) {
       ${done ? `<p class="tl-rec"><b>역사 기록</b> ${esc(e.record)}</p>` : `<p>${esc(e.story)}</p>`}
       ${e.last && !done ? `<div class="conds mini">${cs.map(c => `<div class="cond ${c.done ? 'done' : ''}"><span class="ck">${c.done ? '✓' : ''}</span><span>${c.label}</span><span class="n">${c.type === 'mapSize' ? (c.done ? '완료' : `${s.mapSize}×${s.mapSize}`) : `${Math.min(c.cur, c.need)}/${c.need}`}</span></div>`).join('')}</div>` : ''}
       <div class="tl-foot">${done ? '<span class="muted">해결함</span>' : `<span class="tl-rw">${icon('kp')} ${F(rw.kp)} · ${icon('coin')} ${F(rw.gold)}${e.last ? ` · 응시료 ${s.feePaid ? '납부 완료' : ERAS[s.era].fee + ' KP'}` : ''}</span>`}
+        ${s.teacher && !done ? `<button class="btn purple" id="tlPass" title="선생님 테스트 마을에서만 보여요">${icon('crown')} ${e.last ? '바로 돌파 (장면 보기)' : '바로 통과'}</button>` : ''}
         ${now ? `<button class="btn ${e.last && !condOk ? 'off' : 'red'}" id="tlGo">${icon('war')} ${e.last ? '시대 돌파 도전' : '해결하러 가기'}</button>` : ''}</div></div></div>`;
   };
   openModal(`${head(`${s.era}단계 · ${ERAS[s.era].name} 역사 사건`, 'book')}<div class="sh-body">
     <div class="tl-track">${list.map(node).join('<span class="tl-line"></span>')}</div><div id="tlDetail">${detail()}</div></div>`, 'tl-sheet');
-  const bind = () => { const go = $('tlGo'); if (go) go.onclick = () => { if (cur.last && !condOk) { sfx('wrong'); toast('시대 돌파 조건을 먼저 채워요!', 'bad'); return; } const r = GM.histStart(cur.id); if (!r.ok) { sfx('wrong'); toast(r.msg, 'bad'); return; } runEvent(cur); }; };
+  const bind = () => {
+    const ps = $('tlPass'); if (ps) ps.onclick = () => {
+      const ev = cur; sfx('click'); modalOnClose = null; closeModal();
+      const r = GM.teacherPass(ev.id); if (!r.ok) { toast(r.msg, 'bad'); return; }
+      updateHud(true);
+      if (!ev.last) { toast(r.msg, 'good', 'crown'); setTimeout(() => openTimeline(GM.histNext()?.id), 250); }
+    };
+    const go = $('tlGo'); if (go) go.onclick = () => { if (cur.last && !condOk) { sfx('wrong'); toast('시대 돌파 조건을 먼저 채워요!', 'bad'); return; } const r = GM.histStart(cur.id); if (!r.ok) { sfx('wrong'); toast(r.msg, 'bad'); return; } runEvent(cur); }; };
   $('sheet').querySelector('.tl-track').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; cur = list.find(x => x.id === b.dataset.ev); sfx('click'); $('sheet').querySelectorAll('.tl-node').forEach(n => n.classList.toggle('on', n.dataset.ev === cur.id)); $('tlDetail').innerHTML = detail(); bind(); };
   bind();
   setTimeout(() => $('sheet')?.querySelector('.tl-node.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 50);
