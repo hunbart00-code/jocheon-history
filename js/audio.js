@@ -1,6 +1,7 @@
 // =============================================================
-//  효과음 & 배경음 (WebAudio로 직접 합성 — 음원 파일 없음)
+//  효과음 & 배경음 (WebAudio로 직접 합성 + v2.4.1 제미나이 효과음 파일)
 // =============================================================
+import { imageSrc } from './images.js?v=202612060227';
 let ctx = null, master = null, bgmTimer = null, bgmOn = false, sfxOn = true, bgmHold = 0;
 
 function ac() {
@@ -58,9 +59,18 @@ const JUICE = {
   cheer: () => { for (let i = 0; i < 4; i++) noise(i * 0.05, 0.7, 0.07, 'bandpass', 900 + i * 400, 1600 + i * 300, 3); },
   slam: () => { tone(60, 0, 0.25, 'sine', 0.4, -25); noise(0, 0.18, 0.4, 'lowpass', 700, 120); },
   spark: () => { tone(2600, 0, 0.05, 'square', 0.04, 800); tone(3300, 0.05, 0.08, 'square', 0.03, 900); },
+  clashbig: () => { tone(1800, 0, 0.4, 'triangle', 0.06, -200); noise(0, 0.12, 0.3, 'highpass', 2500); },
+  arrow: () => noise(0, 0.16, 0.1, 'bandpass', 900, 3000, 2),
+  cannon: () => { noise(0, 0.5, 0.5, 'lowpass', 1200, 80); tone(80, 0, 0.4, 'sine', 0.3, -50); },
+  coin1: () => { tone(988, 0, 0.08, 'square', 0.08); tone(1319, 0.07, 0.18, 'square', 0.08); },
+  chime: () => { tone(1568, 0, 0.3, 'triangle', 0.08); tone(2349, 0.02, 0.4, 'sine', 0.05); },
+  laser: () => { tone(1800, 0, 0.14, 'sawtooth', 0.05, -1400); tone(900, 0, 0.12, 'square', 0.03, -600); },
+  zap: () => { tone(2400, 0, 0.08, 'square', 0.04, -1800); noise(0, 0.08, 0.12, 'highpass', 4000); },
+  plasma: () => { tone(300, 0, 0.3, 'sawtooth', 0.08, -220); noise(0, 0.3, 0.3, 'lowpass', 2000, 200); },
+  roar: () => { for (let i = 0; i < 4; i++) noise(i * 0.05, 1.2, 0.08, 'bandpass', 500 + i * 300, 900 + i * 200, 2); },
 };
 // 같은 소리가 한꺼번에 너무 많이 나지 않게 (전투 중 수십 번 맞을 때)
-const lastAt = {}, GAP = { hit: 0.05, hit2: 0.07, clash: 0.06, whoosh: 0.05, pop: 0.04, coins: 0.08, kaching: 0.06, spark: 0.05 };
+const lastAt = {}, GAP = { laser: 0.06, plasma: 0.09, zap: 0.06, chime: 0.1, coin1: 0.04, hit: 0.05, hit2: 0.07, clash: 0.07, whoosh: 0.05, arrow: 0.06, cannon: 0.08, boom: 0.09, pop: 0.04, coins: 0.08, kaching: 0.06, spark: 0.05 };
 const SFX = {
   doom: () => { thump(0, 72, 0.55); thump(0.42, 58, 0.7); },
   doom1: () => thump(0, 64, 0.6),
@@ -77,9 +87,48 @@ const SFX = {
   alarm: () => { tone(880, 0, 0.12, 'square', 0.07); tone(660, 0.15, 0.12, 'square', 0.07); tone(880, 0.3, 0.12, 'square', 0.07); },
   tick: () => tone(1200, 0, 0.03, 'square', 0.03),
 };
+// v2.4.1 제미나이로 만든 효과음 파일 (img/audio/sfx_{이름}.mp3)
+//  같은 이름에 여러 개가 있으면 번갈아 쓰고, 소리 높이를 살짝씩 바꿔 매번 다르게 들려요
+//  파일을 아직 못 받았거나 없으면 위의 합성음이 그대로 나와요
+const SAMPLE = {
+  clash: [['clash1', 'clash2', 'clash3', 'clash4'], 0.55], clashbig: [['clashbig'], 0.7],
+  hit: [['hitA', 'hitB', 'hitC'], 0.45], hit2: [['thud', 'blast1', 'blast2'], 0.6],
+  whoosh: [['swish1', 'swish2', 'swish3', 'swish4'], 0.4], arrow: [['swish1', 'swish2', 'swish3', 'swish4'], 0.3],
+  cannon: [['cannon1', 'cannon2', 'cannon3'], 0.55], boom: [['boom3', 'cannon1', 'cannon2'], 0.6],
+  bigboom: [['bigboom1', 'bigboom2', 'impact'], 0.8], slam: [['thud', 'impact'], 0.6],
+  coin1: [['coin1', 'coin2', 'coin3', 'coin4'], 0.5], chime: [['chime1', 'chime2', 'chime3'], 0.42],
+  coins: [['jingle', 'coin2', 'coin3'], 0.42], kaching: [['chime1', 'chime2', 'chime3'], 0.55],
+  drum: [['wdrum'], 0.75], roar: [['wroar'], 0.55], cheer: [['wcheer'], 0.6],
+  laser: [['laser1', 'laser2', 'laser3'], 0.32], plasma: [['plasma1', 'plasma2'], 0.5], zap: [['zap1', 'zap2'], 0.4],
+};
+const sbuf = {}; let sLoading = false;
+export function preloadSfx() {
+  const c = ac(); if (!c || sLoading) return; sLoading = true;
+  const files = [...new Set(Object.values(SAMPLE).flatMap(v => v[0]).concat(EXTRA))];
+  for (const f of files) {
+    const src = imageSrc('audio', 'sfx_' + f); if (!src) continue;
+    fetch(src).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise((res, rej) => c.decodeAudioData(b, res, rej))).then(buf => { if (buf) sbuf[f] = buf; }).catch(() => {});
+  }
+}
+const EXTRA = [];
+export const sfxLoaded = () => Object.keys(sbuf).length;
+function playSample(name) {
+  const S = SAMPLE[name]; if (!S) return false;
+  const ok = S[0].filter(f => sbuf[f]); if (!ok.length) return false;
+  const c = ac(); if (!c) return false;
+  const f = ok[Math.floor(Math.random() * ok.length)], s = c.createBufferSource(), g = c.createGain();
+  s.buffer = sbuf[f]; s.playbackRate.value = (S[2] || 1) * (0.92 + Math.random() * 0.16);
+  g.gain.value = S[1] * (0.85 + Math.random() * 0.3); s.connect(g); g.connect(master); s.start();
+  return true;
+}
 export function sfx(name) {
   if (!sfxOn) return;
   try {
+    if (SAMPLE[name]) {
+      const c = ac(); if (!c) return; const t = c.currentTime;
+      if (t - (lastAt[name] || -1) < (GAP[name] || 0.03)) return;
+      if (playSample(name)) { lastAt[name] = t; return; }
+    }
     if (JUICE[name]) { const c = ac(); if (!c) return; const t = c.currentTime; if (t - (lastAt[name] || -1) < (GAP[name] || 0.03)) return; lastAt[name] = t; JUICE[name](); return; }
     SFX[name]?.();
   } catch (e) { /* 무시 */ }
@@ -103,7 +152,7 @@ export function setBgm(on) {
     step++;
   }, 380);
 }
-export function unlockAudio() { ac(); }
+export function unlockAudio() { ac(); preloadSfx(); }
 // 음악 파일(제미나이)을 트는 동안 합성 배경음은 잠깐 쉬어요
 export function holdBgm(on) { bgmHold = Math.max(0, bgmHold + (on ? 1 : -1)); }
 export const soundOn = () => sfxOn;

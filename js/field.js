@@ -4,14 +4,14 @@
 //   · 가까이 가면 '!' → 대결 신청 → 받기/거절 → 두 사람이 동시에 지휘하는 군사 게임
 //   · 대결 신호는 wars 문서(kind:'field')로, 대결 중 주고받기는 net.js (바로 잇기 / 서버 중계)
 // =============================================================
-import * as GM from './game.js?v=202612060146';
-import { G } from './game.js?v=202612060146';
-import { sync } from './sync.js?v=202612060146';
-import { sfx, music, soundOn } from './audio.js?v=202612060146';
-import { imageSrc } from './images.js?v=202612060146';
-import { H } from './data-heroes.js?v=202612060146';
-import { connect } from './net.js?v=202612060146';
-import { runWar } from './battle.js?v=202612060146';
+import * as GM from './game.js?v=202612060227';
+import { G } from './game.js?v=202612060227';
+import { sync } from './sync.js?v=202612060227';
+import { sfx, music, soundOn } from './audio.js?v=202612060227';
+import { imageSrc } from './images.js?v=202612060227';
+import { H } from './data-heroes.js?v=202612060227';
+import { connect } from './net.js?v=202612060227';
+import { runWar } from './battle.js?v=202612060227';
 
 const W = 1360, HH = 768;                       // 전장 크기 (지도 그림 2배)
 const SPEED = 190, REACH = 96, CHALLENGE_MS = 25000, STALE = 70000;
