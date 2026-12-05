@@ -1,12 +1,12 @@
 // =============================================================
 //  경제 엔진 — 순수 계산 함수 모음 (게임과 밸런스 시뮬레이터가 함께 사용)
 // =============================================================
-import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612041409';
-import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612041409';
-import { H } from './data-heroes.js?v=202612041409';
-import { T } from './data-techs.js?v=202612041409';
-import { RELICS, R } from './data-relics.js?v=202612041409';
-import { HISTORY } from './data-events.js?v=202612041409';
+import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612060052';
+import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612060052';
+import { H } from './data-heroes.js?v=202612060052';
+import { T } from './data-techs.js?v=202612060052';
+import { RELICS, R } from './data-relics.js?v=202612060052';
+import { HISTORY } from './data-events.js?v=202612060052';
 
 export const GRID = 10;   // v1.7: 8 → 10 (예전 저장의 건물 좌표는 game.js migrate 에서 +1 옮겨요)
 
@@ -138,12 +138,13 @@ export function powerTitles(s, p = powerStats(s)) { const need = powerNeed(s); r
 // 시대 돌파 역경에 어떻게 대응하느냐(k)에 따라 하트·보스 체력이 달라져요
 //  r = 20 + min(점수÷기준, 1.5)×48×상성 + 그 분야 강국 보너스 − 불리한 다른 칭호마다 5  (5~95)
 const AFF_MULT = { good: 1, normal: 0.55, bad: 0.2 };
-export function respondCalc(s, ev, k, p = powerStats(s)) {
+export function respondCalc(s, ev, k, p = powerStats(s), bonus = 0) {
   const need = powerNeed(s), titles = powerTitles(s, p);
   const aff = ev.no?.includes(k) ? 'no' : ev.rec === k ? 'good' : ev.rec && AFFINITY[ev.kind]?.[k] === 'good' ? 'normal' : AFFINITY[ev.kind]?.[k] || 'normal';
   let r = 20 + Math.min(p[k] / need, 1.5) * 48 * (AFF_MULT[aff] ?? 0.2);
   if (titles.includes(k)) r += aff === 'bad' ? 3 : 12;
   r -= 5 * titles.filter(t => t !== k && AFFINITY[ev.kind]?.[t] === 'bad').length;
+  if (aff !== 'no') r += bonus;   // v2.3.9: 같은 사건에서 질 때마다 다음 판이 쉬워져요
   r = Math.max(5, Math.min(95, Math.round(r)));
   const hearts = BAL.battleHearts + (r >= 80 ? 2 : r >= 60 ? 1 : 0) - (r < 35 ? 1 : 0);
   const hp = Math.max(1, Math.round((ev.hp || 4 + (ev.era || s.era) * 1.2) * (1.3 - 0.6 * r / 100)));

@@ -57,14 +57,14 @@ export const ERAS = [
     unlocks: ['우주 유물', '우주 연구', '달빛 마을'],
     conds: [{ type: 'eraTypes', era: 9, n: 3, minLv: 3, label: '우주 건물 3종 Lv.3 이상' },
             { type: 'techs', n: 18, label: '연구 18종 완료' },
-            { type: 'relics', n: 40, label: '서로 다른 유물 40종 발굴' },
+            { type: 'relics', n: 30, label: '서로 다른 유물 30종 발굴' },
             { type: 'subj', n: 80, label: '수학·영어 문제 80개 맞히기' },
             { type: 'power', n: 1, label: '강국 칭호 1개' }] },
   { id: 10, name: '외계 시대', kpPerQ: 850, fee: 50000, streak: 8, sky: '#2a1048', theme: 'alien',
     unlocks: ['은하 연합', '외계 유물'],
     conds: [{ type: 'eraTypes', era: 10, n: 4, minLv: 5, label: '외계 건물 4종 Lv.5 이상' },
             { type: 'maxLv', lv: 10, n: 8, label: '건물 8채 Lv.10 달성' },
-            { type: 'relics', n: 50, label: '서로 다른 유물 50종 발굴' },
+            { type: 'relics', n: 35, label: '서로 다른 유물 35종 발굴' },
             { type: 'subj', n: 150, label: '수학·영어 문제 150개 맞히기' },
             { type: 'power', n: 1, label: '강국 칭호 1개' }] },
 ];
@@ -74,16 +74,16 @@ export const HISTORY_ERA = 7;   // 한국사 문제가 있는 마지막 시대 (
 
 // 영토 확장 (지도 크기 → 비용). 4×4는 기본.
 export const EXPAND = {
-  6: { era: 3, kp: 1200, gold: 400000 },
+  6: { era: 2, kp: 900, gold: 250000 },   // v2.3.9: 2단계부터 (4×4 꽉 참 막힘 방지)
   8: { era: 5, kp: 6000, gold: 300000000 },
-  10: { era: 8, kp: 30000, gold: 500000000000 },
+  10: { era: 8, kp: 30000, gold: 40000000000 },   // v2.3.9: 5000억 → 400억
 };
 
 export const BAL = {
   startGold: 150,
   // 건물 레벨업: 비용 = 기본가 × upgradeMult^현재레벨, 수익 = 레벨당 +80%
   upgradeMult: 2.1,
-  incomePerLv: 0.8,
+  incomePerLv: 0.65,          // v2.3.9: 0.8 → 0.65 (엽전이 너무 빨리 불어나지 않게)
   maxLv: 10,
   evolveLv: [5, 10],          // 외형 진화 + 수익 2배 보너스
   // 같은 건물 추가 건설: 엽전 = 기본가 × copyMult^(이미 지은 수)
@@ -144,7 +144,7 @@ export const BAL = {
   //  need: 우리 반 실제 마을(2026-12-03)에서 그 시대 조건을 거의 채운 친구가 한 분야를 막 넘는 수준으로 맞춤
   //        (초안 시대²×30 → 1~6단계는 시대²×25, 7단계부터는 건물이 많이 쌓여서 조금 더 높게)
   power: { bldg: 10, hero: 15, tech: 20, set: 30, techCap: 99,
-    need: [0, 30, 100, 225, 400, 625, 900, 1250, 1700, 2300, 3000] },
+    need: [0, 30, 100, 225, 400, 625, 900, 1000, 1400, 1900, 2500] },
   // 대역사
   wonderIncomeBonus: 0.15,    // 단계당 전체 수익 +15%
   // 명성

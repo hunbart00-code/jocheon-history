@@ -1557,3 +1557,9 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 .tr-ship img { animation: jzBob 1.6s ease-in-out infinite; }
 .tr-ship.sail img { animation: jzBob .5s ease-in-out infinite; }
 @keyframes jzBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+/* v2.3.9 사건에서 진 횟수 · 퀴즈로 해결 */
+.resp-more { display: flex; align-items: center; justify-content: center; gap: .8em; margin-top: .8em; font-family: 'Jua', sans-serif; color: #2f7d32; flex-wrap: wrap; }
+/* 위인 카드 훈련 버튼 글자 넘침 */
+.card.owned .acts { flex-wrap: wrap; }
+.card.owned .acts .btn { white-space: nowrap; padding-left: .5em; padding-right: .5em; letter-spacing: -.02em; }
+.card.owned .acts .btn[data-train] { flex: 1 1 100%; }

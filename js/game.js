@@ -2,17 +2,17 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612041409';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612041409';
-import { B, D, WONDER } from './data-buildings.js?v=202612041409';
-import { H } from './data-heroes.js?v=202612041409';
-import { T } from './data-techs.js?v=202612041409';
-import { R, RELICS } from './data-relics.js?v=202612041409';
-import { sync } from './sync.js?v=202612041409';
-import { TEACHER_MODE, INF } from './mode.js?v=202612041409';
-import { badWord } from './badwords.js?v=202612041409';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612041409';
-import { FLAGS } from './sprites.js?v=202612041409';
+import * as E from './economy.js?v=202612060052';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612060052';
+import { B, D, WONDER } from './data-buildings.js?v=202612060052';
+import { H } from './data-heroes.js?v=202612060052';
+import { T } from './data-techs.js?v=202612060052';
+import { R, RELICS } from './data-relics.js?v=202612060052';
+import { sync } from './sync.js?v=202612060052';
+import { TEACHER_MODE, INF } from './mode.js?v=202612060052';
+import { badWord } from './badwords.js?v=202612060052';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612060052';
+import { FLAGS } from './sprites.js?v=202612060052';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -252,6 +252,24 @@ export function moveBuilding(uid, x, y) {
   b.x = x; b.y = y; recalc(); save('move');
   return ok('옮겼어요!');
 }
+export function autoWonderSpot() {
+  const s = G.s; if (s.era < 7) return no('대역사는 7단계에 열려요.'); if (s.wonder) return no('이미 부지를 정했어요.');
+  const n = s.mapSize, off = E.activeOffset(n), occ = E.occupancy(s), cells = [];
+  for (let x = off; x < off + n - 1; x++) for (let y = off; y < off + n - 1; y++) {
+    const inBlock = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => occ.get((x + dx) + ',' + (y + dy))).filter(Boolean);
+    if (inBlock.some(o => o.uid === 'wonder')) continue;
+    cells.push({ x, y, movers: [...new Set(inBlock.map(o => o.uid))] });
+  }
+  cells.sort((a, b) => a.movers.length - b.movers.length);
+  for (const c of cells) {
+    const inside = (tx, ty) => tx >= c.x && tx <= c.x + 1 && ty >= c.y && ty <= c.y + 1;
+    const spots = E.freeTiles(s).map(t => Array.isArray(t) ? { x: t[0], y: t[1] } : t).filter(t => !inside(t.x, t.y));
+    if (spots.length < c.movers.length) continue;
+    c.movers.forEach((uid, i) => { const b = s.buildings.find(o => o.uid === uid); if (b) { b.x = spots[i].x; b.y = spots[i].y; } });
+    recalc(); return placeWonder(c.x, c.y);
+  }
+  return no('빈 땅이 4칸 이상 있어야 해요. 건물을 철거하거나 영토를 넓혀요.');
+}
 export function demolishRefund(b) { return Math.floor((B[b.type]?.gold || D[b.type]?.gold || 0) * 0.5); }
 export function demolish(uid) {
   const s = G.s, b = s.buildings.find(o => o.uid === uid); if (!b) return no('');
@@ -428,7 +446,7 @@ export function histStart(id) {
   return ok('');
 }
 export function histReward(ev) {
-  const m = G.mods; return { kp: Math.round(E.baseKp(G.s, m) * (6 + ev.n * 2)), gold: Math.round(Math.max(80, G.inc) * 150), fame: E.fameGain(BAL.fame.boss, m) };
+  const m = G.mods; return { kp: Math.round(E.baseKp(G.s, m) * (6 + ev.n * 2)), gold: Math.round(Math.max(80, G.inc) * 60), fame: E.fameGain(BAL.fame.boss, m) };
 }
 export function histWin(id, mode) {
   const s = G.s, ev = HEV[id]; if (!ev) return null;
@@ -440,6 +458,10 @@ export function histWin(id, mode) {
   return r;
 }
 export const histLevel = ev => eventLevel(ev);
+export const histFails = id => G.s.histFails?.[id] || 0;
+export function histFail(id) { const s = G.s; s.histFails ||= {}; s.histFails[id] = (s.histFails[id] || 0) + 1; save('hist'); return s.histFails[id]; }
+// 진 횟수만큼 유리함 +12%p (최대 +36%p)
+export const histBonus = id => Math.min(36, histFails(id) * 12);
 // 선생님 시험: 사건을 바로 통과 (앞 사건도 함께 통과) — 마지막 사건이면 진짜 시대 돌파 장면까지 이어져요
 export function teacherPass(id) {
   const s = G.s, ev = HEV[id]; if (!s?.teacher) return no('선생님만 쓸 수 있어요.');

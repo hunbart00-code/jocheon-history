@@ -146,11 +146,12 @@ export const WONDER = {
   id: 'wonder', name: '대한민국 역사관', size: 2,
   desc: '우리 반이 함께 지켜 온 반만년 역사를 담는 국보급 박물관이에요. 5단계를 모두 완공하면 역사 완성!',
   stages: [
-    { name: '터 다지기', kp: 15000, gold: 20000000000 },
-    { name: '기둥 세우기', kp: 20000, gold: 50000000000 },
-    { name: '전시관 짓기', kp: 25000, gold: 100000000000 },
-    { name: '지붕 올리기', kp: 30000, gold: 200000000000 },
-    { name: '완공 및 개관', kp: 40000, gold: 400000000000 },
+    // v2.3.9: 엽전 1/20, KP 1.2배 (7단계에서 몇 시간씩 막히던 벽 낮춤)
+    { name: '터 다지기', kp: 18000, gold: 500000000 },
+    { name: '기둥 세우기', kp: 24000, gold: 1200000000 },
+    { name: '전시관 짓기', kp: 30000, gold: 2500000000 },
+    { name: '지붕 올리기', kp: 36000, gold: 5000000000 },
+    { name: '완공 및 개관', kp: 48000, gold: 10000000000 },
   ],
 };
 
@@ -180,5 +181,9 @@ export const SYNERGIES = [
   { id: 's_gate', a: 'stargate', b: 'spacestation', name: '은하 고속도로' },
 ];
 
+// v2.3.9 뒤 시대 건물 값 낮춤 (8단계 이후 한 채에 몇 시간씩 걸리던 벽)
+const COST_SCALE = { 6: 0.6, 7: 0.35, 8: 0.08, 9: 0.06, 10: 0.05 };
+const KP_SCALE = { 9: 0.7, 10: 0.5 };
+for (const b of BUILDINGS) { if (COST_SCALE[b.era]) b.gold = Math.round(b.gold * COST_SCALE[b.era] / 1e6) * 1e6 || b.gold; if (KP_SCALE[b.era]) b.kp = Math.round(b.kp * KP_SCALE[b.era] / 1000) * 1000; }
 export const B = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 export const D = Object.fromEntries(DECOR.map(d => [d.id, d]));

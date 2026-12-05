@@ -1,30 +1,30 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612041409';
-import * as GM from './game.js?v=202612041409';
-import { G } from './game.js?v=202612041409';
-import * as S from './sprites.js?v=202612041409';
-import { VERSION } from './mode.js?v=202612041409';
-import * as Q from './quiz.js?v=202612041409';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612041409';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612041409';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612041409';
-import { HEROES, H } from './data-heroes.js?v=202612041409';
-import { TECHS, T } from './data-techs.js?v=202612041409';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612041409';
-import { QZ } from './data-quizzes.js?v=202612041409';
-import { sync } from './sync.js?v=202612041409';
-import { preloadEra, eraIntro } from './cinema.js?v=202612041409';
-import { HISTORY } from './data-events.js?v=202612041409';
-import { runWar } from './battle.js?v=202612041409';
-import { runDuel } from './diplo.js?v=202612041409';
-import { runDefense } from './defense.js?v=202612041409';
-import { runTrade } from './trade.js?v=202612041409';
-import { modeIntro } from './howto.js?v=202612041409';
-import { imageSrc } from './images.js?v=202612041409';
-import { Renderer } from './render.js?v=202612041409';
-import { startRoom, EMOTES, OX } from './room.js?v=202612041409';
+import * as E from './economy.js?v=202612060052';
+import * as GM from './game.js?v=202612060052';
+import { G } from './game.js?v=202612060052';
+import * as S from './sprites.js?v=202612060052';
+import { VERSION } from './mode.js?v=202612060052';
+import * as Q from './quiz.js?v=202612060052';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612060052';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612060052';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612060052';
+import { HEROES, H } from './data-heroes.js?v=202612060052';
+import { TECHS, T } from './data-techs.js?v=202612060052';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612060052';
+import { QZ } from './data-quizzes.js?v=202612060052';
+import { sync } from './sync.js?v=202612060052';
+import { preloadEra, eraIntro } from './cinema.js?v=202612060052';
+import { HISTORY } from './data-events.js?v=202612060052';
+import { runWar } from './battle.js?v=202612060052';
+import { runDuel } from './diplo.js?v=202612060052';
+import { runDefense } from './defense.js?v=202612060052';
+import { runTrade } from './trade.js?v=202612060052';
+import { modeIntro } from './howto.js?v=202612060052';
+import { imageSrc } from './images.js?v=202612060052';
+import { Renderer } from './render.js?v=202612060052';
+import { startRoom, EMOTES, OX } from './room.js?v=202612060052';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -447,7 +447,15 @@ export function openWonder() {
     </div></div>
     <div class="wonder-stages">${WONDER.stages.map((st, i) => `<div class="wstage ${i < s.wonderStage ? 'done' : i === s.wonderStage && s.wonder ? 'now' : ''}">${i + 1}. ${st.name}<div class="muted" style="font-size:.8em">${i < s.wonderStage ? '완료' : `KP ${F(st.kp)}<br>엽전 ${F(st.gold)}`}</div></div>`).join('')}</div>`;
   openModal(`${head('국보 대역사', 'museum')}<div class="sh-body">${body}</div>`);
-  $('wPlace') && ($('wPlace').onclick = () => { sfx('click'); closeModal(); ctx.startPlace({ kind: 'wonder' }); });
+  $('wPlace') && ($('wPlace').onclick = () => {
+    sfx('click');
+    // 2×2 빈 땅이 없으면 건물을 옮겨 자리를 만들어 줘요
+    const n = s.mapSize, off = E.activeOffset(n); let any = false;
+    for (let x = off; x < off + n - 1 && !any; x++) for (let y = off; y < off + n - 1 && !any; y++) any = [[0, 0], [1, 0], [0, 1], [1, 1]].every(([dx, dy]) => GM.canPlace(x + dx, y + dy));
+    if (any) { closeModal(); ctx.startPlace({ kind: 'wonder' }); return; }
+    const r = GM.autoWonderSpot();
+    if (r.ok) { sfx('fanfare'); toast('건물을 옮겨 대역사 자리를 만들었어요!', 'good', 'museum'); openWonder(); } else { sfx('wrong'); toast(r.msg, 'bad'); }
+  });
   $('wBuild') && ($('wBuild').onclick = () => { const r = GM.buildWonder(); if (r.ok) { sfx('fanfare'); toast(r.msg, 'good', 'museum'); ctx.renderer.addFx({ kind: 'stars', i: s.wonder.x + 0.5, j: s.wonder.y + 0.5, life: 1.2 }); openWonder(); } else { sfx('wrong'); toast(r.msg, 'bad'); } });
 }
 
@@ -1205,7 +1213,7 @@ function runEvent(ev) {
 }
 function chooseEventResponse(ev) {
   const s = G.s, p = E.powerStats(s), titles = E.powerTitles(s, p);
-  const opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p));
+  const fails = GM.histFails(ev.id), opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p, GM.histBonus(ev.id)));
   const MODE = { mil: '전투', cul: '카드 대결', eco: '무역', sci: '성 지키기' }, EM = { mil: 'em_war', cul: 'em_card', eco: 'em_ship', sci: 'em_tower' };
   openModal(`${head(`${esc(ev.name)} — 어떻게 대응할까요?`, 'war')}<div class="sh-body">
     <div class="resp-grid">${opts.map(o => `<button class="resp ${o.aff}" data-r="${o.k}" ${o.aff === 'no' ? 'disabled' : ''}>
@@ -1213,7 +1221,8 @@ function chooseEventResponse(ev) {
         <div class="resp-t"><b>${MODE[o.k]}</b><span>${RESPONSES[o.k]}</span>
         <small>${brChip(o.k)}${F(p[o.k])}${titles.includes(o.k) ? ` · ${E.BRANCH_NAME[o.k]}강국` : ''}${o.aff === 'good' ? ' · 유리' : o.aff === 'bad' ? ' · 불리' : o.aff === 'no' ? ' · 맞지 않아요' : ''}</small>
         ${o.aff === 'no' ? '' : `<span class="res"><i><em style="width:${o.r}%"></em></i>유리함 ${o.r}%</span>`}</div>
-      </button>`).join('')}</div></div>`, 'narrow');
+      </button>`).join('')}</div>${fails ? `<div class="resp-more"><span>${fails}번 졌어요 · 유리함 +${GM.histBonus(ev.id)}%</span>${fails >= 2 ? `<button class="btn gold" id="evQuiz">${icon('book')} 퀴즈로 해결 (5문제)</button>` : ''}</div>` : ''}</div>`, 'narrow');
+  $('evQuiz') && ($('evQuiz').onclick = () => { sfx('click'); modalOnClose = null; closeModal(); quizSolve(ev); });
   $('sheet').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
     const o = opts.find(x => x.k === b.dataset.r); if (o.aff === 'no') return;
     sfx(o.aff === 'good' ? 'levelup' : 'click'); modalOnClose = null; closeModal();
@@ -1241,13 +1250,23 @@ async function launchMode(ev, o, titled) {
   else if (o.k === 'sci') runDefense(base);
   else runTrade(base);
 }
+// 두 번 진 사건은 퀴즈 5문제(하트 3개)로도 해결할 수 있어요
+function quizSolve(ev) {
+  const s = G.s, b = GM.eraBoss();
+  quizBusy = true;
+  runBattle({ title: `${ev.name} · 퀴즈로 해결`, boss: { ...b, id: ev.ch || b.id, name: ev.foe || b.name, foe: ev.foe || b.foe, story: ev.story || b.story, line: ev.line || b.line, hp: 5 }, hearts: 3, eras: [s.era], closeOnWin: true,
+    onWin: () => { setTimeout(() => eventResult(ev, { k: 'quiz' }, true), 50); return ''; },
+    onLose: () => { setTimeout(() => eventResult(ev, { k: 'quiz' }, false), 50); return ''; } });
+}
 function eventResult(ev, o, win) {
   quizBusy = false;
   if (!win) {
-    GM.save('hist');
+    const nf = GM.histFail(ev.id);
     openModal(`${head('다시 한 번!', 'war')}<div class="sh-body" style="text-align:center"><h4 style="justify-content:center">${esc(ev.name)} — 이번에는 막지 못했어요</h4>
-      <div class="qz-foot" style="justify-content:center;gap:.6em"><button class="btn gray" data-close>마을로</button><button class="btn gold" id="evRetry">${icon('war')} 다른 대응으로 다시</button></div></div>`, 'narrow');
+      <p style="font-family:Jua;color:#2f7d32">다음 판 유리함 +${GM.histBonus(ev.id)}%</p>
+      <div class="qz-foot" style="justify-content:center;gap:.6em"><button class="btn gray" data-close>마을로</button>${nf >= 2 ? `<button class="btn" id="evQuiz2">${icon('book')} 퀴즈로 해결</button>` : ''}<button class="btn gold" id="evRetry">${icon('war')} 다시 도전</button></div></div>`, 'narrow');
     $('evRetry').onclick = () => { sfx('click'); modalOnClose = null; const r = GM.histStart(ev.id); if (!r.ok) { toast(r.msg, 'bad'); return; } chooseEventResponse(ev); };
+    $('evQuiz2') && ($('evQuiz2').onclick = () => { sfx('click'); modalOnClose = null; closeModal(); const r = GM.histStart(ev.id); if (!r.ok) { toast(r.msg, 'bad'); return; } quizSolve(ev); });
     updateHud(true); return;
   }
   const r = GM.histWin(ev.id, o.k) || { kp: 0, gold: 0 };
