@@ -1,11 +1,18 @@
 // =============================================================
 //  아이소메트릭 마을 렌더러 (캔버스) — 카메라·확대·클릭 판정·애니메이션
 // =============================================================
-import * as S from './sprites.js?v=202612060052';
-import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612060052';
-import { B, D } from './data-buildings.js?v=202612060052';
-import { H } from './data-heroes.js?v=202612060052';
-import { ERAS } from './data-config.js?v=202612060052';
+import * as S from './sprites.js?v=202612060146';
+import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612060146';
+import { B, D } from './data-buildings.js?v=202612060146';
+import { H } from './data-heroes.js?v=202612060146';
+import { ERAS } from './data-config.js?v=202612060146';
+import { imageSrc } from './images.js?v=202612060146';
+// 우주·외계 시대 하늘 그림 (img/era/sky_space, sky_alien) — 필요할 때만 받아요
+const SKY = {};
+function skyImg(theme) {
+  if (!(theme in SKY)) { SKY[theme] = null; const src = imageSrc('era', 'sky_' + theme); if (src) { const im = new Image(); im.onload = () => { SKY[theme] = im; }; im.src = src; } }
+  return SKY[theme];
+}
 
 const ISL0 = -4, ISL1 = GRID + 3;   // 섬 범위 (타일)
 const tierOf = lv => lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
@@ -401,12 +408,20 @@ export class Renderer {
     if (theme === 'space') { grd.addColorStop(0, '#050a1e'); grd.addColorStop(0.6, '#0d1b3d'); grd.addColorStop(1, '#1a2a5a'); }
     else { grd.addColorStop(0, '#12051f'); grd.addColorStop(0.6, '#2a1048'); grd.addColorStop(1, '#4a1a6a'); }
     g.fillStyle = grd; g.fillRect(0, 0, W, Hh);
-    const d = this.dpr;
+    const d = this.dpr, sk = skyImg(theme);
+    if (sk) {
+      // 그림을 화면 폭에 맞춰 위에 깔고, 아래는 그림 맨 아래 색으로 이어 칠해요
+      const k = Math.max(W / sk.width, (Hh * 0.62) / sk.height), w = sk.width * k, h = sk.height * k;
+      g.imageSmoothingEnabled = true; g.drawImage(sk, (W - w) / 2, 0, w, h); g.imageSmoothingEnabled = false;
+      if (!sk.bottom) { const c = document.createElement('canvas'); c.width = 1; c.height = 1; const cg = c.getContext('2d'); cg.drawImage(sk, 0, sk.height - 4, sk.width, 4, 0, 0, 1, 1); const [r, gg, b] = cg.getImageData(0, 0, 1, 1).data; sk.bottom = `rgb(${r},${gg},${b})`; }
+      g.fillStyle = sk.bottom; g.fillRect(0, h - 1, W, Hh - h + 1);
+    }
     for (let k = 0; k < 120; k++) {
       const x = (k * 263 + 37) % W, y = (k * 151 + 11) % Hh, tw = 0.5 + 0.5 * Math.sin(this.t * (1 + k % 5) + k);
       g.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * tw})`; g.fillRect(x, y, (k % 7 ? 1 : 2) * d, (k % 7 ? 1 : 2) * d);
     }
-    if (theme === 'space') {
+    if (sk) { /* 행성은 하늘 그림에 이미 있어요 */ }
+    else if (theme === 'space') {
       const ex = W * 0.82, ey = Hh * 0.18, er = Math.min(W, Hh) * 0.09;
       g.fillStyle = '#2f6fd0'; g.beginPath(); g.arc(ex, ey, er, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#4fb34a'; for (const [dx, dy, r] of [[-0.3, -0.2, 0.35], [0.25, 0.15, 0.3], [-0.1, 0.4, 0.2]]) { g.beginPath(); g.arc(ex + dx * er, ey + dy * er, r * er, 0, Math.PI * 2); g.fill(); }

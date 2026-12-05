@@ -1485,7 +1485,7 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 .fd-vs b { font-weight: normal; font-size: 2.2em; text-shadow: 0 3px 0 #000; }
 .fd-vsm { font-size: 5em; color: #ffd24a; text-shadow: 0 0.06em 0 #6a3a00, 0 0 0.4em #000; animation: popin .5s .3s both; }
 @keyframes vsInL { from { transform: translateX(-60vw); } } @keyframes vsInR { from { transform: translateX(60vw); } }
-.fd-pick { position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; background: rgba(6,4,12,.75); font-family: 'Jua', sans-serif; color: #fff8e4; font-size: var(--u); }
+.fd-chpick { position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; background: rgba(6,4,12,.75); font-family: 'Jua', sans-serif; color: #fff8e4; font-size: var(--u); }
 .fd-pickbox { width: min(44em, 94vw); text-align: center; border-style: solid; border-width: 2em; border-image: var(--ui-navy) 72 fill / 2em stretch; }
 .fd-pickbox h2 { margin: 0 0 0.6em; font-weight: normal; font-size: 1.9em; color: #ffd24a; }
 .fd-chars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6em; margin-bottom: 0.8em; }
@@ -1563,3 +1563,5 @@ body.title-on .world-notice { left: 0; right: calc(min(1vh, 0.62vw) * 13 + var(-
 .card.owned .acts { flex-wrap: wrap; }
 .card.owned .acts .btn { white-space: nowrap; padding-left: .5em; padding-right: .5em; letter-spacing: -.02em; }
 .card.owned .acts .btn[data-train] { flex: 1 1 100%; }
+/* 시작 입력창이 열리면 뒤 제목 그림은 감춰요 (반쯤 가려져 지저분해 보였어요) */
+body:has(#overlay:not(.hidden) .start) .t-logo { opacity: 0; transition: opacity .25s; }

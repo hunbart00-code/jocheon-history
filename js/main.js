@@ -1,24 +1,24 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612060052';
-import { G } from './game.js?v=202612060052';
-import * as UI from './ui.js?v=202612060052';
-import { ctx } from './ui.js?v=202612060052';
-import { Renderer } from './render.js?v=202612060052';
-import * as S from './sprites.js?v=202612060052';
-import * as E from './economy.js?v=202612060052';
-import { B, D } from './data-buildings.js?v=202612060052';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612060052';
-import { sync } from './sync.js?v=202612060052';
-import { preloadImages, uiImages } from './images.js?v=202612060052';
-import { initSocial } from './social.js?v=202612060052';
-import { eraIntro } from './cinema.js?v=202612060052';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612060052';
-import * as Title from './title.js?v=202612060052';
-import * as FS from './fullscreen.js?v=202612060052';
-import { startRoom } from './room.js?v=202612060052';
-import { openField } from './field.js?v=202612060052';
+import * as GM from './game.js?v=202612060146';
+import { G } from './game.js?v=202612060146';
+import * as UI from './ui.js?v=202612060146';
+import { ctx } from './ui.js?v=202612060146';
+import { Renderer } from './render.js?v=202612060146';
+import * as S from './sprites.js?v=202612060146';
+import * as E from './economy.js?v=202612060146';
+import { B, D } from './data-buildings.js?v=202612060146';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612060146';
+import { sync } from './sync.js?v=202612060146';
+import { preloadImages, uiImages } from './images.js?v=202612060146';
+import { initSocial } from './social.js?v=202612060146';
+import { eraIntro } from './cinema.js?v=202612060146';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612060146';
+import * as Title from './title.js?v=202612060146';
+import * as FS from './fullscreen.js?v=202612060146';
+import { startRoom } from './room.js?v=202612060146';
+import { openField } from './field.js?v=202612060146';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -361,7 +361,6 @@ async function linkProfile(profile, err) {
     Object.assign(G.s, { classCode: profile.classCode, studentNo: profile.studentNo, name: profile.name }); G.s.rev = cloud.rev || 0;
   } else if (!G.s) {
     GM.newGame(profile);
-    setTimeout(() => UI.toast('환영해요! 먼저 움집을 지어 마을을 시작해요', 'good', 'house'), 500);
   } else Object.assign(G.s, { classCode: profile.classCode, studentNo: profile.studentNo, name: profile.name });
   if (sync.enabled) sync.attach(G.s);
   GM.save('profile');

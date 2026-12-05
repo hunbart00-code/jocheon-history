@@ -1,30 +1,30 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612060052';
-import * as GM from './game.js?v=202612060052';
-import { G } from './game.js?v=202612060052';
-import * as S from './sprites.js?v=202612060052';
-import { VERSION } from './mode.js?v=202612060052';
-import * as Q from './quiz.js?v=202612060052';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612060052';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612060052';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612060052';
-import { HEROES, H } from './data-heroes.js?v=202612060052';
-import { TECHS, T } from './data-techs.js?v=202612060052';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612060052';
-import { QZ } from './data-quizzes.js?v=202612060052';
-import { sync } from './sync.js?v=202612060052';
-import { preloadEra, eraIntro } from './cinema.js?v=202612060052';
-import { HISTORY } from './data-events.js?v=202612060052';
-import { runWar } from './battle.js?v=202612060052';
-import { runDuel } from './diplo.js?v=202612060052';
-import { runDefense } from './defense.js?v=202612060052';
-import { runTrade } from './trade.js?v=202612060052';
-import { modeIntro } from './howto.js?v=202612060052';
-import { imageSrc } from './images.js?v=202612060052';
-import { Renderer } from './render.js?v=202612060052';
-import { startRoom, EMOTES, OX } from './room.js?v=202612060052';
+import * as E from './economy.js?v=202612060146';
+import * as GM from './game.js?v=202612060146';
+import { G } from './game.js?v=202612060146';
+import * as S from './sprites.js?v=202612060146';
+import { VERSION } from './mode.js?v=202612060146';
+import * as Q from './quiz.js?v=202612060146';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612060146';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612060146';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612060146';
+import { HEROES, H } from './data-heroes.js?v=202612060146';
+import { TECHS, T } from './data-techs.js?v=202612060146';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612060146';
+import { QZ } from './data-quizzes.js?v=202612060146';
+import { sync } from './sync.js?v=202612060146';
+import { preloadEra, eraIntro } from './cinema.js?v=202612060146';
+import { HISTORY } from './data-events.js?v=202612060146';
+import { runWar } from './battle.js?v=202612060146';
+import { runDuel } from './diplo.js?v=202612060146';
+import { runDefense } from './defense.js?v=202612060146';
+import { runTrade } from './trade.js?v=202612060146';
+import { modeIntro } from './howto.js?v=202612060146';
+import { imageSrc } from './images.js?v=202612060146';
+import { Renderer } from './render.js?v=202612060146';
+import { startRoom, EMOTES, OX } from './room.js?v=202612060146';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -1363,10 +1363,9 @@ export function startScreen(edit = false, onDone = null, opt = {}) {
     <div class="avatars">${AVATARS.map((a, i) => `<button type="button" data-av="${i}" class="${i === av ? 'on' : ''}"><img src="${avatarURL(i)}" alt="얼굴 ${i + 1}"></button>`).join('')}</div>
     <div class="two"><label>출석번호<input id="stNo" type="number" min="1" max="99" required value="${s?.studentNo || ''}" inputmode="numeric"></label>
     <label>이름<input id="stName" maxlength="8" required value="${esc(s?.name || '')}" placeholder="예: 김민준"></label></div>
-    <label>학급 코드${sync.configured ? '' : ' (선택)'}<input id="stClass" maxlength="16" value="${esc(s?.classCode || '')}" placeholder="선생님이 알려 준 코드" ${sync.configured ? 'required' : ''} ${edit && sync.configured ? 'readonly' : ''}></label>
+    <label>학급 코드${sync.configured ? '' : ' (선택)'}<input id="stClass" maxlength="16" value="${esc(s?.classCode || '')}" ${sync.configured ? 'required' : ''} ${edit && sync.configured ? 'readonly' : ''}></label>
     <p class="muted" id="stMsg" style="margin:.2em 0 0;min-height:1.2em"></p>
     <button class="btn gold" type="submit" style="font-size:1.5em;width:100%;margin-top:.4em">${edit ? '저장하기' : '역사 마을 시작하기!'}</button>
-    ${edit ? '' : `<p class="muted" style="margin:.8em 0 0">${sync.configured ? '다른 크롬북에서 하던 마을도 같은 학급 코드·번호·이름으로 들어오면 이어서 할 수 있어요.' : '다른 기기에서 하던 마을이 있으면 시작 후 ‘설정 → 백업 코드’로 불러올 수 있어요.'}</p>`}
     ${opt.onCancel ? '<button type="button" class="st-back" id="stBack">처음 화면으로</button>' : ''}
   </form>`;
   if (opt.onCancel) $('stBack').onclick = () => { sfx('click'); ghostOut(ov); ov.classList.add('hidden'); ov.innerHTML = ''; opt.onCancel(); };

@@ -3,7 +3,7 @@
 //  아이소메트릭 좌표: P(u, v, z)  u,v = 타일 단위(-0.5~0.5), z = 높이(px)
 //  * 선생님이 직접 만든 그림(PNG)을 쓰고 싶으면 data-buildings.js 에 img: '파일경로' 를 넣으면 됩니다.
 // =============================================================
-import { getImage } from './images.js?v=202612060052';
+import { getImage } from './images.js?v=202612060146';
 export const TW = 64, TH = 32;
 
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -831,8 +831,11 @@ export function treeSprite(kind, size, pick = 0) {
 }
 
 // 우주·외계 시대의 배경 장식 (나무 대신 바위·안테나·수정·외계 식물)
+// 우주·외계 시대 바닥 장식 그림 (img/scenery/sp0~3, al0~3)
+const THEME_SC_H = { sp0: 16, sp1: 12, sp2: 20, sp3: 22, al0: 28, al1: 24, al2: 30, al3: 22 };
 export function themeScenery(theme, pick) {
-  const k = Math.floor(pick * 4);
+  const k = Math.floor(pick * 4), nm = theme === 'space' ? 'sp' + [0, 0, 1, 3, 3, 0, 1, 3, 3, 2][Math.floor(pick * 10)] : 'al' + k, im = getImage('scenery', nm);
+  if (im) return uprightSprite(`tsi_${nm}`, im, THEME_SC_H[nm] || 20);
   return makeSprite(`ts_${theme}_${k}`, 48, 72, 24, 64, a => {
     a.ox = 24; a.oy = 64; const [x, y] = a.P(0, 0, 0);
     if (theme === 'space') {
