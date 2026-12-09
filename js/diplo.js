@@ -2,8 +2,8 @@
 //  문화·외교 대응 — 담판 카드 게임 (세 줄 자리 대결)
 //  내 덱 = 영입한 위인 + 발굴한 유물 + 기본 외교 카드 · 상대 고집을 0으로 만들면 승리
 // =============================================================
-import { sfx } from './audio.js?v=202612060227';
-import { modeChrome, coach } from './howto.js?v=202612060227';
+import { sfx } from './audio.js?v=202612100216';
+import { modeChrome, coach } from './howto.js?v=202612100216';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -63,7 +63,7 @@ export function runDuel(cfg) {
 
   const root = document.createElement('div'); root.className = 'duel'; root.id = 'duel';
   if (cfg.bg) root.style.backgroundImage = `linear-gradient(rgba(14,10,24,.42), rgba(14,10,24,.62)), url('${cfg.bg}')`;
-  root.innerHTML = `<div class="dl-side foe"><div class="dl-face">${cfg.foe?.img ? `<img src="${cfg.foe.img}" alt="">` : '<img class="dl-noface" src="img/ui/em_card.png" alt="">'}</div>
+  root.innerHTML = `<div class="dl-side foe"><div class="dl-face">${cfg.foe?.img ? `<img src="${cfg.foe.img}" alt="">` : '<img class="dl-noface" src="img/ui/em_card.webp" alt="">'}</div>
       <div class="dl-info"><b>${esc(cfg.foe?.name || '상대')}</b><span class="dl-lbl">고집</span><i class="dl-bar"><em id="dHp1"></em><span id="dHpN1"></span></i><span class="dl-mana" id="dMana1"></span></div>
       <div class="dl-fhand" id="dHand1"></div><span class="dl-title">${esc(cfg.title || '')}</span></div>
     <div class="dl-board" id="dBoard"><span class="dl-rl foe">상대 자리</span><span class="dl-rl me">내 자리</span>${[0, 1, 2].map(i => `<div class="dl-lane"><div class="dl-slot foe" data-l="${i}" data-s="1"></div><div class="dl-vs"><i>⚔</i></div><div class="dl-slot me" data-l="${i}" data-s="0"></div></div>`).join('')}</div>

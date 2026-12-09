@@ -1,30 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612060227';
-import * as GM from './game.js?v=202612060227';
-import { G } from './game.js?v=202612060227';
-import * as S from './sprites.js?v=202612060227';
-import { VERSION } from './mode.js?v=202612060227';
-import * as Q from './quiz.js?v=202612060227';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612060227';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612060227';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612060227';
-import { HEROES, H } from './data-heroes.js?v=202612060227';
-import { TECHS, T } from './data-techs.js?v=202612060227';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612060227';
-import { QZ } from './data-quizzes.js?v=202612060227';
-import { sync } from './sync.js?v=202612060227';
-import { preloadEra, eraIntro } from './cinema.js?v=202612060227';
-import { HISTORY } from './data-events.js?v=202612060227';
-import { runWar } from './battle.js?v=202612060227';
-import { runDuel } from './diplo.js?v=202612060227';
-import { runDefense } from './defense.js?v=202612060227';
-import { runTrade } from './trade.js?v=202612060227';
-import { modeIntro } from './howto.js?v=202612060227';
-import { imageSrc } from './images.js?v=202612060227';
-import { Renderer } from './render.js?v=202612060227';
-import { startRoom, EMOTES, OX } from './room.js?v=202612060227';
+import * as E from './economy.js?v=202612100216';
+import * as GM from './game.js?v=202612100216';
+import { G } from './game.js?v=202612100216';
+import * as S from './sprites.js?v=202612100216';
+import { VERSION } from './mode.js?v=202612100216';
+import * as Q from './quiz.js?v=202612100216';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612100216';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612100216';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612100216';
+import { HEROES, H } from './data-heroes.js?v=202612100216';
+import { TECHS, T } from './data-techs.js?v=202612100216';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612100216';
+import { QZ } from './data-quizzes.js?v=202612100216';
+import { sync } from './sync.js?v=202612100216';
+import { preloadEra, eraIntro } from './cinema.js?v=202612100216';
+import { HISTORY } from './data-events.js?v=202612100216';
+import { playStory } from './story.js?v=202612100216';
+import { runWar } from './battle.js?v=202612100216';
+import { runDuel } from './diplo.js?v=202612100216';
+import { runDefense } from './defense.js?v=202612100216';
+import { runTrade } from './trade.js?v=202612100216';
+import { modeIntro } from './howto.js?v=202612100216';
+import { imageSrc } from './images.js?v=202612100216';
+import { Renderer } from './render.js?v=202612100216';
+import { startRoom, EMOTES, OX } from './room.js?v=202612100216';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -335,28 +336,36 @@ function heroChooser(b) {
 }
 
 // ---------- 위인 / 유물 (따로 열려요) ----------
-export function openHeroes(tab = 'h') {
+function heroDetail(h) {
+  const s = G.s, st = s.heroes[h.id], avail = E.heroAvailable(s, h), at = GM.heroAt(h.id), pic = imageSrc('chars', h.id);
+  return `<div class="hd-art">${pic ? `<img src="${pic}" alt="">` : `<img class="sq" src="${S.portraitURL(h, 128)}" alt="">`}</div>
+    <div class="hd-info"><div class="hd-era">${ERAS[h.era].name}</div><h3>${h.name}</h3><div class="hd-title">${brChip(h.branch)}${h.title}</div>
+    <div class="hd-eff">★ ${h.passive.text}</div><div class="hd-fav">찰떡 건물 · ${B[h.fav].name} (+0.5배)</div>
+    <p class="hd-desc">${h.desc}</p>
+    <div class="hd-acts">${!avail ? `<button class="btn gray off" disabled>${icon('lock')} ${Math.max(2, h.era)}단계</button>` :
+      !st ? `<button class="btn gold" data-recruit="${h.id}">등용 ${costHtml(h.kp, h.gold)}</button>` :
+      `<button class="btn" data-place="${h.id}">${at ? B[at.type].name : '배치하기'}</button>${st.lv < BAL.heroMaxLv ? `<button class="btn gold" data-train="${h.id}">훈련 ${costHtml(0, E.heroTrainCost(s, h.id))}</button>` : '<button class="btn gray off" disabled>훈련 완료</button>'}`}</div></div>`;
+}
+export function openHeroes(tab = 'h', sel = null) {
   const s = G.s; let body = '';
   if (tab === 'h') {
-    body += s.era < 2 ? `<p class="muted">${icon('lock')} 역사 위인은 <b>2단계(삼국 시대)</b>부터 영입할 수 있어요.</p>` : `<p class="muted" style="margin:0 0 .4em">위인을 <b>건물에 배치</b>해야 그 건물 수익이 2~3배가 되고 ★고유 능력이 켜져요. 찰떡 건물에 두면 +0.5배 더!</p>`;
-    body += '<div class="grid">';
+    // 위인 등용: 세로로 긴 초상 카드 + 오른쪽 큰 그림 설명
+    const avail = h => E.heroAvailable(s, h);
+    const pick = sel && H[sel] ? H[sel] : (HEROES.find(h => avail(h) && !s.heroes[h.id]) || HEROES.find(h => h.era === s.era) || HEROES[0]);
+    let grid = '';
     for (let era = 1; era <= MAX_ERA; era++) {
-      body += `<div class="era-sep"><span>${ERAS[era].name}</span></div>`;
-      for (const h of HEROES.filter(x => x.era === era)) {
-        const st = s.heroes[h.id], avail = E.heroAvailable(s, h), at = GM.heroAt(h.id);
-        body += `<div class="card ${!avail ? 'locked' : ''} ${st ? 'owned' : ''}">
-          ${st ? `<span class="tag">Lv.${st.lv}</span>` : ''}
-          <div class="top"><img class="portrait" src="${S.portraitURL(h, 64)}" alt=""><div><h5>${h.name}</h5><div class="sub">${brChip(h.branch)}${h.title}</div></div></div>
-          <div class="eff">★ ${h.passive.text}</div>
-          <div class="sub">찰떡 건물: ${B[h.fav].name} (+0.5배)</div>
-          <div class="desc">${h.desc}</div>
-          ${!avail ? `<button class="btn gray off" disabled>${icon('lock')} ${Math.max(2, h.era)}단계</button>` :
-            !st ? `<button class="btn green" data-recruit="${h.id}">영입 ${costHtml(h.kp, h.gold)}</button>` :
-            `<div class="acts"><button class="btn" data-place="${h.id}">${at ? B[at.type].name : '배치하기'}</button>${st.lv < BAL.heroMaxLv ? `<button class="btn gold" data-train="${h.id}">훈련 ${costHtml(0, E.heroTrainCost(s, h.id))}</button>` : '<button class="btn gray off" disabled>훈련 완료</button>'}</div>`}
-        </div>`;
+      const list = HEROES.filter(x => x.era === era); if (!list.length) continue;
+      grid += `<div class="hr-sep">${ERAS[era].name}</div><div class="hr-row">`;
+      for (const h of list) {
+        const st = s.heroes[h.id], ok = avail(h), pic = imageSrc('chars', h.id);
+        grid += `<button class="hr-card ${ok ? '' : 'locked'} ${st ? 'owned' : ''} ${h.id === pick.id ? 'on' : ''}" data-hsel="${h.id}">
+          <span class="hr-pic">${pic ? `<img src="${pic}" alt="" loading="lazy">` : `<img class="sq" src="${S.portraitURL(h, 64)}" alt="">`}</span>
+          ${st ? `<span class="hr-lv">Lv.${st.lv || 1}</span>` : ok ? '' : `<span class="hr-lock">${icon('lock')}</span>`}
+          <span class="hr-name">${h.name}</span></button>`;
       }
+      grid += '</div>';
     }
-    body += '</div>';
+    body += `<div class="hr-wrap"><div class="hr-grid" id="hrGrid">${grid}</div><div class="hr-detail" id="hrDetail">${heroDetail(pick)}</div></div>`;
   } else if (tab === 'dig') {
     const c = E.relicCost(s, G.mods), rates = E.relicRates(G.mods);
     body += s.era < 3 ? `<p class="muted">${icon('lock')} 유물 발굴은 <b>3단계(통일신라·발해)</b>에 열려요. 그 전에는 도감에서 미리 구경해요!</p>` : '';
@@ -365,20 +374,37 @@ export function openHeroes(tab = 'h') {
       <button class="btn gold" id="btnDig" ${s.era < 3 ? 'disabled' : ''}>${icon('chest')} 발굴하기 ${costHtml(0, c)}</button>
       <div class="muted" style="margin-top:.4em">${Object.entries(RARITY).map(([k, v]) => `${v.name} ${Math.round(rates[k] * 100)}%`).join(' · ')} · 중복 ${s.relicPity}/${BAL.relicPity}회면 새 유물 확정</div></div></div>`;
   } else {
-    body += `<p class="muted" style="margin:0">같은 시대 유물 5종을 모두 모으면 <b>시대 세트 버프</b>: 그 시대 건물 수익 +${BAL.setBonus * 100}%!</p>`;
+    // 유물 박물관: 시대마다 전시실, 받침대 위에 유물 (못 찾은 것은 그림자)
+    body += `<div class="mu-room">`;
     for (let era = 1; era <= MAX_ERA; era++) {
-      const list = RELICS.filter(r => r.era === era), have = list.filter(r => s.relics[r.id] > 0).length;
-      body += `<div class="set-row"><h4 style="margin:0">${era}단계 · ${ERAS[era].name}</h4><span class="${have === 5 ? 'on' : 'muted'}">${have === 5 ? '세트 완성! +50%' : `${have}/5`}</span></div><div class="relic-grid">`;
+      const list = RELICS.filter(r => r.era === era), have = list.filter(r => s.relics[r.id] > 0).length, full = have === list.length;
+      body += `<section class="mu-hall ${full ? 'full' : ''}"><div class="mu-sign"><b>${era}단계 · ${ERAS[era].name}</b><span>${full ? `세트 완성 · 수익 +${BAL.setBonus * 100}%` : `${have} / ${list.length}`}</span></div><div class="mu-row">`;
       for (const r of list) {
         const n = s.relics[r.id] || 0;
-        body += `<div class="relic ${n ? '' : 'none'}" title="${n ? esc(r.desc) : '아직 발굴하지 못했어요'}">${n > 1 ? `<span class="cnt">×${n}</span>` : ''}<img src="${S.relicURL(r, 64)}" alt=""><b>${n ? r.name : '???'}</b><span class="rar" style="background:${RARITY[r.rarity].color}">${RARITY[r.rarity].name}</span>${n ? `<div class="muted" style="font-size:.85em;margin-top:.2em;text-align:left">${r.desc}</div>` : ''}</div>`;
+        body += `<button class="mu-item ${n ? 'got' : 'none'} ${r.rarity}" data-rel="${r.id}"><span class="mu-spot"></span><span class="mu-case"><img src="${S.relicURL(r, 96)}" alt=""></span><span class="mu-ped"></span>
+          <span class="mu-plate">${n ? r.name : '???'}</span>${n > 1 ? `<span class="mu-cnt">×${n}</span>` : ''}</button>`;
       }
-      body += '</div>';
+      body += '</div></section>';
     }
+    body += `</div><div class="mu-zoom hidden" id="muZoom"></div>`;
   }
-  openModal(tab === 'h' ? `${head('역사 위인', 'people')}<div class="sh-body">${body}</div>`
-    : `${head('유물', 'chest')}${tabs([['dig', '유물 발굴'], ['book', '유물 도감']], tab)}<div class="sh-body">${body}</div>`);
+  openModal(tab === 'h' ? `${head('위인 등용', 'people')}<div class="sh-body hr-body">${body}</div>`
+    : `${head('유물', 'chest')}${tabs([['dig', '유물 발굴'], ['book', '유물 도감']], tab)}<div class="sh-body">${body}</div>`, tab === 'h' ? 'heroes' : '');
   bindTabs(t => openHeroes(t));
+  const bindHero = () => {
+    $('sheet').querySelectorAll('[data-recruit]').forEach(b => b.onclick = () => {
+      const r = GM.recruitHero(b.dataset.recruit);
+      if (r.ok) { sfx('fanfare'); toast(r.msg, 'good', 'people'); openHeroes('h', b.dataset.recruit); const h = H[b.dataset.recruit]; const fav = G.s.buildings.find(x => x.type === h.fav && !x.heroId); if (fav || G.s.buildings.some(x => B[x.type])) placeHeroPrompt(h); }
+      else { sfx('wrong'); toast(r.msg, 'bad'); }
+    });
+    $('sheet').querySelectorAll('[data-train]').forEach(b => b.onclick = () => { const r = GM.trainHero(b.dataset.train); if (r.ok) { sfx('levelup'); toast(r.msg, 'good'); openHeroes('h', b.dataset.train); } else { sfx('wrong'); toast(r.msg, 'bad'); } });
+    $('sheet').querySelectorAll('[data-place]').forEach(b => b.onclick = () => { sfx('click'); placeHeroPrompt(H[b.dataset.place]); });
+  };
+  $('sheet').querySelectorAll('[data-hsel]').forEach(c => c.onclick = () => {
+    sfx('click'); $('sheet').querySelectorAll('.hr-card.on').forEach(x => x.classList.remove('on')); c.classList.add('on');
+    const d = $('hrDetail'); d.innerHTML = heroDetail(H[c.dataset.hsel]); d.classList.remove('swap'); void d.offsetWidth; d.classList.add('swap'); bindHero();
+  });
+  if (tab === 'h') { bindHero(); const on = $('sheet').querySelector('.hr-card.on'); if (on) on.scrollIntoView({ block: 'nearest' }); const db0 = $('btnDig'); if (db0) db0.onclick = () => doDig(); return; }
   $('sheet').querySelectorAll('[data-recruit]').forEach(b => b.onclick = () => {
     const r = GM.recruitHero(b.dataset.recruit);
     if (r.ok) { sfx('fanfare'); toast(r.msg, 'good', 'people'); openHeroes('h'); const h = H[b.dataset.recruit]; const fav = G.s.buildings.find(x => x.type === h.fav && !x.heroId); if (fav || G.s.buildings.some(x => B[x.type])) placeHeroPrompt(h); }
@@ -387,6 +413,12 @@ export function openHeroes(tab = 'h') {
   $('sheet').querySelectorAll('[data-train]').forEach(b => b.onclick = () => { const r = GM.trainHero(b.dataset.train); if (r.ok) { sfx('levelup'); toast(r.msg, 'good'); openHeroes('h'); } else { sfx('wrong'); toast(r.msg, 'bad'); } });
   $('sheet').querySelectorAll('[data-place]').forEach(b => b.onclick = () => { sfx('click'); placeHeroPrompt(H[b.dataset.place]); });
   const db = $('btnDig'); if (db) db.onclick = () => doDig();
+  $('sheet').querySelectorAll('[data-rel]').forEach(b => b.onclick = () => {
+    const r = R[b.dataset.rel], n = G.s.relics[r.id] || 0, z = $('muZoom'); sfx('click');
+    z.innerHTML = `<div class="mu-card ${r.rarity}"><button class="mu-x" aria-label="닫기">✕</button><div class="mu-big"><img src="${S.relicURL(r, 128)}" alt="" class="${n ? '' : 'sil'}"></div>
+      <div class="mu-txt"><span class="rar" style="background:${RARITY[r.rarity].color}">${RARITY[r.rarity].name}</span><h3>${n ? r.name : '아직 못 찾은 유물'}</h3><p>${n ? r.desc : `${ERAS[r.era].name}의 유물이에요. 발굴하면 이야기를 볼 수 있어요.`}</p></div></div>`;
+    z.classList.remove('hidden'); z.onclick = e => { if (e.target === z || e.target.closest('.mu-x')) z.classList.add('hidden'); };
+  });
 }
 function placeHeroPrompt(h) {
   const s = G.s; const list = s.buildings.filter(b => B[b.type]).map(b => ({ b, inc: E.buildingIncome(s, b, G.mods, G.syn) })).sort((a, z) => (z.b.type === h.fav) - (a.b.type === h.fav) || z.inc - a.inc);
@@ -1129,23 +1161,19 @@ export function runChallenge() {
 // 선생님 화면·시험용: 역경 장면만 미리 보기 (전투는 시작하지 않아요)
 export function previewEvent(id) { const C = ERA_EVENTS_ALL().find(e => e.id === id); if (C) cutscene(C, () => closeModal()); }
 const ERA_EVENTS_ALL = () => ERA_EVENTS.slice(1).flat();
-// 역경 컷신: 배경 그림(제미나이) + 상대 인물(픽셀랩) + 대사 한 줄
+// 역경 컷신 (v2.5): 장면 그림 가득 + 상대 인물이 한마디 → 함께하는 위인(없으면 사관)이 상황을 알려 줘요 → 대응하기
 function cutscene(ev, next) {
-  const s = G.s, theme = ERAS[s.era].theme || '';
+  const s = G.s;
   const bg = imageSrc('events', ev.bg || ev.id) || imageSrc('era', `era${ev.era || s.era}${(ev.n || 0) % 2 ? 'b' : 'a'}`) || imageSrc('events', (HISTORY[ev.era || s.era] || []).find(e => e.bg)?.bg || '');
-  const ch = ev.ch ? imageSrc('bosses', ev.ch) : ev.era ? null : imageSrc('bosses', ev.id);
+  const cid = ev.ch || (ev.era ? null : ev.id);
+  const foeArt = cid && imageSrc('chars', cid), foePx = !foeArt && cid ? (imageSrc('bosses', cid) || (!ev.era ? S.bossURL(ev.id) : null)) : null;
   const ally = ev.hero && H[ev.hero];
-  openModal(`<div class="cut cut-${ev.kind} ${theme}">
-      <div class="cut-scene ${bg ? 'has-bg' : ''}"${bg ? ` style="background-image:url('${bg}')"` : ''}>
-        <div class="cut-title"><span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span><h2>${esc(ev.name)}</h2></div>
-        ${ch || !ev.era ? `<img class="cut-char ${ch ? 'px' : ''}" src="${ch || S.bossURL(ev.id)}" alt="">` : ''}
-        ${ally ? `<div class="cut-ally"><img src="${imageSrc('heroes', ally.id) || S.portraitURL(ally, 96)}" alt=""><b>${esc(ally.name)}</b></div>` : ''}
-        ${ev.y ? `<span class="cut-year">${esc(ev.y)}</span>` : ''}
-        ${ev.line && ev.line !== '…' ? `<div class="cut-line"><b>${esc(ev.foe)}</b><q>${esc(ev.line)}</q></div>` : ''}
-      </div>
-      <div class="cut-bottom"><p class="cut-story">${esc(ev.story || '')}</p><button class="btn red" id="cutGo">${icon('war')} 대응하기 ▶</button></div>
-    </div>`, 'cut-sheet');
-  $('cutGo').onclick = () => { sfx('click'); next(); };
+  const guide = ally ? { char: imageSrc('chars', ally.id), name: ally.name } : { char: imageSrc('chars', 'adv'), name: '사관' };
+  const beats = [];
+  if (ev.line && ev.line !== '…' && (foeArt || foePx)) beats.push({ bg, char: foeArt || foePx, px: !foeArt, side: 'r', name: ev.foe, text: ev.line, sfx: 'doom1' });
+  beats.push({ bg, char: guide.char || null, side: 'l', name: guide.char ? guide.name : '', text: ev.story || '', button: { label: `${icon('war')} 대응하기 ▶`, cls: 'red' } });
+  playStory({ beats, onDone: next, skip: false,
+    tag: `<span class="kind k-${ev.kind}">${KINDS[ev.kind]}</span><b>${esc(ev.name)}</b>${ev.y ? `<small>${esc(ev.y)}</small>` : ''}` });
 }
 // 대응 4택: 유리 초록 · 불리 빨강, 결과(하트·보스 체력)로 보여 줘요
 function chooseResponse(ev) {

@@ -17,7 +17,7 @@
 //   img/events/{역경아이디}.webp      시대 돌파 역경 장면 배경 (제미나이)  예) e_han.webp
 // =============================================================
 const reg = new Map();   // 'buildings/bulguksa' → HTMLImageElement
-const LAZY = ['events', 'era', 'units', 'battle', 'towers', 'foes', 'cards', 'goods', 'trade', 'field', 'eraheroes', 'audio'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
+const LAZY = ['events', 'era', 'units', 'battle', 'towers', 'foes', 'cards', 'goods', 'trade', 'field', 'eraheroes', 'audio', 'chars'], lazy = new Map();   // 'events/e_han' → 'img/events/e_han.webp'
 
 function loadOne(path) {
   return new Promise(res => {
@@ -32,15 +32,19 @@ function loadOne(path) {
 export async function preloadImages() {
   let list = [];
   try {
-    const r = await fetch('img/list.json?v=202612060227', { cache: 'no-cache' });
+    const r = await fetch('img/list.json?v=202612100216', { cache: 'no-cache' });
     if (r.ok) list = await r.json();
   } catch (e) { list = []; }
   if (!Array.isArray(list) || !list.length) return 0;
   // 큰 장면 그림(events)은 처음에 다 받지 않고, 필요할 때 주소로 바로 불러와요
   for (const p of list) if (LAZY.some(f => p.startsWith(f + '/'))) lazy.set(p.replace(/\.(png|webp|jpg|webm|mp4|mp3|wav|ogg|m4a)$/i, ''), 'img/' + p);
   list = list.filter(p => !LAZY.some(f => p.startsWith(f + '/')));
+  // 주민의 옆·뒷모습은 첫 화면이 뜬 뒤에 천천히 받아요 (처음 내려받는 양을 줄여요)
+  const later = list.filter(p => /^people\/.+_(s|b)\.\w+$/.test(p)); list = list.filter(p => !later.includes(p));
+  const key = p => p.replace(/\.(png|webp|jpg|webm|mp4|mp3|wav|ogg|m4a)$/i, '');
   const results = await Promise.all(list.map(async p => [p, await loadOne(p)]));
-  for (const [p, im] of results) if (im) reg.set(p.replace(/\.(png|webp|jpg|webm|mp4|mp3|wav|ogg|m4a)$/i, ''), im);
+  for (const [p, im] of results) if (im) reg.set(key(p), im);
+  setTimeout(async () => { for (let i = 0; i < later.length; i += 8) { const part = await Promise.all(later.slice(i, i + 8).map(async p => [p, await loadOne(p)])); for (const [p, im] of part) if (im) reg.set(key(p), im); } }, 1500);
   return reg.size;
 }
 

@@ -1,24 +1,24 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612060227';
-import { G } from './game.js?v=202612060227';
-import * as UI from './ui.js?v=202612060227';
-import { ctx } from './ui.js?v=202612060227';
-import { Renderer } from './render.js?v=202612060227';
-import * as S from './sprites.js?v=202612060227';
-import * as E from './economy.js?v=202612060227';
-import { B, D } from './data-buildings.js?v=202612060227';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612060227';
-import { sync } from './sync.js?v=202612060227';
-import { preloadImages, uiImages } from './images.js?v=202612060227';
-import { initSocial } from './social.js?v=202612060227';
-import { eraIntro } from './cinema.js?v=202612060227';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612060227';
-import * as Title from './title.js?v=202612060227';
-import * as FS from './fullscreen.js?v=202612060227';
-import { startRoom } from './room.js?v=202612060227';
-import { openField } from './field.js?v=202612060227';
+import * as GM from './game.js?v=202612100216';
+import { G } from './game.js?v=202612100216';
+import * as UI from './ui.js?v=202612100216';
+import { ctx } from './ui.js?v=202612100216';
+import { Renderer } from './render.js?v=202612100216';
+import * as S from './sprites.js?v=202612100216';
+import * as E from './economy.js?v=202612100216';
+import { B, D } from './data-buildings.js?v=202612100216';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612100216';
+import { sync } from './sync.js?v=202612100216';
+import { preloadImages, uiImages } from './images.js?v=202612100216';
+import { initSocial } from './social.js?v=202612100216';
+import { eraIntro } from './cinema.js?v=202612100216';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612100216';
+import * as Title from './title.js?v=202612100216';
+import * as FS from './fullscreen.js?v=202612100216';
+import { startRoom } from './room.js?v=202612100216';
+import { openField } from './field.js?v=202612100216';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -369,6 +369,7 @@ async function linkProfile(profile, err) {
 
 // 버튼·판넬 그림(img/ui)이 있으면 CSS 버튼 대신 그 그림을 입혀요 (없는 것은 그대로)
 function applySkins() {
+  return;   // v2.5: 도트 판넬 그림은 쓰지 않아요 (남색·금색 CSS 판넬)
   const have = new Set(uiImages()); if (!have.size) return;
   const u = k => `url("img/ui/${k}.png")`;
   // 픽셀랩 보석 버튼(양 끝 금테는 그대로, 가운데만 늘려요) — [그림, 양끝 폭(px), 그림 높이(px)]

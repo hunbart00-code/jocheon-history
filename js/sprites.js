@@ -3,7 +3,7 @@
 //  아이소메트릭 좌표: P(u, v, z)  u,v = 타일 단위(-0.5~0.5), z = 높이(px)
 //  * 선생님이 직접 만든 그림(PNG)을 쓰고 싶으면 data-buildings.js 에 img: '파일경로' 를 넣으면 됩니다.
 // =============================================================
-import { getImage } from './images.js?v=202612060227';
+import { getImage } from './images.js?v=202612100216';
 export const TW = 64, TH = 32;
 
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -880,6 +880,16 @@ export function tileSprite(kind, variant = 0, theme = '') {
     }
   }, { outline: false });
 }
+// 그림 땅 무늬 (img/ui/tex_grass · tex_plaza · tex_moon · tex_alien) — 월드 좌표에 맞춰 이어 칠해요
+const TEX_OF = { '': { grass: 'tex_grass', locked: 'tex_grass', plaza: 'tex_plaza', dirt: 'tex_plaza' }, space: { grass: 'tex_moon', locked: 'tex_moon', plaza: 'tex_plaza', dirt: 'tex_plaza' }, alien: { grass: 'tex_alien', locked: 'tex_alien', plaza: 'tex_plaza', dirt: 'tex_plaza' } };
+const patCache = new Map();
+export function groundPattern(g, kind, theme = '') {
+  const nm = (TEX_OF[theme] || TEX_OF[''])[kind]; if (!nm) return null;
+  const im = getImage('ui', nm); if (!im) return null;
+  let p = patCache.get(nm);
+  if (!p) { p = g.createPattern(im, 'repeat'); const k = 224 / im.width; p.setTransform(new DOMMatrix().scale(k, k)); patCache.set(nm, p); }
+  return p;
+}
 // 섬 가장자리 절벽 (아래쪽 두 면)
 const THEME_CLIFF = { space: ['#7a7a88', '#5c5c6a', '#5f5f6e', '#4c4c5a', '#9a9aa8', '#82828f'], alien: ['#5a3a7a', '#43285e', '#4a2e68', '#35204e', '#7a5ab0', '#62469a'] };
 export function cliffSprite(side, theme = '') {
@@ -1076,10 +1086,11 @@ function drawPerson(a, c, frame) {
 }
 // 그림 파일(img/people/e{시대}_{0~5}.png)이 있으면 그 그림을 쓰고, 걸을 때 살짝 통통 튀어요
 function bobbed(base, frame) { if (!frame) return base; return base.bob || (base.bob = { ...base, oy: base.oy + 1, bob: null }); }
-export function personSprite(i, frame, era = 1) {
+// view: '' 앞모습(3/4) · 's' 옆모습 · 'b' 뒷모습 — 새 그림(정면·측면·후면)은 오른쪽을 보고 있어요
+export function personSprite(i, frame, era = 1, view = '') {
   era = Math.max(1, Math.min(10, era));
-  const im = getImage('people', `e${era}_${i % 6}`);
-  if (im) return bobbed(uprightSprite(`pi${era}_${i % 6}`, im, 28), frame);
+  const nm = `e${era}_${i % 6}`, base = getImage('people', nm), alt = view ? getImage('people', `${nm}_${view}`) : null, im = alt || base;
+  if (im) { const spr = bobbed(uprightSprite(`pi${era}_${i % 6}_${alt ? view : ''}`, im, 28), frame); spr.facesRight = !!getImage('people', `${nm}_b`); return spr; }
   const list = ERA_PEOPLE[era]; const k = i % list.length;
   return makeSprite(`pe${era}_${k}_${frame}`, 16, 26, 8, 25, a => drawPerson(a, list[k], frame));
 }
@@ -1103,7 +1114,7 @@ export function rigOf(spr) {
 // 병사: side 'me' 파랑 띠, 'foe' 빨강 띠
 export function soldierSprite(era, side, frame) {
   era = Math.max(1, Math.min(10, era));
-  const im = getImage('people', `s${era}`);
+  const im = getImage('people', `s${era}_s`) || getImage('people', `s${era}`);
   if (im) return bobbed(uprightSprite(`ps${era}_${side}`, im, 28, { tint: side === 'me' ? '#2f8fe0' : '#e0402f', tintA: 0.2 }), frame);
   const base = ERA_SOLDIER[era];
   const c = { ...base, belt: side === 'me' ? '#2f8fe0' : '#e0402f', flagCol: side === 'me' ? '#2f8fe0' : '#e0402f' };
@@ -1126,7 +1137,7 @@ const BOSS_LOOK = {
   e_open:   { armor: '#2a2a3a', trim: '#e0b040', helm: '#1a1a24', banner: '#e8e8e8', ch: '開' },
 };
 export function bossCanvas(id, size = 96) {
-  const ov = getImage('bosses', id); if (ov) return fitCanvas(ov, size);
+  const ov = getImage('bosses', id); if (ov) return fitCanvas(ov, Math.max(size * 2, 160));
   const a = new Art(64, 64, 0, 0); const g = a.g; const R = (x, y, w, h, c) => a.rect(x, y, w, h, c);
   if (id === 'e_mangak') {
     // 망각 대마왕: 보랏빛 그림자, 빛나는 눈, 소용돌이
@@ -1235,7 +1246,7 @@ export function bossCanvas(id, size = 96) {
 
 // ---------- UI 아이콘 ----------
 export function iconCanvas(name, size = 32) {
-  const ov = getImage('icons', name); if (ov) return fitCanvas(ov, size);
+  const ov = getImage('icons', name); if (ov) return fitCanvas(ov, Math.max(size * 2, 64));
   const a = new Art(size, size, 0, 0); const g = a.g; const s = size / 32; g.scale(s, s);
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const E = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
@@ -1289,7 +1300,7 @@ export function iconURL(name, size = 32) {
 
 // ---------- 위인 초상화 ----------
 export function portraitCanvas(h, size = 48) {
-  const ov = getImage('heroes', h.id); if (ov) return fitCanvas(ov, Math.max(size, 64));
+  const ov = getImage('heroes', h.id); if (ov) return fitCanvas(ov, Math.max(size * 2, 160));
   const L = h.look; const a = new Art(32, 32, 0, 0);
   const R = (x, y, w, hh, c) => a.rect(x, y, w, hh, c);
   R(0, 0, 32, 32, '#00000000');
@@ -1334,7 +1345,7 @@ export function portraitURL(h, size = 64) { const k = h.id + size; if (!portrait
 
 // ---------- 유물 아이콘 ----------
 export function relicCanvas(r, size = 48) {
-  const ov = getImage('relics', r.id); if (ov) return fitCanvas(ov, Math.max(size, 64));
+  const ov = getImage('relics', r.id); if (ov) return fitCanvas(ov, Math.max(size * 2, 128));
   const a = new Art(32, 32, 0, 0); const g = a.g; const c = r.c; const d = shade(c, -0.3), l = shade(c, 0.35);
   const R = (x, y, w, h, col) => a.rect(x, y, w, h, col);
   const E = (x, y, rx, ry, col) => a.ell(x, y, rx, ry, col);

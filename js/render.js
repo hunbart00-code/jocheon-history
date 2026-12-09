@@ -1,12 +1,12 @@
 // =============================================================
 //  아이소메트릭 마을 렌더러 (캔버스) — 카메라·확대·클릭 판정·애니메이션
 // =============================================================
-import * as S from './sprites.js?v=202612060227';
-import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612060227';
-import { B, D } from './data-buildings.js?v=202612060227';
-import { H } from './data-heroes.js?v=202612060227';
-import { ERAS } from './data-config.js?v=202612060227';
-import { imageSrc } from './images.js?v=202612060227';
+import * as S from './sprites.js?v=202612100216';
+import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612100216';
+import { B, D } from './data-buildings.js?v=202612100216';
+import { H } from './data-heroes.js?v=202612100216';
+import { ERAS } from './data-config.js?v=202612100216';
+import { imageSrc } from './images.js?v=202612100216';
 // 우주·외계 시대 하늘 그림 (img/era/sky_space, sky_alien) — 필요할 때만 받아요
 const SKY = {};
 function skyImg(theme) {
@@ -136,7 +136,7 @@ export class Renderer {
       }
       const dx = p.ti - p.i, dy = p.tj - p.j, d = Math.hypot(dx, dy), sp = 0.55 * dt;
       if (d < sp) { p.i = p.ti; p.j = p.tj; p.ti = null; p.wait = 1 + Math.random() * 4; }
-      else { p.i += dx / d * sp; p.j += dy / d * sp; p.flip = (dx - dy) > 0; p.ph = (p.ph || 0) + sp * (Math.PI * 2 / 0.5); }
+      else { p.i += dx / d * sp; p.j += dy / d * sp; p.flip = (dx - dy) > 0; p.sx = dx - dy; p.sy = dx + dy; p.ph = (p.ph || 0) + sp * (Math.PI * 2 / 0.5); }
     }
     for (const p of this.people) p.amp = (p.amp || 0) + ((p.ti != null && p.wait <= 0 ? 1 : 0) - (p.amp || 0)) * (1 - Math.exp(-dt * 8));
   }
@@ -150,7 +150,7 @@ export class Renderer {
     g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(cx, cy, r + 0.8, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(cx, cy, r - 0.6, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(cx, cy, r - 0.6, 0, Math.PI * 2); g.clip();
-    g.imageSmoothingEnabled = true; g.drawImage(img, cx - r, cy - r + 1, r * 2, r * 2); g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true; g.drawImage(img, cx - r, cy - r + 1, r * 2, r * 2);
     g.restore();
     // 작은 별
     g.fillStyle = '#ffd84a'; g.strokeStyle = '#8a4a0a'; g.lineWidth = 1; g.beginPath();
@@ -175,7 +175,7 @@ export class Renderer {
     this.t += dt;
     this.genScenery(state); this.spawnPeople(state); this.stepPeople(state, dt);
     const g = this.g, W = this.cv.width, Hh = this.cv.height, s = this.cam.s;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
 
     // --- 배경: 하늘·산·물 ---
     const sky = ERAS[state.era]?.sky || '#9fdcef', theme = ERAS[state.era]?.theme;
@@ -191,8 +191,22 @@ export class Renderer {
     // --- 월드 좌표 ---
     g.setTransform(s, 0, 0, s, Math.round(W / 2 - this.cam.x * s), Math.round(Hh / 2 - this.cam.y * s));
     const occ = occupancy(state);
-    // 지면
-    for (let j = ISL0; j <= ISL1; j++) for (let i = ISL0; i <= ISL1; i++) {
+    // 지면 — 그림 땅 무늬가 있으면 같은 종류 칸을 한 길로 모아 이어 칠해요 (칸 사이 이음매 없음)
+    const pg = S.groundPattern(g, 'grass', theme);
+    if (pg) {
+      const P = { grass: new Path2D(), locked: new Path2D(), plaza: new Path2D() }, hw = S.TW / 2 + 0.6, hh = S.TH / 2 + 0.3;
+      for (let j = ISL0; j <= ISL1; j++) for (let i = ISL0; i <= ISL1; i++) {
+        const [X, Y] = tileToWorld(i, j), inGrid = i >= 0 && j >= 0 && i < GRID && j < GRID, act = inGrid && isActiveTile(state, i, j), o = occ.get(i + ',' + j);
+        const k = act && o && (B[o.type] || o.type === 'wonder') ? 'plaza' : act ? 'grass' : 'locked';
+        const p = P[k]; p.moveTo(X, Y - hh); p.lineTo(X + hw, Y); p.lineTo(X, Y + hh); p.lineTo(X - hw, Y); p.closePath();
+      }
+      g.fillStyle = pg; g.fill(P.grass); g.fill(P.locked);
+      g.fillStyle = theme ? 'rgba(10,6,30,.28)' : 'rgba(18,40,14,.26)'; g.fill(P.locked);
+      g.fillStyle = S.groundPattern(g, 'plaza', theme) || pg; g.fill(P.plaza);
+      // 땅이 너무 납작하지 않게 아주 옅은 칸 결
+      g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 0.6; g.stroke(P.grass);
+      this.drawCliffs(g, theme);
+    } else for (let j = ISL0; j <= ISL1; j++) for (let i = ISL0; i <= ISL1; i++) {
       const [X, Y] = tileToWorld(i, j);
       const inGrid = i >= 0 && j >= 0 && i < GRID && j < GRID;
       const act = inGrid && isActiveTile(state, i, j);
@@ -202,7 +216,7 @@ export class Renderer {
       else t = S.tileSprite(act ? 'grass' : 'locked', ((i * 13 + j * 7) & 3), theme);
       g.drawImage(t.img, X - t.ox, Y - t.oy);
     }
-    for (let k = ISL0; k <= ISL1; k++) {
+    if (!pg) for (let k = ISL0; k <= ISL1; k++) {
       let c = S.cliffSprite('L', theme), [X, Y] = tileToWorld(k, ISL1); g.drawImage(c.img, X - c.ox, Y - c.oy);
       c = S.cliffSprite('R', theme); [X, Y] = tileToWorld(ISL1, k); g.drawImage(c.img, X - c.ox, Y - c.oy);
     }
@@ -228,11 +242,15 @@ export class Renderer {
     }
     if (state.wonder) objs.push({ d: state.wonder.x + state.wonder.y + 2, i: state.wonder.x + 0.5, j: state.wonder.y + 0.5, spr: S.wonderSprite(state.wonderStage), aura: state.wonderStage >= 5 });
     for (const p of this.people) {
-      objs.push({ d: p.i + p.j + 0.02, i: p.i, j: p.j, spr: S.personSprite(p.k, 0, state.era || 1), flip: p.flip, walk: { ph: p.ph || 0, amp: p.amp || 0, seed: p.k } });
+      // 걷는 방향에 맞춰 앞·옆·뒷모습을 골라요 (화면 아래로 = 앞, 위로 = 뒤, 거의 가로 = 옆)
+      const sx = p.sx || 0, sy = p.sy || 0, view = Math.abs(sy) < Math.abs(sx) * 0.35 ? 's' : sy < 0 ? 'b' : '';
+      const spr = S.personSprite(p.k, 0, state.era || 1, view);
+      objs.push({ d: p.i + p.j + 0.02, i: p.i, j: p.j, spr, flip: spr.facesRight ? sx < 0 : p.flip, walk: { ph: p.ph || 0, amp: p.amp || 0, seed: p.k } });
     }
     // 친구 마을에 놀러 온 친구들 · 내 캐릭터 (방향키로 움직여요)
     for (const a of this.avatars || []) {
-      objs.push({ d: a.i + a.j + 0.03, i: a.i, j: a.j, spr: S.personSprite(a.k, 0, a.era || 1), flip: a.flipOv ?? a.flip, ring: a.me ? '#ffe14a' : '#ffffff', xray: true,
+      const asp = S.personSprite(a.k, 0, a.era || 1), af = a.flipOv ?? a.flip;
+      objs.push({ d: a.i + a.j + 0.03, i: a.i, j: a.j, spr: asp, flip: asp.facesRight ? !af : af, ring: a.me ? '#ffe14a' : '#ffffff', xray: true,
         walk: { ph: a.ph || 0, amp: a.amp || 0, jump: a.jump || 0, tilt: a.tilt || 0, squash: a.squash || 0, seed: a.k + 3 } });
     }
     // 보물 (엽전 꾸러미·보물 상자)
@@ -332,6 +350,20 @@ export class Renderer {
   }
   // 걷는 모습: 그림 한 장을 몸과 두 다리로 나눠서, 걸음마다 발을 번갈아 들고 몸은 통통·기우뚱해요
   // walk = { ph: 걸음 위치(라디안, 2π = 두 걸음), amp: 걷는 정도 0~1, jump, tilt, squash: 감정 표현용 }
+  // 섬 절벽: 흙 단면을 부드러운 그라데이션으로 (왼쪽 면 밝게, 오른쪽 면 어둡게) + 위쪽 풀 테두리
+  drawCliffs(g, theme) {
+    const H = 30, [lx, ly] = tileToWorld(ISL0, ISL1), [bx, by] = tileToWorld(ISL1, ISL1), [rx, ry] = tileToWorld(ISL1, ISL0);
+    const L = [lx - S.TW / 2, ly], B = [bx, by + S.TH / 2], R = [rx + S.TW / 2, ry];
+    const C = theme === 'space' ? ['#8a8a98', '#5a5a68', '#6c6c7a', '#454553', '#a8a8b6'] : theme === 'alien' ? ['#6a4a8a', '#3a2458', '#553a76', '#2c1a46', '#8a6ac0'] : ['#a77a4c', '#6a4626', '#8a5f36', '#553619', '#6fae4a'];
+    const face = (a, b, c0, c1) => { const gr = g.createLinearGradient(0, Math.min(a[1], b[1]), 0, Math.max(a[1], b[1]) + H); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], b[1] + H); g.lineTo(a[0], a[1] + H); g.closePath(); g.fill(); };
+    face(L, B, C[0], C[1]); face(B, R, C[2], C[3]);
+    // 풀 테두리
+    g.strokeStyle = C[4]; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(L[0], L[1] + 1); g.lineTo(B[0], B[1] + 1); g.lineTo(R[0], R[1] + 1); g.stroke();
+    // 흙결
+    g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1;
+    for (let k = 1; k < 4; k++) { const t = k / 4; g.beginPath(); g.moveTo(L[0], L[1] + H * t); g.lineTo(B[0], B[1] + H * t); g.lineTo(R[0], R[1] + H * t); g.stroke(); }
+  }
   drawWalker(g, o, X, Y, ghost = false) {
     const spr = o.spr, w = o.walk, img = spr.img, rig = S.rigOf(spr);
     const k = img.width / spr.w, big = spr.h >= 27 ? 1 : 0.7;
@@ -351,13 +383,13 @@ export class Renderer {
     g.imageSmoothingEnabled = true;
     // 두 다리 (몸 밑으로 조금 겹쳐 그려서 틈이 안 생겨요)
     // 든 발은 앞으로 살짝, 디딘 발은 뒤로 살짝 (사람 그림은 왼쪽을 보고 있어요 → 앞 = 왼쪽)
-    const fw = -0.55 * amp * big, swL = (liftL ? 1 : -0.5) * fw * Math.abs(sn), swR = (liftR ? 1 : -0.5) * fw * Math.abs(sn);
+    const fw = (spr.facesRight ? 0.55 : -0.55) * amp * big, swL = (liftL ? 1 : -0.5) * fw * Math.abs(sn), swR = (liftR ? 1 : -0.5) * fw * Math.abs(sn);
     g.drawImage(img, 0, legPx - ovPx, spPx, lh, x0 + swL, y0 + (legPx - ovPx) / k - liftL, sx, lh / k);
     g.drawImage(img, spPx, legPx - ovPx, img.width - spPx, lh, x0 + sx + swR, y0 + (legPx - ovPx) / k - liftR, spr.w - sx, lh / k);
     // 몸 (엉덩이를 축으로)
     g.translate(x0 + sx, y0 + legY - bob); g.rotate(tilt); g.scale(1 / Math.sqrt(sq), sq);
     g.drawImage(img, 0, 0, img.width, legPx, -sx, -legY, spr.w, legY);
-    g.restore(); g.imageSmoothingEnabled = false;
+    g.restore();
   }
   // 친구 마을 보물: 엽전 꾸러미 / 보물 상자 (둥실둥실 + 반짝)
   drawItem(g, it, X, Y) {
@@ -367,7 +399,7 @@ export class Renderer {
     g.fillStyle = `rgba(255,230,110,${0.25 + 0.15 * Math.sin(t * 4 + it.i)})`; g.beginPath(); g.ellipse(X, Y - s * 0.55 + bob, s * 0.75, s * 0.6, 0, 0, Math.PI * 2); g.fill();
     g.imageSmoothingEnabled = true;
     g.drawImage(S.iconCanvas(big ? 'chest' : 'coin', 48), X - s / 2, Y - s - 3 + bob, s, s);
-    g.imageSmoothingEnabled = false;
+    
     for (let k = 0; k < 2; k++) {
       const a = t * 2.2 + k * Math.PI, r = s * 0.6, tw = 0.5 + 0.5 * Math.sin(t * 7 + k * 2);
       g.fillStyle = `rgba(255,255,255,${tw})`; const px = X + Math.cos(a) * r, py = Y - s * 0.55 + bob + Math.sin(a) * r * 0.55;
@@ -412,7 +444,7 @@ export class Renderer {
     if (sk) {
       // 그림을 화면 폭에 맞춰 위에 깔고, 아래는 그림 맨 아래 색으로 이어 칠해요
       const k = Math.max(W / sk.width, (Hh * 0.62) / sk.height), w = sk.width * k, h = sk.height * k;
-      g.imageSmoothingEnabled = true; g.drawImage(sk, (W - w) / 2, 0, w, h); g.imageSmoothingEnabled = false;
+      g.imageSmoothingEnabled = true; g.drawImage(sk, (W - w) / 2, 0, w, h);
       if (!sk.bottom) { const c = document.createElement('canvas'); c.width = 1; c.height = 1; const cg = c.getContext('2d'); cg.drawImage(sk, 0, sk.height - 4, sk.width, 4, 0, 0, 1, 1); const [r, gg, b] = cg.getImageData(0, 0, 1, 1).data; sk.bottom = `rgb(${r},${gg},${b})`; }
       g.fillStyle = sk.bottom; g.fillRect(0, h - 1, W, Hh - h + 1);
     }

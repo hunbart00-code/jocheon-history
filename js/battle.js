@@ -3,11 +3,11 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx, preloadSfx } from './audio.js?v=202612060227';
-import { FX, vignette, grade, cloudShadows, Ambient } from './fx.js?v=202612060227';
-import { imageSrc } from './images.js?v=202612060227';
-import { modeChrome, coach } from './howto.js?v=202612060227';
-import * as J from './juice.js?v=202612060227';
+import { sfx, preloadSfx } from './audio.js?v=202612100216';
+import { FX, vignette, grade, cloudShadows, Ambient } from './fx.js?v=202612100216';
+import { imageSrc } from './images.js?v=202612100216';
+import { modeChrome, coach } from './howto.js?v=202612100216';
+import * as J from './juice.js?v=202612100216';
 
 const W = 960, H = 540;
 // v2.4.1 전장이 화면 가득 차고 위·아래 판이 지도 위에 겹쳐서, 부대가 움직이는 세로 범위를 조금 좁혀요
@@ -85,13 +85,16 @@ export async function runWar(cfg) {
   // ---------- 그림 불러오기 ----------
   const pic = {};
   const want = { ground: ['battle', `ground_${set}`], tree: ['battle', `tree_${set}`], fort: ['battle', `fort_${set}`], baseMe: ['battle', `base_${set}`], fire: ['battle', 'fx_fire'], puff: ['battle', 'fx_puff'] };
-  for (const t of Object.keys(TYPES)) want['u_' + t] = ['units', `${set}_${t}`];
+  for (const t of Object.keys(TYPES)) { want['u_' + t] = ['units', `${set}_${t}`]; want['uf_' + t] = ['units', `${set}_${t}_f`]; want['ub_' + t] = ['units', `${set}_${t}_b`]; }
   await Promise.all(Object.entries(want).map(async ([k, [f, id]]) => { pic[k] = await loadImg(imageSrc(f, id)); }));
   const SP = {};
   for (const t of Object.keys(TYPES)) {
     const base = pic['u_' + t] || cfg.fallback?.(t);
     SP[t] = [base, mirror(redden(base))];
   }
+  // 앞·뒤 모습 (아래로 가면 정면, 위로 가면 뒷모습)
+  const SPV = { f: {}, b: {} };
+  for (const t of Object.keys(TYPES)) for (const v of ['f', 'b']) { const im = pic['u' + v + '_' + t]; if (im) SPV[v][t] = [im, mirror(redden(im))]; }
   const leaderImgs = await Promise.all((cfg.leaders || []).map(l => loadImg(l.img)));
   const heroImg = {};   // 2인 대결: 위인 아이디 → 그림
   if (pv) { const ids = isHost ? [...(pv.myLeaders || []), ...(pv.foeLeaders || [])].map(l => l.heroId) : (pv.start.roster || []).map(r => r.heroId); await Promise.all([...new Set(ids.filter(Boolean))].map(async id => { heroImg[id] = await loadImg(imageSrc('heroes', id)); })); }
@@ -443,8 +446,10 @@ export async function runWar(cfg) {
         label(b.side ? '적의 성' : '우리 성', b.x, b.y + 66, 15, b.side ? '#ffd6d0' : '#d6ebff', b.side ? '#7a1a12' : '#123a7a');
         continue;
       }
-      const u = o.u, im = SP[u.type][u.side], n = Math.max(1, Math.ceil(u.troops / u.max * 3)), k = depth(u.y);
+      const u = o.u, n = Math.max(1, Math.ceil(u.troops / u.max * 3)), k = depth(u.y);
       const moving = isGuest ? !!u.mv : u.tx !== null || (u.target && dist(u, u.target) > TYPES[u.type].range + 2), mach = isMachine(u.type);
+      { const ddx = u.x - (u._px ?? u.x), ddy = u.y - (u._py ?? u.y), dl = Math.hypot(ddx, ddy); u._px = u.x; u._py = u.y; if (dl > 0.05) u._vy = (u._vy || 0) * 0.7 + (ddy / dl) * 0.3; }
+      const vy = moving && !mach ? (u._vy || 0) : 0, im = (vy > 0.7 && SPV.f[u.type]?.[u.side]) || (vy < -0.7 && SPV.b[u.type]?.[u.side]) || SP[u.type][u.side];
       const flip = (u.face < 0) !== (u.side === 1);
       if (u === sel) { const pz = 1 + Math.sin(now / 160) * 0.06; g.lineWidth = 3; g.strokeStyle = '#ffe14d'; g.beginPath(); g.ellipse(u.x, u.y + 4, 34 * k * pz, 15 * k * pz, 0, 0, Math.PI * 2); g.stroke(); g.fillStyle = 'rgba(255,225,77,.18)'; g.fill(); }
       // 편 색 발판 (누가 우리 편인지 한눈에)

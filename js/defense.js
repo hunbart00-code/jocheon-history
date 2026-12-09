@@ -3,12 +3,12 @@
 //  길목 자리에 시대 발명품을 세우고 올려서 몰려오는 적을 막아요
 //  그림: img/towers/{set}_{arrow|cannon|slow}.png · img/foes/{kind}.png · img/battle/ground_{set}.png (픽셀랩)
 // =============================================================
-import { sfx, preloadSfx } from './audio.js?v=202612060227';
-import { FX, vignette, grade, cloudShadows, Ambient, hpBar } from './fx.js?v=202612060227';
-import { imageSrc } from './images.js?v=202612060227';
-import { unitSet } from './battle.js?v=202612060227';
-import { modeChrome, coach } from './howto.js?v=202612060227';
-import * as J from './juice.js?v=202612060227';
+import { sfx, preloadSfx } from './audio.js?v=202612100216';
+import { FX, vignette, grade, cloudShadows, Ambient, hpBar } from './fx.js?v=202612100216';
+import { imageSrc } from './images.js?v=202612100216';
+import { unitSet } from './battle.js?v=202612100216';
+import { modeChrome, coach } from './howto.js?v=202612100216';
+import * as J from './juice.js?v=202612100216';
 
 const W = 960, H = 540;
 const TW = {
@@ -33,6 +33,7 @@ export async function runDefense(cfg) {
     ['ground', imageSrc('battle', `ground_${set}`)],
     ...Object.keys(TW).map(k => ['t_' + k, imageSrc('towers', `${set}_${k}`)]),
     ['foe_inv', imageSrc('units', `${set}_spear`)], ['foe_run', imageSrc('units', `${set}_cav`)],
+    ['foe_inv_f', imageSrc('units', `${set}_spear_f`)], ['foe_run_f', imageSrc('units', `${set}_cav_f`)], ['foe_inv_b', imageSrc('units', `${set}_spear_b`)], ['foe_run_b', imageSrc('units', `${set}_cav_b`)],
     ['pest', imageSrc('foes', cfg.kind === 'pla' ? 'germ' : cfg.kind === 'dis' ? 'dust' : 'shadow')],
     ['boss', cfg.foe?.img], ['home', imageSrc('battle', `base_${set}`)], ['road', imageSrc('battle', `road_${set}`)],
   ].map(async ([k, src]) => { pic[k] = await loadImg(src); }));
@@ -40,14 +41,15 @@ export async function runDefense(cfg) {
   // v2.4.1 화면 효과
   const P2 = new FX(), amb = new Ambient(W, H, set, 20); let fdt = 0.016; preloadSfx();
   const redden = img => { if (!img) return null; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(220,40,30,.28)'; x.fillRect(0, 0, c.width, c.height); return c; };
-  if (invader) { pic.foe_inv = redden(pic.foe_inv); pic.foe_run = redden(pic.foe_run); }
-  const look = t => invader ? (t === 'runner' ? pic.foe_run : pic.foe_inv) || cfg.fallback?.(t) : pic.pest || pic.boss || cfg.fallback?.(t);
+  if (invader) for (const k of ['foe_inv', 'foe_run', 'foe_inv_f', 'foe_run_f', 'foe_inv_b', 'foe_run_b']) pic[k] = redden(pic[k]);
+  // 길이 아래로 꺾이면 정면, 위로 꺾이면 뒷모습
+  const look = (t, v = '') => invader ? (v && !(t === 'runner' && set >= 2) && pic[(t === 'runner' ? 'foe_run' : 'foe_inv') + '_' + v]) || (t === 'runner' ? pic.foe_run : pic.foe_inv) || cfg.fallback?.(t) : pic.pest || pic.boss || cfg.fallback?.(t);
 
   // 길
   const P = PATHS[Math.floor(Math.random() * PATHS.length)].map(([x, y]) => ({ x, y }));
   const segs = []; let total = 0;
   for (let i = 0; i < P.length - 1; i++) { const L = Math.hypot(P[i + 1].x - P[i].x, P[i + 1].y - P[i].y); segs.push({ a: P[i], b: P[i + 1], L, s: total }); total += L; }
-  const at = d => { const sg = segs.find(s => d <= s.s + s.L) || segs[segs.length - 1]; const t = clamp((d - sg.s) / sg.L, 0, 1); return { x: sg.a.x + (sg.b.x - sg.a.x) * t, y: sg.a.y + (sg.b.y - sg.a.y) * t, dir: Math.sign(sg.b.x - sg.a.x) || 1 }; };
+  const at = d => { const sg = segs.find(s => d <= s.s + s.L) || segs[segs.length - 1]; const t = clamp((d - sg.s) / sg.L, 0, 1); return { x: sg.a.x + (sg.b.x - sg.a.x) * t, y: sg.a.y + (sg.b.y - sg.a.y) * t, dir: Math.sign(sg.b.x - sg.a.x) || 1, vy: Math.abs(sg.b.y - sg.a.y) > Math.abs(sg.b.x - sg.a.x) ? Math.sign(sg.b.y - sg.a.y) : 0 }; };
   const nearPath = p => segs.some(sg => { const vx = sg.b.x - sg.a.x, vy = sg.b.y - sg.a.y, t = clamp(((p.x - sg.a.x) * vx + (p.y - sg.a.y) * vy) / (sg.L * sg.L), 0, 1); return Math.hypot(p.x - sg.a.x - vx * t, p.y - sg.a.y - vy * t) < 46; });
   // 세울 자리: 길에서 60~80 떨어진 곳
   const spots = [];
@@ -212,7 +214,7 @@ export async function runDefense(cfg) {
     }
     // 적 (그림자 · 통통 걷기 · 맞으면 번쩍)
     for (const f of foes.slice().sort((a, b) => at(a.d).y - at(b.d).y)) {
-      const p = at(f.d), F = FOE[f.t], im = f.t === 'boss' ? pic.boss || look('grunt') : look(f.t), sz = F.size * (f.t === 'boss' ? 1.15 : 1.35), hop = Math.abs(Math.sin(f.wob)) * (f.t === 'tank' ? 1.5 : 3);
+      const p = at(f.d), F = FOE[f.t], im = f.t === 'boss' ? pic.boss || look('grunt') : look(f.t, p.vy > 0 ? 'f' : p.vy < 0 ? 'b' : ''), sz = F.size * (f.t === 'boss' ? 1.15 : 1.35), hop = Math.abs(Math.sin(f.wob)) * (f.t === 'tank' ? 1.5 : 3);
       g.fillStyle = 'rgba(20,14,6,0.3)'; g.beginPath(); g.ellipse(p.x, p.y + 5, sz * 0.34, sz * 0.12, 0, 0, Math.PI * 2); g.fill();
       if (f.t === 'boss') { g.fillStyle = `rgba(255,60,40,${0.18 + Math.sin(T * 4) * 0.06})`; g.beginPath(); g.ellipse(p.x, p.y + 5, sz * 0.6, sz * 0.22, 0, 0, Math.PI * 2); g.fill(); }
       if (im) { g.save(); g.translate(p.x, p.y - hop); if (p.dir < 0) g.scale(-1, 1); g.rotate(Math.sin(f.wob) * 0.06); if (f.flash > 0) g.filter = 'brightness(2.4)'; const h = sz, w = h * im.width / im.height; g.drawImage(im, -w / 2, -h + 6, w, h); g.restore(); g.filter = 'none'; }

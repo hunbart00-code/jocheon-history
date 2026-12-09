@@ -3,8 +3,8 @@
 //  섬 왼쪽(선사)에서 오른쪽(외계)으로 시대가 흘러요. 길을 걷는 주민은 걸어가며 옷이 바뀌고
 //  마지막엔 별의 문으로 들어가요. 그림은 게임 안 건물·주민 그림을 밤 색으로 물들여 써요.
 // =============================================================
-import * as S from './sprites.js?v=202612060227';
-import { getImage } from './images.js?v=202612060227';
+import * as S from './sprites.js?v=202612100216';
+import { getImage } from './images.js?v=202612100216';
 
 const N = 5;
 const PAST = 'warm', NOW = 'cool', SPACE = 'cool', ALIEN = 'alien';
@@ -233,6 +233,28 @@ function ledgeTop(fx) {
   for (let i = 1; i < pts.length; i++) if (f <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (f - x0) / (x1 - x0); }
   return 1.02;
 }
+// 그림 첫 화면: 한 장짜리 역사 풍경 (천천히 다가가며 좌우로 흐르고, 반딧불·별똥별)
+function paintedTitle(im, t) {
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const z = 1.06 + 0.04 * Math.sin(t * 0.05), sc = Math.max(W / im.width, H / im.height) * z, w = im.width * sc, h = im.height * sc;
+  const px = (W - w) / 2 + Math.sin(t * 0.035) * (w - W) * 0.45, py = (H - h) / 2 + Math.cos(t * 0.05) * (h - H) * 0.3;
+  g.drawImage(im, px, py, w, h);
+  g.globalCompositeOperation = 'lighter';
+  for (const f of flies) {
+    const y = ((f.y - t * f.sp + 400) % 300) - 140, x = f.x * 2.2 + Math.sin(t * 0.8 + f.ph) * 10;
+    const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + f.ph * 2)), X = W / 2 + x * k, Y = H * 0.62 + y * k * 1.2, sz = 26 * k;
+    g.globalAlpha = a * 0.55; g.drawImage(GLOW[f.kind], X - sz / 2, Y - sz / 2, sz, sz);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (!shoot && Math.random() < 1 / 150) shoot = { x: W * (0.55 + Math.random() * 0.4), y: H * (0.04 + Math.random() * 0.18), t: 0 };
+  if (shoot) {
+    shoot.t += 1 / 30; const q = shoot.t / 0.9, x = shoot.x - q * W * 0.22, y = shoot.y + q * H * 0.12;
+    const gr = g.createLinearGradient(x, y, x + W * 0.08, y - H * 0.045); gr.addColorStop(0, `rgba(255,255,255,${Math.max(0, 1 - q).toFixed(2)})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = gr; g.lineWidth = Math.max(1.5, p * 0.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x + W * 0.08, y - H * 0.045); g.stroke();
+    if (q >= 1) shoot = null;
+  }
+  g.drawImage(L.vig, 0, 0);
+}
 function charCanvas(im, hgt, light) {
   const w = Math.round(im.width / im.height * hgt), c = cnv(w, hgt), g = c.getContext('2d');
   g.imageSmoothingEnabled = im.height > hgt; g.drawImage(im, 0, 0, w, hgt);
@@ -295,6 +317,8 @@ function drawFrame(now) {
   if (now - lastDraw < 32) return;
   const dt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
   const t = Math.max(0, (now - t0) / 1000);
+  const bgi = getImage('ui', 'title_bg');
+  if (bgi) { paintedTitle(bgi, t); return; }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   g.drawImage(L.sky, 0, 0);
   // 별
