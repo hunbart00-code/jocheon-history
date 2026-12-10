@@ -1,25 +1,25 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612101646';
-import { G } from './game.js?v=202612101646';
-import * as UI from './ui.js?v=202612101646';
-import { ctx } from './ui.js?v=202612101646';
-import { Renderer } from './render.js?v=202612101646';
-import * as S from './sprites.js?v=202612101646';
-import * as E from './economy.js?v=202612101646';
-import { B, D } from './data-buildings.js?v=202612101646';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612101646';
-import { sync } from './sync.js?v=202612101646';
-import { preloadImages, uiImages } from './images.js?v=202612101646';
-import { initSocial } from './social.js?v=202612101646';
-import { eraIntro } from './cinema.js?v=202612101646';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612101646';
-import * as Title from './title.js?v=202612101646';
-import * as FS from './fullscreen.js?v=202612101646';
-import { startRoom } from './room.js?v=202612101646';
-import { openField } from './field.js?v=202612101646';
-import { openSide } from './side.js?v=202612101646';
+import * as GM from './game.js?v=202612101706';
+import { G } from './game.js?v=202612101706';
+import * as UI from './ui.js?v=202612101706';
+import { ctx } from './ui.js?v=202612101706';
+import { Renderer } from './render.js?v=202612101706';
+import * as S from './sprites.js?v=202612101706';
+import * as E from './economy.js?v=202612101706';
+import { B, D } from './data-buildings.js?v=202612101706';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612101706';
+import { sync } from './sync.js?v=202612101706';
+import { preloadImages, uiImages } from './images.js?v=202612101706';
+import { initSocial } from './social.js?v=202612101706';
+import { eraIntro } from './cinema.js?v=202612101706';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612101706';
+import * as Title from './title.js?v=202612101706';
+import * as FS from './fullscreen.js?v=202612101706';
+import { startRoom } from './room.js?v=202612101706';
+import { openField } from './field.js?v=202612101706';
+import { openSide } from './side.js?v=202612101706';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -232,7 +232,7 @@ function boot() {
   setSfx(G.s.settings.sfx); if (G.s.settings.bgm) setBgm(true);
   R.fitPending = true; UI.updateHud(true);
   if (G.awayGain > 1) setTimeout(() => UI.toast(`자리를 비운 동안 창고에 엽전 ${E.fmt(G.awayGain)}이 쌓였어요!`, 'good', 'coin'), 600);
-  const afterFound = () => { if (G.s.newEraNotice) { delete G.s.newEraNotice; GM.save('era'); setTimeout(() => UI.newEraNews?.(), 900); } };
+  const afterFound = () => { if (G.s.newEraNotice) { delete G.s.newEraNotice; GM.save('era'); setTimeout(() => UI.newEraNews?.(), 900); } UI.maybeUpdateNews(); };
   // v2.0: 아직 나라를 세우지 않았으면 건국 화면 (기존 친구도 다음 접속 때 한 번)
   if (!G.s.founded) setTimeout(() => UI.foundScreen({ onDone: () => eraIntro(G.s.era, afterFound) }), 500); else afterFound();
   // 내 마을에 놀러 온 친구들이 걸어 다니는 모습 보기 (구경만)

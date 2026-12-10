@@ -2089,3 +2089,24 @@ img, canvas, .cin-slide, .tr-map { image-rendering: auto !important; }
   .sd-detail { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
   .sd-wart { height: 14em; }
 }
+/* v2.7 업데이트 소식 */
+.sheet.up-sheet { width: min(42em, 94vw); }
+.up-body { display: flex; flex-direction: column; gap: 0.7em; }
+.up-hero { position: relative; border-radius: 0.8em; overflow: hidden; border: 1px solid rgba(216,180,106,.7); box-shadow: 0 .3em .8em rgba(0,0,0,.45); }
+.up-strip { display: flex; height: 7.4em; }
+.up-strip i { flex: 1; background: center / cover no-repeat; animation: upPan 7s ease-in-out infinite alternate; }
+.up-strip i:nth-child(2n) { animation-delay: -3s; }
+@keyframes upPan { from { background-position: 30% 50%; } to { background-position: 70% 50%; } }
+.up-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,12,24,.92) 0%, rgba(8,12,24,.55) 55%, rgba(8,12,24,.1) 100%); pointer-events: none; }
+.up-htxt { position: absolute; left: 0.8em; top: 50%; transform: translateY(-50%); z-index: 2; display: flex; align-items: center; gap: 0.6em; font-family: 'Jua', sans-serif; }
+.up-scroll { width: 4.4em; height: 4.4em; object-fit: contain; filter: drop-shadow(0 .2em .3em rgba(0,0,0,.6)); animation: hwBob 1.8s ease-in-out infinite; }
+.up-htxt div { display: flex; flex-direction: column; line-height: 1.15; }
+.up-htxt em { font-style: normal; font-size: 0.85em; color: #fff; background: #ff4d3a; border-radius: 0.6em; padding: 0.05em 0.55em; align-self: flex-start; }
+.up-htxt b { font-weight: normal; font-size: 2.3em; color: #ffe7b0; text-shadow: 0 0.08em 0 #3a1d06; }
+.up-htxt span { font-size: 1.05em; color: #f4ecd8; white-space: nowrap; }
+.up-list li { background: rgba(255,255,255,.06) !important; border-color: rgba(216,180,106,.4) !important; }
+.up-list li b { color: #ffe7b0 !important; }
+.up-sil { display: flex; flex: none; }
+.up-sil img { width: 2.1em; height: 2.1em; margin-right: -0.5em; object-fit: contain; filter: brightness(0) drop-shadow(0 0 0.12em rgba(255,220,140,.95)); }
+.up-sil img:last-child { margin-right: 0; }
+.up-foot { display: flex; align-items: center; gap: 0.6em; }

@@ -1,18 +1,18 @@
 // =============================================================
 //  v2.7 외전 탭 — 시대마다 흥미로운 역사 이야기 → 미니게임 → 숨은 인물 + 보상
 // =============================================================
-import * as GM from './game.js?v=202612101646';
-import { G } from './game.js?v=202612101646';
-import * as E from './economy.js?v=202612101646';
-import * as S from './sprites.js?v=202612101646';
-import { ERAS } from './data-config.js?v=202612101646';
-import { H } from './data-heroes.js?v=202612101646';
-import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101646';
-import { playStory } from './story.js?v=202612101646';
-import { runSideGame } from './sidegames.js?v=202612101646';
-import { imageSrc } from './images.js?v=202612101646';
-import { sfx } from './audio.js?v=202612101646';
-import { openModal, closeModal, updateHud, setBusy, openHeroes } from './ui.js?v=202612101646';
+import * as GM from './game.js?v=202612101706';
+import { G } from './game.js?v=202612101706';
+import * as E from './economy.js?v=202612101706';
+import * as S from './sprites.js?v=202612101706';
+import { ERAS } from './data-config.js?v=202612101706';
+import { H } from './data-heroes.js?v=202612101706';
+import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101706';
+import { playStory } from './story.js?v=202612101706';
+import { runSideGame } from './sidegames.js?v=202612101706';
+import { imageSrc } from './images.js?v=202612101706';
+import { sfx } from './audio.js?v=202612101706';
+import { openModal, closeModal, updateHud, setBusy, openHeroes } from './ui.js?v=202612101706';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

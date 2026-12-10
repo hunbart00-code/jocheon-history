@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612101646';
-import * as GM from './game.js?v=202612101646';
-import { G } from './game.js?v=202612101646';
-import * as S from './sprites.js?v=202612101646';
-import { VERSION } from './mode.js?v=202612101646';
-import * as Q from './quiz.js?v=202612101646';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612101646';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612101646';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612101646';
-import { HEROES, H } from './data-heroes.js?v=202612101646';
-import { TECHS, T } from './data-techs.js?v=202612101646';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612101646';
-import { QZ } from './data-quizzes.js?v=202612101646';
-import { sync } from './sync.js?v=202612101646';
-import { preloadEra, eraIntro } from './cinema.js?v=202612101646';
-import { HISTORY } from './data-events.js?v=202612101646';
-import { playStory } from './story.js?v=202612101646';
-import { runWar } from './battle.js?v=202612101646';
-import { runDuel } from './diplo.js?v=202612101646';
-import { runDefense } from './defense.js?v=202612101646';
-import { runTrade } from './trade.js?v=202612101646';
-import { modeIntro } from './howto.js?v=202612101646';
-import { imageSrc } from './images.js?v=202612101646';
-import { Renderer } from './render.js?v=202612101646';
-import { startRoom, EMOTES, OX } from './room.js?v=202612101646';
+import * as E from './economy.js?v=202612101706';
+import * as GM from './game.js?v=202612101706';
+import { G } from './game.js?v=202612101706';
+import * as S from './sprites.js?v=202612101706';
+import { VERSION } from './mode.js?v=202612101706';
+import * as Q from './quiz.js?v=202612101706';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612101706';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612101706';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612101706';
+import { HEROES, H } from './data-heroes.js?v=202612101706';
+import { TECHS, T } from './data-techs.js?v=202612101706';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612101706';
+import { QZ } from './data-quizzes.js?v=202612101706';
+import { sync } from './sync.js?v=202612101706';
+import { preloadEra, eraIntro } from './cinema.js?v=202612101706';
+import { HISTORY } from './data-events.js?v=202612101706';
+import { playStory } from './story.js?v=202612101706';
+import { runWar } from './battle.js?v=202612101706';
+import { runDuel } from './diplo.js?v=202612101706';
+import { runDefense } from './defense.js?v=202612101706';
+import { runTrade } from './trade.js?v=202612101706';
+import { modeIntro } from './howto.js?v=202612101706';
+import { imageSrc } from './images.js?v=202612101706';
+import { Renderer } from './render.js?v=202612101706';
+import { startRoom, EMOTES, OX } from './room.js?v=202612101706';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -844,17 +844,45 @@ export function worldNotice(text) {
   el.onclick = close; setTimeout(close, 11000);
 }
 
-// 첫 화면의 ‘새 소식’
-export function newsModal() {
-  const row = (ic, b, t) => `<li>${icon(ic)}<div><b>${b}</b><span>${t}</span></div></li>`;
-  openModal(`${head('새 소식', 'star')}<div class="sh-body"><ul class="news-list">
-    ${row('crown', '건국', '국호와 깃발을 정해 우리 나라를 세워요')}
-    ${row('star', '4대 국력', '군사·문화·경제·과학 — 강국 칭호를 얻으면 힘이 세져요')}
-    ${row('war', '시대 돌파 역경', '역경마다 어울리는 대응을 골라 맞서요')}
-    ${row('museum', '새 건물 8채', '시대마다 네 분야 건물이 모두 생겼어요')}
-    ${row('coin', '나라 소식', '풍년·축제·도적 떼… 가끔 소식이 와요')}
-  </ul><p class="muted" style="text-align:center;margin:.6em 0 0">히스토리 빌더 v${VERSION}</p>
-  <div style="text-align:center;margin-top:.6em"><button class="btn gold" data-close style="font-size:1.25em">확인</button></div></div>`, 'narrow');
+// 업데이트 소식 — 첫 화면 ‘새 소식’ 단추 · 업데이트 뒤 처음 들어오면 한 번 저절로 떠요
+export const UPDATE_ID = 'v2.7';
+const SIDE_HEROES = ['h_ungnyeo', 'h_ondal', 'h_kimdaeseong', 'h_sugi', 'h_bakyeon', 'h_kimmandeok', 'h_leejongil', 'h_leetaeseok', 'h_mir', 'h_ari'];
+export function newsModal() { updateNews(false); }
+export function updateNews(auto = false) {
+  const s = G.s;
+  if (auto && s) { s.updSeen = UPDATE_ID; GM.save('update'); }
+  try { localStorage.setItem('hb.updSeen', UPDATE_ID); } catch (e) {}
+  const scroll = imageSrc('side', 'scroll') || S.iconURL('book');
+  const thumbs = ['sd1a', 'sd3a', 'sd5a', 'sd7a', 'sd9a'].map(k => imageSrc('side', k)).filter(Boolean);
+  const sil = SIDE_HEROES.map(id => imageSrc('heroes', id)).filter(Boolean);
+  const row = (ic, b, t) => `<li>${ic}<div><b>${b}</b><span>${t}</span></div></li>`;
+  openModal(`${head('업데이트 소식', 'star')}<div class="sh-body up-body">
+    <div class="up-hero">
+      <div class="up-strip">${thumbs.map(u => `<i style="background-image:url('${u}')"></i>`).join('')}</div>
+      <div class="up-htxt"><img class="up-scroll" src="${scroll}" alt=""><div><em>새로 열림</em><b>외전</b><span>시대마다 숨은 역사 이야기 10편과 미니게임</span></div></div>
+    </div>
+    <ul class="news-list up-list">
+      ${row(`<span class="up-sil">${sil.slice(0, 5).map(u => `<img src="${u}" alt="">`).join('')}</span>`, '숨은 인물 10명', '외전을 깨면 함께해요')}
+      ${row(icon('war'), '역사 사건 유리함 +15%', '그 시대 외전을 깨면 사건이 쉬워져요')}
+      ${row(icon('book'), '퀴즈는 5학년 수학', '1학기·2학기 수학 문제로 KP를 모아요')}
+      ${row(icon('star'), '그림 새 단장', '인물·건물·화면이 모두 새 그림이 됐어요')}
+    </ul>
+    <div class="up-foot"><span class="muted">히스토리 빌더 v${VERSION}</span><span style="flex:1"></span>
+      <button class="btn gray" data-close>닫기</button>${s ? `<button class="btn gold" id="upSide">외전 보러 가기 ▶</button>` : ''}</div></div>`, 'up-sheet');
+  sfx('fanfare');
+  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612101706').then(m => m.openSide()); };
+}
+// 업데이트 뒤 처음 들어왔을 때: 다른 창·장면이 다 닫히면 한 번 띄워요
+export function maybeUpdateNews() {
+  const s = G.s; if (!s || s.updSeen === UPDATE_ID) return;
+  let n = 0;
+  const tick = () => {
+    if (!G.s || G.s.updSeen === UPDATE_ID) return;
+    const busy = modalOpen() || !$('overlay').classList.contains('hidden') || document.getElementById('story') || document.querySelector('.war, .hw, .world-notice') || quizBusy;
+    if (busy) { if (++n < 300) setTimeout(tick, 800); return; }
+    updateNews(true);
+  };
+  setTimeout(tick, 1800);
 }
 
 // 같은 마을이 다른 곳에서 열려 있을 때 (진행이 사라지지 않게 이 화면은 멈춰요)
