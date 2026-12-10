@@ -11,6 +11,8 @@
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const lcm = (a, b) => (a / gcd(a, b)) * b;
 const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+// 끝자리가 0이 아닌 수 (소수로 바꿨을 때 자연수가 되지 않게)
+const rnz = (r, lo, hi) => { let v; do v = ri(r, lo, hi); while (v % 10 === 0); return v; };
 // 분모와 서로소인 분자 (문제에 나오는 분수는 기약분수로)
 const num = (r, b) => { let a; do a = ri(r, 1, b - 1); while (gcd(a, b) !== 1); return a; };
 const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -38,6 +40,7 @@ export function fracStr(n, d) {
   return `${n}/${d}`;
 }
 const fracRaw = (n, d) => `${n}/${d}`;
+const eqs = (raw, ans) => raw === ans ? ans : `${raw} = ${ans}`;
 // 소수 글자 (부동소수점 오차 없이): v 는 정수, k 는 소수 자릿수
 const decStr = (v, k) => { if (!k) return String(v); const s = String(Math.abs(v)).padStart(k + 1, '0'); const t = (v < 0 ? '-' : '') + s.slice(0, -k) + '.' + s.slice(-k); return t.replace(/\.?0+$/, ''); };
 
@@ -124,7 +127,7 @@ const K = {
     build: ([n, d]) => {
       const g = gcd(n, d), ans = fracRaw(n / g, d / g);
       const half = g % 2 === 0 && g > 2 ? fracRaw(n / 2, d / 2) : null;
-      return { q: `${j(n + '/' + d, '을', '를')} 기약분수로 나타내면?`, ansS: ans, choices: [ans, ...[half, fracRaw(n / g + 1, d / g), fracRaw(d / g, n / g + d / g), fracRaw(Math.max(1, n / g - 1), d / g + 1)].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i && v !== '0/1').slice(0, 4), exp: `분모와 분자를 최대공약수 ${g}로 나누면 ${ans}` };
+      return { q: `${j(n + '/' + d, '을', '를')} 기약분수로 나타내면?`, ansS: ans, choices: [ans, ...[half, fracRaw(n / g + 1, d / g), fracRaw(d / g, n / g + d / g), fracRaw(Math.max(1, n / g - 1), d / g + 1)].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i && v !== '0/1').slice(0, 4), exp: `분모와 분자를 최대공약수 ${ro(g)} 나누면 ${ans}` };
     },
   },
   // 분수의 크기 비교 (통분) — O/X
@@ -143,7 +146,7 @@ const K = {
     gen: r => { const D = [2, 3, 4, 5, 6, 8, 9, 10, 12]; let b, d; do { b = pick(r, D); d = pick(r, D); } while (b === d); return [num(r, b), b, num(r, d), d]; },
     build: ([a, b, c, d]) => {
       const L = lcm(b, d), n = a * L / b + c * L / d; const ans = fracStr(n, L);
-      return { q: '다음을 계산하면?', ctx: `${a}/${b} + ${c}/${d}`, ansS: ans, choices: [ans, fracStr(a + c, b + d), fracStr(n + 1, L), fracStr(Math.max(1, n - 1), L), fracStr(a * d + c * b, b * d * 2)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분모를 ${ro(L)} 통분해서 더해요: ${a * L / b}/${L} + ${c * L / d}/${L} = ${fracRaw(n, L)} = ${ans}` };
+      return { q: '다음을 계산하면?', ctx: `${a}/${b} + ${c}/${d}`, ansS: ans, choices: [ans, fracStr(a + c, b + d), fracStr(n + 1, L), fracStr(Math.max(1, n - 1), L), fracStr(a * d + c * b, b * d * 2)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분모를 ${ro(L)} 통분해서 더해요: ${a * L / b}/${L} + ${c * L / d}/${L} = ${eqs(fracRaw(n, L), ans)}` };
     },
   },
   // 분모가 다른 분수의 뺄셈
@@ -159,18 +162,18 @@ const K = {
   fmuln: {
     unit: '분수의 곱셈',
     gen: r => { const b = ri(r, 3, 12); return [num(r, b), b, ri(r, 2, 9)]; },
-    build: ([a, b, n]) => { const ans = fracStr(a * n, b); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${n}`, ansS: ans, choices: [ans, fracStr(a * n, b * n), fracStr(a, b * n), fracStr(a + n, b), fracStr(a * n + 1, b)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분자에 자연수를 곱해요: ${a} × ${n} = ${a * n} → ${fracRaw(a * n, b)} = ${ans}` }; },
+    build: ([a, b, n]) => { const ans = fracStr(a * n, b); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${n}`, ansS: ans, choices: [ans, fracStr(a * n, b * n), fracStr(a, b * n), fracStr(a + n, b), fracStr(a * n + 1, b)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분자에 자연수를 곱해요: ${a} × ${n} = ${a * n} → ${eqs(fracRaw(a * n, b), ans)}` }; },
   },
   // 분수 × 분수
   fmul: {
     unit: '분수의 곱셈',
     gen: r => { const b = ri(r, 2, 9), d = ri(r, 2, 9); return [num(r, b), b, num(r, d), d]; },
-    build: ([a, b, c, d]) => { const ans = fracStr(a * c, b * d); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${c}/${d}`, ansS: ans, choices: [ans, fracStr(a + c, b + d), fracStr(a * d, b * c), fracStr(a * c, b + d), fracStr(a * c + 1, b * d)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분자끼리, 분모끼리 곱해요: ${a}×${c} / ${b}×${d} = ${fracRaw(a * c, b * d)} = ${ans}` }; },
+    build: ([a, b, c, d]) => { const ans = fracStr(a * c, b * d); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${c}/${d}`, ansS: ans, choices: [ans, fracStr(a + c, b + d), fracStr(a * d, b * c), fracStr(a * c, b + d), fracStr(a * c + 1, b * d)].filter((v, i, x) => x.indexOf(v) === i).slice(0, 4), exp: `분자끼리, 분모끼리 곱해요: ${a}×${c} / ${b}×${d} = ${eqs(fracRaw(a * c, b * d), ans)}` }; },
   },
   // 소수의 곱셈 (값×10 또는 ×100 정수로 저장)
   dmul: {
     unit: '소수의 곱셈', sa: true,
-    gen: r => { const f = ri(r, 0, 2); if (f === 0) return [0, ri(r, 11, 99), ri(r, 2, 9)]; if (f === 1) return [1, ri(r, 1, 9), ri(r, 1, 9)]; return [2, ri(r, 11, 49), ri(r, 2, 9)]; },
+    gen: r => { const f = ri(r, 0, 2); if (f === 0) return [0, rnz(r, 11, 99), ri(r, 2, 9)]; if (f === 1) return [1, ri(r, 1, 9), ri(r, 1, 9)]; return [2, rnz(r, 11, 49), ri(r, 2, 9)]; },
     build: ([f, x, y]) => {
       let expr, v, k, w1, w2;
       if (f === 0) { expr = `${decStr(x, 1)} × ${y}`; v = x * y; k = 1; }             // 1.2 × 3
@@ -242,7 +245,7 @@ const K = {
     gen: r => [ri(r, 0, PAIRS.length - 1), ri(r, 3, 15)],
     build: ([i, n]) => {
       const [one, what, k, unit] = PAIRS[i]; const ans = k * n; const thing = one.replace(/ 1.*$/, '');
-      return { q: `${one}에 ${j(what, '이', '가')} ${k}개씩 있어요. ${thing} ${n}${unit}에는 ${j(what, '이', '가')} 모두 몇 개 있을까요?`, ans, choices: opts(ans, [k + n, ans + k, ans - k], v => `${v}개`), sa: String(ans), exp: `(${what} 수) = (${thing} 수) × ${k} → ${n} × ${k} = ${ans}` };
+      return { q: `${one}에 ${j(what, '이', '가')} ${k}개씩 있어요. ${thing} ${n}${unit}에는 ${j(what, '이', '가')} 모두 몇 개 있을까요?`, ans, choices: opts(ans, [k + n, ans + k, ans - k], v => `${v}개`), sa: String(ans), exp: `(${what} 수) = (${thing === what ? unit : thing} 수) × ${k} → ${n} × ${k} = ${ans}` };
     },
   },
   // 가능성
@@ -294,8 +297,9 @@ Object.assign(K, {
         { q: `짐의 무게가 ${L} kg을 초과하면 돈을 더 내야 해요. 돈을 더 내야 하는 짐의 무게는?`, ok: [1, 2, 4, 7], no: [0, -1, -3], u: 'kg', rule: `${L} kg 초과에는 ${L} kg이 들어가지 않아요.` },
         { q: `${L}명 이하만 탈 수 있는 엘리베이터가 있어요. 한 번에 탈 수 있는 사람 수는?`, ok: [0, -1, -2, -4], no: [1, 2, 4], u: '명', rule: `${L}명 이하는 ${L}명을 포함해요.` },
       ][t];
-      const right = `${L + S.ok[k % S.ok.length]} ${S.u}`;
-      return { q: S.q, ansS: right, choices: [right, ...S.no.slice(0, 3).map(d => `${L + d} ${S.u}`)], exp: S.rule };
+      const U = v => (S.u === 'cm' || S.u === 'kg') ? `${v} ${S.u}` : `${v}${S.u}`;
+      const right = U(L + S.ok[k % S.ok.length]);
+      return { q: S.q, ansS: right, choices: [right, ...S.no.slice(0, 3).map(d => U(L + d))], exp: S.rule };
     },
   },
   roundlife: {
@@ -341,7 +345,7 @@ Object.assign(K, {
   nmulf: {
     unit: U2,
     gen: r => { const b = ri(r, 3, 12); return [ri(r, 2, 9), num(r, b), b]; },
-    build: ([n, a, b]) => { const ans = fracStr(n * a, b); return { q: '다음을 계산하면?', ctx: `${n} × ${a}/${b}`, ansS: ans, choices: uniq([ans, fracStr(a, n * b), fracStr(n + a, b), fracStr(n * a, n * b), fracStr(n * a + 1, b)]).slice(0, 4), exp: `자연수와 분자를 곱해요: ${n} × ${a} = ${n * a} → ${fracRaw(n * a, b)} = ${ans}` }; },
+    build: ([n, a, b]) => { const ans = fracStr(n * a, b); return { q: '다음을 계산하면?', ctx: `${n} × ${a}/${b}`, ansS: ans, choices: uniq([ans, fracStr(a, n * b), fracStr(n + a, b), fracStr(n * a, n * b), fracStr(n * a + 1, b)]).slice(0, 4), exp: `자연수와 분자를 곱해요: ${n} × ${a} = ${n * a} → ${eqs(fracRaw(n * a, b), ans)}` }; },
   },
   unitmul: {
     unit: U2,
@@ -353,7 +357,7 @@ Object.assign(K, {
     gen: r => { const b = ri(r, 2, 7); return [ri(r, 1, 3), num(r, b), b, ri(r, 2, 5)]; },
     build: ([w, a, b, n]) => {
       const num = (w * b + a) * n, ans = fracStr(num, b);
-      return { q: '다음을 계산하면?', ctx: `${mixS(w, a, b)} × ${n}`, ansS: ans, choices: uniq([ans, fracStr(w * n * b + a, b), fracStr(num, b * n), fracStr(num + b, b), fracStr(Math.max(1, num - 1), b)]).slice(0, 4), exp: `대분수를 가분수로 바꿔서 곱해요: ${w * b + a}/${b} × ${n} = ${fracRaw(num, b)} = ${ans}` };
+      return { q: '다음을 계산하면?', ctx: `${mixS(w, a, b)} × ${n}`, ansS: ans, choices: uniq([ans, fracStr(w * n * b + a, b), fracStr(num, b * n), fracStr(num + b, b), fracStr(Math.max(1, num - 1), b)]).slice(0, 4), exp: `대분수를 가분수로 바꿔서 곱해요: ${w * b + a}/${b} × ${n} = ${eqs(fracRaw(num, b), ans)}` };
     },
   },
   mixmul: {
@@ -361,19 +365,19 @@ Object.assign(K, {
     gen: r => { const b = ri(r, 2, 5), d = ri(r, 2, 5); return [ri(r, 1, 2), num(r, b), b, ri(r, 1, 2), num(r, d), d]; },
     build: ([w1, a, b, w2, c, d]) => {
       const n1 = w1 * b + a, n2 = w2 * d + c, ans = fracStr(n1 * n2, b * d);
-      return { q: '다음을 계산하면?', ctx: `${mixS(w1, a, b)} × ${mixS(w2, c, d)}`, ansS: ans, choices: uniq([ans, fracStr(w1 * w2 * b * d + a * c, b * d), fracStr(n1 * n2, b + d), fracStr(n1 * n2 + b, b * d), fracStr(n1 + n2, b * d)]).slice(0, 4), exp: `가분수로 바꿔서 분자끼리, 분모끼리 곱해요: ${n1}/${b} × ${n2}/${d} = ${fracRaw(n1 * n2, b * d)} = ${ans}` };
+      return { q: '다음을 계산하면?', ctx: `${mixS(w1, a, b)} × ${mixS(w2, c, d)}`, ansS: ans, choices: uniq([ans, fracStr(w1 * w2 * b * d + a * c, b * d), fracStr(n1 * n2, b + d), fracStr(n1 * n2 + b, b * d), fracStr(n1 + n2, b * d)]).slice(0, 4), exp: `가분수로 바꿔서 분자끼리, 분모끼리 곱해요: ${n1}/${b} × ${n2}/${d} = ${eqs(fracRaw(n1 * n2, b * d), ans)}` };
     },
   },
   fmul3: {
     unit: U2,
     gen: r => { const b = ri(r, 2, 6), d = ri(r, 2, 6), f = ri(r, 2, 6); return [num(r, b), b, num(r, d), d, num(r, f), f]; },
-    build: ([a, b, c, d, e, f]) => { const ans = fracStr(a * c * e, b * d * f); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${c}/${d} × ${e}/${f}`, ansS: ans, choices: uniq([ans, fracStr(a + c + e, b + d + f), fracStr(a * c * e, b + d + f), fracStr(a * c * e + 1, b * d * f), fracStr(a * c, b * d)]).slice(0, 4), exp: `세 분수도 분자끼리, 분모끼리 곱해요: ${a * c * e}/${b * d * f} = ${ans}` }; },
+    build: ([a, b, c, d, e, f]) => { const ans = fracStr(a * c * e, b * d * f); return { q: '다음을 계산하면?', ctx: `${a}/${b} × ${c}/${d} × ${e}/${f}`, ansS: ans, choices: uniq([ans, fracStr(a + c + e, b + d + f), fracStr(a * c * e, b + d + f), fracStr(a * c * e + 1, b * d * f), fracStr(a * c, b * d)]).slice(0, 4), exp: `세 분수도 분자끼리, 분모끼리 곱해요: ${eqs(fracRaw(a * c * e, b * d * f), ans)}` }; },
   },
   fword: {
     unit: U2, sa: true,
     gen: r => { const t = ri(r, 0, 3); const B = [[2, 3, 4, 5, 6], [2, 3, 4, 5, 6, 8], [3, 4, 6, 8, 12], [2, 4, 5, 10, 20, 25]][t]; const b = pick(r, B); return [t, num(r, b), b, ri(r, 2, 6)]; },
     build: ([t, a, b, m]) => {
-      const S = [[`우리 반 학생 ${b * m}명 중 ${a}/${b}가 안경을 썼어요. 안경을 쓴 학생은 몇 명일까요?`, b * m, '명'], [`귤 ${b * m}개 중 ${a}/${b}를 먹었어요. 먹은 귤은 몇 개일까요?`, b * m, '개'], [`하루 24시간 중 ${a}/${b}만큼 잠을 잤어요. 잠을 잔 시간은 몇 시간일까요?`, 24, '시간'], [`1 m(100 cm)의 ${a}/${b}는 몇 cm일까요?`, 100, 'cm']][t];
+      const S = [[`우리 반 학생 ${b * m}명 중 ${j(a + '/' + b, '이', '가')} 안경을 썼어요. 안경을 쓴 학생은 몇 명일까요?`, b * m, '명'], [`귤 ${b * m}개 중 ${j(a + '/' + b, '을', '를')} 먹었어요. 먹은 귤은 몇 개일까요?`, b * m, '개'], [`하루 24시간 중 ${a}/${b}만큼 잠을 잤어요. 잠을 잔 시간은 몇 시간일까요?`, 24, '시간'], [`1 m(100 cm)의 ${j(a + '/' + b, '은', '는')} 몇 cm일까요?`, 100, 'cm']][t];
       const ans = S[1] * a / b;
       return { q: S[0], ans, choices: opts(ans, [S[1] / b, S[1] - ans, ans + a, ans * 2].filter(v => Number.isInteger(v)), v => `${v}${S[2] === 'cm' ? ' cm' : S[2]}`), sa: String(ans), exp: `${S[1]} × ${a}/${b} = ${ans}${S[2] === 'cm' ? ' cm' : S[2]}` };
     },
@@ -381,7 +385,7 @@ Object.assign(K, {
   fwordm: {
     unit: U2,
     gen: r => { const b = ri(r, 2, 9), d = ri(r, 2, 6); return [num(r, b), b, num(r, d), d]; },
-    build: ([a, b, c, d]) => { const ans = fracStr(a * c, b * d) + ' m'; return { q: `길이가 ${a}/${b} m인 끈의 ${c}/${d}만큼 사용했어요. 사용한 끈은 몇 m일까요?`, ansS: ans, choices: uniq([ans, fracStr(a + c, b + d) + ' m', fracStr(a * d, b * c) + ' m', fracStr(a * c, b + d) + ' m', fracStr(a * c + 1, b * d) + ' m']).slice(0, 4), exp: `${a}/${b} × ${c}/${d} = ${fracRaw(a * c, b * d)} = ${ans}` }; },
+    build: ([a, b, c, d]) => { const ans = fracStr(a * c, b * d) + ' m'; return { q: `길이가 ${a}/${b} m인 끈의 ${c}/${d}만큼 사용했어요. 사용한 끈은 몇 m일까요?`, ansS: ans, choices: uniq([ans, fracStr(a + c, b + d) + ' m', fracStr(a * d, b * c) + ' m', fracStr(a * c, b + d) + ' m', fracStr(a * c + 1, b * d) + ' m']).slice(0, 4), exp: `${a}/${b} × ${c}/${d} = ${eqs(fracRaw(a * c, b * d), ans)}` }; },
   },
   fmulox: {
     unit: U2, ox: true,
@@ -463,12 +467,12 @@ Object.assign(K, {
   // ── 4. 소수의 곱셈 ──
   dmuln: {
     unit: U4, sa: true,
-    gen: r => { const k = ri(r, 1, 2); return [k, k === 1 ? ri(r, 2, 99) : ri(r, 101, 999), ri(r, 2, 9)]; },
+    gen: r => { const k = ri(r, 1, 2); return [k, k === 1 ? rnz(r, 2, 99) : rnz(r, 101, 999), ri(r, 2, 9)]; },
     build: ([k, x, n]) => { const ans = decStr(x * n, k); return { q: '다음을 계산하면?', ctx: `${decStr(x, k)} × ${n}`, ansS: ans, choices: uniq([ans, decStr(x * n, k - 1), decStr(x * n, k + 1), decStr(x * n + 10 ** (k - 1), k)]).slice(0, 4), sa: ans, exp: `${x} × ${n} = ${x * n}에서 소수점 아래 ${k}자리 → ${ans}` }; },
   },
   nmuld: {
     unit: U4, sa: true,
-    gen: r => { const k = ri(r, 1, 2); return [k, ri(r, 2, 15), k === 1 ? ri(r, 2, 39) : ri(r, 11, 199)]; },
+    gen: r => { const k = ri(r, 1, 2); return [k, ri(r, 2, 15), k === 1 ? rnz(r, 2, 39) : rnz(r, 11, 199)]; },
     build: ([k, n, x]) => { const ans = decStr(x * n, k); return { q: '다음을 계산하면?', ctx: `${n} × ${decStr(x, k)}`, ansS: ans, choices: uniq([ans, decStr(x * n, k - 1), decStr(x * n, k + 1), decStr(x * n + 10 ** (k - 1), k)]).slice(0, 4), sa: ans, exp: `${n} × ${x} = ${x * n}에서 소수점 아래 ${k}자리 → ${ans}` }; },
   },
   shift: {
@@ -477,12 +481,12 @@ Object.assign(K, {
     build: ([k, v, e]) => {
       const val = (ee) => ee >= 0 ? decStr(v * 10 ** ee, k) : decStr(v, k - ee);
       const ans = val(e);
-      return { q: '다음을 계산하면?', ctx: `${decStr(v, k)} × ${DEC_M[e]}`, ansS: ans, choices: uniq([ans, val(e + 1 === 0 ? 1 : e + 1), val(e - 1 === 0 ? -1 : e - 1), val(-e)]).slice(0, 4), sa: ans, exp: e > 0 ? `${DEC_M[e]}을 곱하면 소수점이 오른쪽으로 ${e}칸 옮겨져요 → ${ans}` : `${DEC_M[e]}를 곱하면 소수점이 왼쪽으로 ${-e}칸 옮겨져요 → ${ans}` };
+      return { q: '다음을 계산하면?', ctx: `${decStr(v, k)} × ${DEC_M[e]}`, ansS: ans, choices: uniq([ans, val(e + 1 === 0 ? 1 : e + 1), val(e - 1 === 0 ? -1 : e - 1), val(-e)]).slice(0, 4), sa: ans, exp: e > 0 ? `${j(DEC_M[e], '을', '를')} 곱하면 소수점이 오른쪽으로 ${e}칸 옮겨져요 → ${ans}` : `${j(DEC_M[e], '을', '를')} 곱하면 소수점이 왼쪽으로 ${-e}칸 옮겨져요 → ${ans}` };
     },
   },
   dpoint: {
     unit: U4,
-    gen: r => [ri(r, 12, 98), ri(r, 12, 98), ri(r, 0, 2), ri(r, 1, 2)],
+    gen: r => [rnz(r, 12, 98), rnz(r, 12, 98), ri(r, 0, 2), ri(r, 1, 2)],
     build: ([a, b, ka, kb]) => {
       const P = a * b, k = ka + kb, ans = decStr(P, k);
       return { q: `${a} × ${b} = ${j(comma(P), '을', '를')} 이용하여 ${decStr(a, ka)} × ${j(decStr(b, kb), '을', '를')} 계산하면?`, ansS: ans, choices: uniq([ans, decStr(P, k - 1), decStr(P, k + 1), decStr(P, Math.max(0, k - 2))]).slice(0, 4), exp: `두 수의 소수점 아래 자리 수를 더하면 ${k}자리 → ${ans}` };
@@ -490,7 +494,7 @@ Object.assign(K, {
   },
   dword: {
     unit: U4, sa: true,
-    gen: r => [ri(r, 0, 3), ri(r, 12, 49), ri(r, 2, 9)],
+    gen: r => [ri(r, 0, 3), rnz(r, 12, 49), ri(r, 2, 9)],
     build: ([t, x, n]) => {
       const S = [[`1 m의 무게가 ${decStr(x, 1)} kg인 철근이 있어요. 이 철근 ${n} m의 무게는 몇 kg일까요?`, 'kg'], [`주스가 한 병에 ${decStr(x, 1)} L씩 들어 있어요. ${n}병에 든 주스는 모두 몇 L일까요?`, 'L'], [`한 시간에 ${decStr(x, 1)} km를 걷는 사람이 같은 빠르기로 ${n}시간 걸으면 몇 km를 걸을까요?`, 'km'], [`하루에 ${decStr(x, 1)} cm씩 자라는 콩나물이 ${n}일 동안 자라면 몇 cm 자랄까요?`, 'cm']][t];
       const ans = decStr(x * n, 1);
@@ -499,7 +503,7 @@ Object.assign(K, {
   },
   dsquare: {
     unit: U4, sa: true,
-    gen: r => [ri(r, 0, 1), ri(r, 11, 39), ri(r, 11, 29)],
+    gen: r => [ri(r, 0, 1), rnz(r, 11, 39), rnz(r, 11, 29)],
     build: ([t, a, b]) => {
       const A = decStr(a, 1), Bs = decStr(b, 1);
       const [q, v] = t ? [`가로 ${A} m, 세로 ${Bs} m인 직사각형 모양 꽃밭의 넓이는 몇 m²일까요?`, a * b] : [`한 변이 ${A} m인 정사각형 모양 텃밭의 넓이는 몇 m²일까요?`, a * a];
@@ -509,10 +513,10 @@ Object.assign(K, {
   },
   destox: {
     unit: U4, ox: true,
-    gen: r => [ri(r, 12, 98), ri(r, 2, 9), ri(r, 0, 1)],
+    gen: r => [rnz(r, 12, 98), ri(r, 2, 9), ri(r, 0, 1)],
     build: ([x, n, t]) => {
       const v = x * n / 10, est = Math.round(x / 10) * n;
-      return { type: 'ox', q: `${decStr(x, 1)} × ${n}의 곱은 ${est}보다 ${t ? '커요' : '작아요'}.`, answer: t ? v > est : v < est, exp: `${decStr(x, 1)}을 약 ${Math.round(x / 10)}로 어림해 볼 수 있어요. 실제 곱은 ${decStr(x * n, 1)}이에요.` };
+      return { type: 'ox', q: `${decStr(x, 1)} × ${n}의 곱은 ${est}보다 ${t ? '커요' : '작아요'}.`, answer: t ? v > est : v < est, exp: `${j(decStr(x, 1), '을', '를')} 약 ${ro(Math.round(x / 10))} 어림해 볼 수 있어요. 실제 곱은 ${j(decStr(x * n, 1), '이에요', '예요')}.` };
     },
   },
   // ── 5. 직육면체와 정육면체 ──
@@ -593,7 +597,8 @@ Object.assign(K, {
       const W = ['불가능하다', '~아닐 것 같다', '반반이다', '~일 것 같다', '확실하다'];
       const i = k === 0 ? 0 : k === t ? 4 : k * 2 === t ? 2 : k * 2 < t ? 1 : 3;
       const ans = W[i], others = W.filter(w => w !== ans);
-      return { q: `빨간 공 ${k}개와 파란 공 ${t - k}개가 든 주머니에서 공 1개를 꺼낼 때, 빨간 공이 나올 가능성을 말로 나타내면?`, ansS: ans, choices: [ans, ...others.slice(0, 3)], exp: k === 0 ? '빨간 공이 없으니 불가능해요.' : k === t ? '모두 빨간 공이라 확실해요.' : `빨간 공 ${k}개, 파란 공 ${t - k}개 → ${ans}` };
+      const bag = k === 0 ? `파란 공만 ${t}개` : k === t ? `빨간 공만 ${t}개` : `빨간 공 ${k}개와 파란 공 ${t - k}개`;
+      return { q: `${bag}가 든 주머니에서 공 1개를 꺼낼 때, 빨간 공이 나올 가능성을 말로 나타내면?`, ansS: ans, choices: [ans, ...others.slice(0, 3)], exp: k === 0 ? '빨간 공이 없으니 불가능해요.' : k === t ? '모두 빨간 공이라 확실해요.' : `빨간 공 ${k}개, 파란 공 ${t - k}개 → ${ans}` };
     },
   },
   probnum: {
@@ -636,7 +641,7 @@ const CONCEPT52 = [
   ['ox', '정육면체의 면은 모두 정사각형이에요.', null, true, '정사각형 6개로 둘러싸여 있어요.', U5],
   ['mc', '평균을 구하는 식으로 알맞은 것은?', ['(자료 값의 합) ÷ (자료의 수)', '(자료의 수) ÷ (자료 값의 합)', '(가장 큰 값) - (가장 작은 값)', '(자료 값의 합) × (자료의 수)'], 0, '자료 값을 모두 더해 자료의 수로 나눠요.', U6],
   ['ox', '평균은 자료의 값을 고르게 하여 대표하는 값이에요.', null, true, '평균은 자료 전체를 대표하는 값이에요.', U6],
-  ['mc', '‘일이 일어날 가능성’이 불가능하면 수로 얼마일까요?', ['0', '1', '1/2', '-1'], 0, '불가능하다 → 0', U6],
+  ['mc', '‘일이 일어날 가능성’이 불가능하면 수로 얼마일까요?', ['0', '1', '1/2', '2'], 0, '불가능하다 → 0', U6],
   ['mc', '동전 한 개를 던질 때 숫자 면이 나올 가능성은?', ['반반이다', '확실하다', '불가능하다', '~아닐 것 같다'], 0, '숫자 면과 그림 면 두 가지가 똑같이 나올 수 있어요.', U6],
   ['ox', '주사위를 굴려서 0의 눈이 나올 가능성은 0이에요.', null, true, '주사위에는 0의 눈이 없어요. 불가능해요.', U6],
 ];
@@ -669,7 +674,7 @@ Object.assign(K, {
     gen: r => { const p = ri(r, 3, 6), each = ri(r, 3, 8); return [ri(r, 0, 2), p, each, ri(r, 2, 9), ri(r, 300, 900)]; },
     build: ([t, p, each, k, price]) => {
       if (t === 0) { const tot = p * each, ans = each + k; return { q: `사탕 ${tot}개를 ${p}명이 똑같이 나누어 가진 뒤, 한 사람이 ${k}개씩 더 받았어요. 한 사람이 가진 사탕은 몇 개일까요?`, ctx: `${tot} ÷ ${p} + ${k}`, ans, choices: opts(ans, [tot / (p + k) | 0, tot + k, each * k], v => `${v}개`), sa: String(ans), exp: `${tot} ÷ ${p} + ${k} = ${each} + ${k} = ${ans}개` }; }
-      if (t === 1) { const P = price * 10, ans = 10000 - P * k; if (ans < 0) return { q: `5000원으로 ${P}원짜리 공책 1권을 사면 거스름돈은 얼마일까요?`, ans: 5000 - P, choices: opts(5000 - P, [P, 5000 + P], v => `${comma(v)}원`), sa: String(5000 - P), exp: `5000 - ${P} = ${5000 - P}원` }; return { q: `10000원으로 한 권에 ${comma(P)}원인 공책 ${k}권을 샀어요. 거스름돈은 얼마일까요?`, ctx: `10000 - ${P} × ${k}`, ans, choices: opts(ans, [(10000 - P) * k, 10000 - P - k, ans + P], v => `${comma(v)}원`), sa: String(ans), exp: `10000 - ${P} × ${k} = 10000 - ${P * k} = ${comma(ans)}원` }; }
+      if (t === 1) { const P = Math.round(price / 10) * 10, ans = 10000 - P * k; return { q: `10000원으로 한 권에 ${comma(P)}원인 공책 ${k}권을 샀어요. 거스름돈은 얼마일까요?`, ctx: `10000 - ${P} × ${k}`, ans, choices: opts(ans, [(10000 - P) * k, 10000 - P - k, ans + P], v => `${comma(v)}원`), sa: String(ans), exp: `10000 - ${P} × ${k} = 10000 - ${P * k} = ${comma(ans)}원` }; }
       const boys = p * 3 + k, girls = each * 2, out = ri(() => 0.5, 1, 4) + k % 3; const ans = boys + girls - out;
       return { q: `우리 반은 남학생 ${boys}명, 여학생 ${girls}명이에요. 그중 ${out}명이 결석했다면 출석한 학생은 몇 명일까요?`, ctx: `${boys} + ${girls} - ${out}`, ans, choices: opts(ans, [boys + girls + out, boys - girls + out, ans - 1].filter(v => v > 0), v => `${v}명`), sa: String(ans), exp: `${boys} + ${girls} - ${out} = ${ans}명` };
     },
@@ -717,7 +722,7 @@ Object.assign(K, {
     unit: V3,
     gen: r => [ri(r, 0, 3), ri(r, 2, 9)],
     build: ([t, k]) => {
-      const L = [[`□는 ○보다 ${k} 커요.`, `□ = ○ + ${k}`], [`□는 ○의 ${k}배예요.`, `□ = ○ × ${k}`], [`□는 ○보다 ${k} 작아요.`, `□ = ○ - ${k}`], [`□는 ○를 ${k}로 나눈 몫이에요.`, `□ = ○ ÷ ${k}`]];
+      const L = [[`□는 ○보다 ${k} 커요.`, `□ = ○ + ${k}`], [`□는 ○의 ${k}배예요.`, `□ = ○ × ${k}`], [`□는 ○보다 ${k} 작아요.`, `□ = ○ - ${k}`], [`□는 ○를 ${ro(k)} 나눈 몫이에요.`, `□ = ○ ÷ ${k}`]];
       const [say, ans] = L[t]; const others = L.filter((_, i) => i !== t).map(x => x[1]);
       return { q: `다음 대응 관계를 식으로 바르게 나타낸 것은?`, ctx: say, ansS: ans, choices: [ans, ...others], exp: `${say} → ${ans}` };
     },
@@ -736,7 +741,7 @@ Object.assign(K, {
   lcd: {
     unit: V4, sa: true,
     gen: r => { const D = [2, 3, 4, 5, 6, 8, 9, 10, 12]; let b, d; do { b = pick(r, D); d = pick(r, D); } while (b === d); return [num(r, b), b, num(r, d), d]; },
-    build: ([a, b, c, d]) => { const L = lcm(b, d); return { q: `${j(a + '/' + b, '과', '와')} ${c}/${d}를 가장 작은 공통분모로 통분할 때, 공통분모는 얼마일까요?`, ans: L, choices: opts(L, [b * d, b + d, L * 2, gcd(b, d)]), sa: String(L), exp: `두 분모 ${j(b, '과', '와')} ${d}의 최소공배수 → ${L}` }; },
+    build: ([a, b, c, d]) => { const L = lcm(b, d); return { q: `${j(a + '/' + b, '과', '와')} ${j(c + '/' + d, '을', '를')} 가장 작은 공통분모로 통분할 때, 공통분모는 얼마일까요?`, ans: L, choices: opts(L, [b * d, b + d, L * 2, gcd(b, d)]), sa: String(L), exp: `두 분모 ${j(b, '과', '와')} ${d}의 최소공배수 → ${L}` }; },
   },
   fdec: {
     unit: V4,
@@ -751,7 +756,7 @@ Object.assign(K, {
     gen: r => [ri(r, 0, 5), ri(r, 1, 9)],
     build: ([i, x]) => {
       const [f, v] = [['1/2', 0.5], ['3/4', 0.75], ['2/5', 0.4], ['3/5', 0.6], ['1/4', 0.25], ['4/5', 0.8]][i]; const dv = x / 10;
-      if (dv === v) return { type: 'ox', q: `${j(f, '과', '와')} ${dv}는 크기가 같아요.`, answer: true, exp: `${f} = ${v}` };
+      if (dv === v) return { type: 'ox', q: `${j(f, '과', '와')} ${j(String(dv), '은', '는')} 크기가 같아요.`, answer: true, exp: `${f} = ${v}` };
       return { type: 'ox', q: `${j(f, '은', '는')} ${dv}보다 커요.`, answer: v > dv, exp: `${f} = ${v} → ${v > dv ? `${v} > ${dv}` : `${v} < ${dv}`}` };
     },
   },

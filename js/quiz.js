@@ -1,13 +1,13 @@
 // =============================================================
 //  문제 출제 엔진 — 현재 시대 70% + 이전 시대 30%, 오답 큐 재출제, 자동 생성 문제
 // =============================================================
-import { QUIZZES, QZ } from './data-quizzes.js?v=202612101218';
-import { RELICS, R } from './data-relics.js?v=202612101218';
-import { BUILDINGS, B } from './data-buildings.js?v=202612101218';
-import { HEROES, H } from './data-heroes.js?v=202612101218';
-import { BAL, HISTORY_ERA } from './data-config.js?v=202612101218';
-import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612101218';
-import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612101218';
+import { QUIZZES, QZ } from './data-quizzes.js?v=202612101234';
+import { RELICS, R } from './data-relics.js?v=202612101234';
+import { BUILDINGS, B } from './data-buildings.js?v=202612101234';
+import { HEROES, H } from './data-heroes.js?v=202612101234';
+import { BAL, HISTORY_ERA } from './data-config.js?v=202612101234';
+import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612101234';
+import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612101234';
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -151,6 +151,11 @@ export function normalize(s) { return String(s).replace(/[\s·.,!?'"‘’“”
 export function checkAnswer(q, ans) {
   if (q.type === 'mc') return ans === q.correctIdx;
   if (q.type === 'ox') return ans === q.answer;
+  if (q.type === 'sa' && q.subj === 'math') {   // 수학은 수로 비교해요 (소수점을 지우면 4.25와 42.5가 같아져 버려요)
+    const t = String(ans).replace(/[\s,]/g, ''), n = t.match(/^\d+(\.\d+)?/);
+    if (!n || /\d/.test(t.slice(n[0].length))) return false;   // 단위 뒤에 숫자가 또 오면 틀림
+    return Math.abs(Number(n[0]) - Number(String(q.answers[0]).replace(/,/g, ''))) < 1e-9;
+  }
   if (q.type === 'sa') { const a = normalize(ans); return a.length > 0 && q.answers.some(x => normalize(x) === a); }
   return false;
 }
