@@ -1,13 +1,13 @@
 // =============================================================
 //  문제 출제 엔진 — 현재 시대 70% + 이전 시대 30%, 오답 큐 재출제, 자동 생성 문제
 // =============================================================
-import { QUIZZES, QZ } from './data-quizzes.js?v=202612100935';
-import { RELICS, R } from './data-relics.js?v=202612100935';
-import { BUILDINGS, B } from './data-buildings.js?v=202612100935';
-import { HEROES, H } from './data-heroes.js?v=202612100935';
-import { BAL, HISTORY_ERA } from './data-config.js?v=202612100935';
-import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612100935';
-import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612100935';
+import { QUIZZES, QZ } from './data-quizzes.js?v=202612101218';
+import { RELICS, R } from './data-relics.js?v=202612101218';
+import { BUILDINGS, B } from './data-buildings.js?v=202612101218';
+import { HEROES, H } from './data-heroes.js?v=202612101218';
+import { BAL, HISTORY_ERA } from './data-config.js?v=202612101218';
+import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612101218';
+import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612101218';
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -82,12 +82,8 @@ export function present(q) {
  */
 export const SUBJECTS = { hist: '한국사', math: '수학', eng: '영어', mix: '섞어서' };
 // 이 과목에서 낼 수 있는 문제 형식이 있나요? (영어는 단답형이 없어요)
-function subjectFor(state, opt, types) {
-  let subj = opt.subj || (opt.eras ? 'hist' : (state.subj || 'hist'));
-  if (subj === 'mix') { const r = Math.random(); subj = r < 0.4 ? 'hist' : r < 0.7 ? 'math' : 'eng'; }
-  if (subj === 'eng' && !types.some(t => t === 'mc' || t === 'ox')) subj = 'math';
-  return subj;
-}
+// v2.6: 모든 퀴즈는 5학년 수학(1·2학기 전 단원)으로만 나와요 — 사회(한국사)·영어 문제는 내지 않아요
+function subjectFor() { return 'math'; }
 function englishQuestion(state, types, recent) {
   const seen = new Set(state.seen || []);
   const all = ENG_IDS.filter(id => types.includes(ENG_TYPES(id)));
@@ -112,8 +108,8 @@ export function nextQuestion(state, opt = {}) {
     if (idx >= 0) {
       const w = state.wrongQueue.splice(idx, 1)[0];
       const q = getById(w.id, era);
-      if (q && (!opt.eras || opt.eras.includes(q.era)) && types.includes(q.type)) return present({ ...q, retry: true });
-      if (q) state.wrongQueue.push({ id: w.id, wait: 1 }); // 이번 모드에 안 맞으면 다음에 다시
+      if (q && q.subj === 'math' && types.includes(q.type)) return present({ ...q, retry: true });
+      if (q && q.subj === 'math') state.wrongQueue.push({ id: w.id, wait: 1 }); // 이번 모드에 안 맞으면 다음에 다시 (수학이 아닌 옛 오답은 버려요)
     }
   }
   // 1-1) 수학·영어

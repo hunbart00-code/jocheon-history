@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612100935';
-import * as GM from './game.js?v=202612100935';
-import { G } from './game.js?v=202612100935';
-import * as S from './sprites.js?v=202612100935';
-import { VERSION } from './mode.js?v=202612100935';
-import * as Q from './quiz.js?v=202612100935';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612100935';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612100935';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612100935';
-import { HEROES, H } from './data-heroes.js?v=202612100935';
-import { TECHS, T } from './data-techs.js?v=202612100935';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612100935';
-import { QZ } from './data-quizzes.js?v=202612100935';
-import { sync } from './sync.js?v=202612100935';
-import { preloadEra, eraIntro } from './cinema.js?v=202612100935';
-import { HISTORY } from './data-events.js?v=202612100935';
-import { playStory } from './story.js?v=202612100935';
-import { runWar } from './battle.js?v=202612100935';
-import { runDuel } from './diplo.js?v=202612100935';
-import { runDefense } from './defense.js?v=202612100935';
-import { runTrade } from './trade.js?v=202612100935';
-import { modeIntro } from './howto.js?v=202612100935';
-import { imageSrc } from './images.js?v=202612100935';
-import { Renderer } from './render.js?v=202612100935';
-import { startRoom, EMOTES, OX } from './room.js?v=202612100935';
+import * as E from './economy.js?v=202612101218';
+import * as GM from './game.js?v=202612101218';
+import { G } from './game.js?v=202612101218';
+import * as S from './sprites.js?v=202612101218';
+import { VERSION } from './mode.js?v=202612101218';
+import * as Q from './quiz.js?v=202612101218';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612101218';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612101218';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612101218';
+import { HEROES, H } from './data-heroes.js?v=202612101218';
+import { TECHS, T } from './data-techs.js?v=202612101218';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612101218';
+import { QZ } from './data-quizzes.js?v=202612101218';
+import { sync } from './sync.js?v=202612101218';
+import { preloadEra, eraIntro } from './cinema.js?v=202612101218';
+import { HISTORY } from './data-events.js?v=202612101218';
+import { playStory } from './story.js?v=202612101218';
+import { runWar } from './battle.js?v=202612101218';
+import { runDuel } from './diplo.js?v=202612101218';
+import { runDefense } from './defense.js?v=202612101218';
+import { runTrade } from './trade.js?v=202612101218';
+import { modeIntro } from './howto.js?v=202612101218';
+import { imageSrc } from './images.js?v=202612101218';
+import { Renderer } from './render.js?v=202612101218';
+import { startRoom, EMOTES, OX } from './room.js?v=202612101218';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -186,8 +186,8 @@ function goal() {
     if (c.type === 'techs') return [`역사 연구소에서 연구 ${c.need}종을 완료해요 (${c.cur}/${c.need})`, 'lab'];
     if (c.type === 'maxLv') return [`건물 ${c.need}채를 Lv.${c.lv}까지 올려요 (${c.cur}/${c.need})`, 'shop'];
     if (c.type === 'synergy') return [`관련 있는 건물을 붙여 시너지 ${c.need}쌍을 만들어요 (${c.cur}/${c.need})`, 'conds'];
-    if (c.type === 'boss') return ['역사 퀴즈 → 보스전에서 침략을 막아요!', 'quiz'];
-    if (c.type === 'subj') return [`퀴즈에서 ‘수학’이나 ‘영어’를 골라 ${c.need}문제를 맞혀요 (${c.cur}/${c.need})`, 'quiz'];
+    if (c.type === 'boss') return ['퀴즈 → 보스전에서 침략을 막아요!', 'quiz'];
+    if (c.type === 'subj' || c.type === 'subjEra') return [`퀴즈에서 수학 문제를 맞혀요 (${c.cur}/${c.need})`, 'quiz'];
     if (c.type === 'wonder') return [s.wonder ? `대역사 공사를 이어 가요 (${s.wonderStage}/5)` : '대역사 부지를 정하고 공사를 시작해요', 'wonder'];
     if (c.type === 'power') {
       const p = E.powerStats(s), need = E.powerNeed(s), k = E.BRANCHES.slice().sort((a, z) => p[z] - p[a])[0];
@@ -811,7 +811,7 @@ export function newEraNews() {
   openModal(`${head('새 시대가 열렸어요!', 'trophy')}<div class="sh-body" style="text-align:center">
     <p style="font-family:Jua;font-size:1.5em;margin:.2em 0">역사를 완성한 우리 마을에 새 시대가 찾아왔어요</p>
     <p style="font-family:Jua;font-size:1.3em;color:#2f6aa8">8단계 현대 대한민국 → 9단계 우주 시대 → 10단계 외계 시대</p>
-    <p>이제 <b>수학·영어 문제</b>도 풀 수 있어요. 퀴즈에서 과목을 골라 보세요!<br>새 건물 12종, 새 유물 18종, 끝판왕 연구가 기다려요.</p>
+    <p>새 건물 12종, 새 유물 18종, 끝판왕 연구가 기다려요.</p>
     <p class="muted">오른쪽 위 <b>저장</b> 버튼을 누르면 학급 서버에 바로 저장돼요.</p>
     <button class="btn gold" data-close style="font-size:1.3em">출발!</button></div>`, 'narrow');
   sfx('fanfare');
@@ -959,15 +959,12 @@ export function openQuizMenu() {
   const s = G.s;
   const taLeft = Math.max(0, s.taReadyAt - Date.now()), bossLeft = Math.max(0, s.bossReadyAt - Date.now());
   const mmss = ms => `${Math.floor(ms / 60000)}분 ${Math.floor(ms % 60000 / 1000)}초`;
-  const subjBtns = Object.entries(Q.SUBJECTS).map(([k, v]) => `<button class="subj-btn ${(s.subj || 'hist') === k ? 'on' : ''}" data-subj="${k}">${{ hist: '📜', math: '➗', eng: '🔤', mix: '🎲' }[k]} ${v}</button>`).join('');
-  openModal(`${head('퀴즈', 'book')}<div class="sh-body"><div class="subj-row"><span>과목</span>${subjBtns}</div>
-    <p class="muted subj-note">${{ hist: s.era > 7 ? '한국사 1~7단계 총복습 문제가 나와요.' : '5학년 2학기 사회(역사) 교과서 문제예요.', math: '5학년 수학: 약수와 배수·약분과 통분·분수와 소수의 계산·넓이·평균 등 · 단계가 오를수록 어려운 문제가 많아져요 · KP 0.9~1.3배', eng: '5학년 영어: 낱말 뜻·첫 글자·자주 쓰는 표현 (문제는 우리말) · 단계가 오를수록 어려워져요 · 그림 힌트로 빨리 풀려서 KP 0.45~0.8배', mix: '한국사·수학·영어가 골고루 섞여 나와요. KP는 과목·난이도마다 달라요.' }[s.subj || 'hist']}</p>
+  openModal(`${head('수학 퀴즈', 'book')}<div class="sh-body">
     <div class="modes">
-    <button class="mode m1" id="mNormal">${icon('book')}<h3>일반 탐구 퀴즈</h3><p>${(s.subj || 'hist') === 'hist' ? '현재 시대 70% + 이전 시대 30%.' : '고른 과목 문제를 풀어요.'} 3연속 정답 KP 1.5배, 5연속이면 피버! 엽전 2배</p><span class="state">문제당 기본 ${F(E.baseKp(s, G.mods))} KP</span></button>
+    <button class="mode m1" id="mNormal">${icon('book')}<h3>일반 탐구 퀴즈</h3><p>3연속 정답 KP 1.5배, 5연속이면 피버! 엽전 2배</p><span class="state">문제당 기본 ${F(E.baseKp(s, G.mods))} KP</span></button>
     <button class="mode m2" id="mTA" ${taLeft ? 'disabled' : ''}>${icon('clock')}<h3>60초 타임어택</h3><p>60초 동안 O/X와 단답형을 빠르게! 맞힌 만큼 KP와 엽전을 왕창</p><span class="state">${taLeft ? mmss(taLeft) + ' 뒤 가능' : '지금 도전 가능!'}</span></button>
     <button class="mode m3" id="mBoss" ${s.era < 6 || bossLeft ? 'disabled' : ''}>${icon('boss')}<h3>역사 보스전</h3><p>거란·몽골·임진왜란… 정답으로 공격하고 하트를 지켜요. 이기면 희귀 이상 유물 상자!</p><span class="state">${s.era < 6 ? '6단계에 열려요' : bossLeft ? mmss(bossLeft) + ' 뒤 가능' : '지금 도전 가능!'}</span></button>
   </div></div>`);
-  $('sheet').querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { sfx('click'); G.s.subj = b.dataset.subj; GM.save('subj'); openQuizMenu(); });
   $('mNormal').onclick = () => { sfx('click'); runNormal(); };
   $('mTA').onclick = () => { sfx('click'); runTimeAttack(); };
   $('mBoss').onclick = () => { sfx('click'); openBossSelect(); };

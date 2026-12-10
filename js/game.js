@@ -2,17 +2,17 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612100935';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612100935';
-import { B, D, WONDER } from './data-buildings.js?v=202612100935';
-import { H } from './data-heroes.js?v=202612100935';
-import { T } from './data-techs.js?v=202612100935';
-import { R, RELICS } from './data-relics.js?v=202612100935';
-import { sync } from './sync.js?v=202612100935';
-import { TEACHER_MODE, INF } from './mode.js?v=202612100935';
-import { badWord } from './badwords.js?v=202612100935';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612100935';
-import { FLAGS } from './sprites.js?v=202612100935';
+import * as E from './economy.js?v=202612101218';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612101218';
+import { B, D, WONDER } from './data-buildings.js?v=202612101218';
+import { H } from './data-heroes.js?v=202612101218';
+import { T } from './data-techs.js?v=202612101218';
+import { R, RELICS } from './data-relics.js?v=202612101218';
+import { sync } from './sync.js?v=202612101218';
+import { TEACHER_MODE, INF } from './mode.js?v=202612101218';
+import { badWord } from './badwords.js?v=202612101218';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612101218';
+import { FLAGS } from './sprites.js?v=202612101218';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -422,6 +422,7 @@ export function challengeWin() {
   s.fame += E.fameGain(BAL.fame.era * from, G.mods);
   if (from >= MAX_ERA) { s.completed = true; s.fame += E.fameGain(2000, G.mods); }
   else s.era = from + 1;
+  s.mathBaseEra = s.era; s.mathBase = s.stats.subj?.math || 0;
   s.combo = 0; recalc(); save('era');
   emit('eraUp', { from, to: s.era, completed: s.completed });
 }
@@ -661,6 +662,7 @@ export function teacherEra(n) {
   const s = G.s; if (!s?.teacher) return no('선생님만 쓸 수 있어요.');
   n = Math.max(1, Math.min(MAX_ERA, n | 0));
   s.era = n; s.completed = false; s.feePaid = false; s.challengeEvent = null; s.combo = 0;
+  s.mathBaseEra = n; s.mathBase = s.stats.subj?.math || 0;
   recalc(); save('era'); emit('teacherEra', { era: n });
   return ok(`${n}단계 ${ERAS[n].name}(으)로 옮겼어요.`);
 }

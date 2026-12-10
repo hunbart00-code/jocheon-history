@@ -5,7 +5,7 @@
 //   · 글자는 한 자씩 나와요 · 누르면 바로 다 보이고, 한 번 더 누르면 다음 장면
 //   · button 이 있는 장면은 버튼을 눌러야 넘어가요
 // =============================================================
-import { sfx } from './audio.js?v=202612100935';
+import { sfx } from './audio.js?v=202612101218';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let current = null;
@@ -13,7 +13,7 @@ let current = null;
 export function storyRunning() { return !!current; }
 export function endStory() { current?.end(); }
 
-export function playStory({ beats, onDone, skip = true, tag = null, onBeat = null }) {
+export function playStory({ beats, onDone, skip = false, tag = null, onBeat = null }) {   // v2.6: 컷신 건너뛰기 없음
   current?.end(true);
   const root = document.createElement('div'); root.className = 'story'; root.id = 'story';
   root.innerHTML = `<div class="st-bgs"></div><div class="st-shade"></div><div class="st-chars"></div>

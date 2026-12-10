@@ -7,14 +7,14 @@
 //  서버: visits/{마을}/people/{나} · visits/{마을}/game/ox · visits/{마을}/picks/{보물}
 //  무료 서버 한도를 아끼려고, 위치는 ‘방향이 바뀔 때’와 3초마다만 보내고 나머지는 예측해서 그려요
 // =============================================================
-import * as S from './sprites.js?v=202612100935';
-import { tileToWorld } from './render.js?v=202612100935';
-import { activeOffset, occupancy } from './economy.js?v=202612100935';
-import { B } from './data-buildings.js?v=202612100935';
-import { QUIZZES } from './data-quizzes.js?v=202612100935';
-import { HISTORY_ERA } from './data-config.js?v=202612100935';
-import { sync } from './sync.js?v=202612100935';
-import { badWord } from './badwords.js?v=202612100935';
+import * as S from './sprites.js?v=202612101218';
+import { tileToWorld } from './render.js?v=202612101218';
+import { activeOffset, occupancy } from './economy.js?v=202612101218';
+import { B } from './data-buildings.js?v=202612101218';
+import { mathQuestion, levelOfEra } from './data-math.js?v=202612101218';
+import { HISTORY_ERA } from './data-config.js?v=202612101218';
+import { sync } from './sync.js?v=202612101218';
+import { badWord } from './badwords.js?v=202612101218';
 
 const SPEED = 1.7;            // 걷는 빠르기 (칸/초)
 const STRIDE = 0.8;           // 두 걸음에 가는 거리 (칸)
@@ -41,7 +41,6 @@ const EMO = Object.fromEntries([...EMOTES, { id: 'crown', e: '👑', anim: 'jump
 
 // OX 퀴즈: 준비 4초 → (생각 10초 + 정답 3.5초) × 5문제
 export const OX = { n: 5, lead: 4000, think: 10000, show: 3500 };
-const OX_POOL = QUIZZES.filter(q => q.type === 'ox');
 // 보물: 15초마다 2개, 30초 동안 있어요
 const SLOT = 15000, PER_SLOT = 2;
 
@@ -49,10 +48,15 @@ const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h 
 const tsMs = v => (v && typeof v.toMillis === 'function') ? v.toMillis() : (typeof v === 'number' ? v : null);
 const srv = () => Date.now() + (sync.srvOff || 0);     // 서버 시계 (기기 시계가 틀려도 다 같이 맞춰요)
 
+// v2.6: OX 퀴즈도 5학년 수학 — 같은 씨앗이면 모두에게 같은 문제가 나와요
 export function oxQuestions(seed, era, n = OX.n) {
-  const pool = OX_POOL.filter(q => q.era <= era), r = S.srand(seed), a = pool.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, n);
+  const r = S.srand(seed), out = [], ids = new Set();
+  for (let k = 0; out.length < n && k < n * 8; k++) {
+    const q = mathQuestion(['ox'], r, levelOfEra(era || 1));
+    if (q.type !== 'ox' || ids.has(q.id)) continue;
+    ids.add(q.id); out.push({ ...q, q: (q.ctx ? q.ctx + ' — ' : '') + q.q });
+  }
+  return out;
 }
 
 /**
