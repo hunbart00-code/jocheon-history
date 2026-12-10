@@ -2110,3 +2110,20 @@ img, canvas, .cin-slide, .tr-map { image-rendering: auto !important; }
 .up-sil img { width: 2.1em; height: 2.1em; margin-right: -0.5em; object-fit: contain; filter: brightness(0) drop-shadow(0 0 0.12em rgba(255,220,140,.95)); }
 .up-sil img:last-child { margin-right: 0; }
 .up-foot { display: flex; align-items: center; gap: 0.6em; }
+/* v2.7.1 외전 미니게임 결과 카드 */
+.sg-res { z-index: 9550; }
+.sg-rbox { width: min(30em, 92vw); text-align: center; gap: 0.5em; }
+.sg-rbox h2 { margin: 0; font-family: 'Jua'; font-weight: normal; font-size: 3em; line-height: 1; background: linear-gradient(180deg, #fff6c8, #ffd24a 55%, #e08a1a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .06em 0 #3a1a00); }
+.sg-rbox.lose h2 { background: linear-gradient(180deg, #ffe0d8, #ff9a8a 60%, #c8352b); -webkit-background-clip: text; background-clip: text; }
+.sg-msg { margin: 0; font-family: 'Jua'; font-size: 1.25em; color: #f2e6c8; }
+.sg-stars { display: flex; justify-content: center; gap: 0.4em; margin: 0.2em 0; }
+.sg-stars img { width: 4.2em; height: 4.2em; object-fit: contain; filter: grayscale(1) brightness(.45); opacity: .7; }
+.sg-stars img.on { filter: drop-shadow(0 0 .4em rgba(255,210,80,.9)); opacity: 1; animation: sgStar .5s cubic-bezier(.3,1.7,.5,1) both; }
+@keyframes sgStar { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.sg-rbox.lose .sg-stars { display: none; }
+.sg-score { display: flex; flex-direction: column; align-items: center; font-family: 'Jua'; gap: 0.1em; }
+.sg-score small { color: #c8bfa8; font-size: 1em; } .sg-score b { font-family: 'Jua', sans-serif; font-weight: normal; font-size: 2.6em; color: #fff8e4; line-height: 1; }
+.sg-score span { display: flex; gap: 0.6em; } .sg-score em { font-style: normal; color: #e3c27a; font-size: 1.05em; } .sg-score em.nb { color: #ff9a5a; animation: pulse 1s infinite; }
+.sg-rbtn { display: flex; gap: 0.8em; justify-content: center; margin-top: 0.3em; }
+.sg-rbtn .btn9 { font-size: 1.35em; min-width: 7em; }
+.sd-st { font-style: normal; color: #ffd24a; letter-spacing: -0.05em; }

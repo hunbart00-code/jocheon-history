@@ -24,7 +24,7 @@ export const SIDES = [
   },
   {
     id: 'sd2', era: 2, name: '바보 온달과 평강 공주', years: '고구려 평원왕 때', hero: 'h_ondal', game: 'target',
-    goal: '과녁을 맞혀 15점 얻기',
+    goal: '사냥 대회에서 1등 하기',
     intro: [
       { bg: 'a', who: 'adv', text: '고구려 평원왕은 자꾸 우는 평강 공주에게 “그렇게 울면 바보 온달에게 시집보낸다”며 놀리곤 했어요.' },
       { bg: 'a', who: 'adv', text: '어른이 된 공주는 정말로 궁궐을 나와 온달을 찾아갔어요. 그리고 좋은 말을 골라 기르며 온달이 무예를 닦도록 도왔지요.' },
@@ -51,7 +51,7 @@ export const SIDES = [
   },
   {
     id: 'sd4', era: 4, name: '팔만대장경의 틀린 글자', years: '1236~1251년 · 고려', hero: 'h_sugi', game: 'spot',
-    goal: '모양이 다른 글자 10개 찾기',
+    goal: '경판 5장에서 틀린 글자 11개 고치기',
     intro: [
       { bg: 'a', who: 'adv', text: '몽골이 쳐들어오자 고려 사람들은 부처님의 힘으로 나라를 지키려고 대장경을 새겼어요. 16년 동안 새긴 경판이 8만 1천 장이 넘었지요.' },
       { bg: 'g', who: 'h_sugi', text: '새긴 글자가 5천만 자가 넘는다네. 그래도 한 글자도 틀려서는 안 되지! 모양이 다른 글자를 함께 찾아보세.', go: '글자 찾기 시작' },
@@ -64,7 +64,7 @@ export const SIDES = [
   },
   {
     id: 'sd5', era: 5, name: '세종의 귀', years: '1433년 · 조선', hero: 'h_bakyeon', game: 'simon',
-    goal: '소리 차례 6번 똑같이 치기',
+    goal: '편경 소리 6번 맞히기',
     intro: [
       { bg: 'a', who: 'adv', text: '세종은 박연에게 우리 음악의 바른 소리를 찾게 했어요. 박연은 경기도 남양에서 찾은 돌로 편경을 만들었지요.' },
       { bg: 'a', who: 'adv', text: '새 편경 연주를 듣던 세종이 말했어요. “저 돌 하나의 소리가 조금 높구나.”' },
@@ -92,7 +92,7 @@ export const SIDES = [
   },
   {
     id: 'sd7', era: 7, name: '몰래 찍은 독립 선언서', years: '1919년 2월 27일 밤', hero: 'h_leejongil', game: 'stealth',
-    goal: '순사에게 들키지 않고 선언서 다 찍기',
+    goal: '선언서를 찍고 검문 3번 넘기기',
     intro: [
       { bg: 'a', who: 'adv', text: '3·1 운동 이틀 전 밤, 인쇄소 보성사에서 사장 이종일과 일꾼들이 독립 선언서를 몰래 찍기 시작했어요.' },
       { bg: 'g', who: 'h_leejongil', text: '밖에서 순사가 지켜보고 있소. 순사가 등을 돌렸을 때만 인쇄기를 돌려야 하오!', go: '인쇄 시작' },
@@ -133,7 +133,7 @@ export const SIDES = [
   },
   {
     id: 'sd10', era: 10, name: '은하에서 온 신호', years: '1974년, 그리고 먼 미래', hero: 'h_ari', game: 'decode',
-    goal: '외계 신호 6개 풀기',
+    goal: '외계 신호 7개 풀기',
     intro: [
       { bg: 'a', who: 'adv', text: '1974년, 사람들은 아레시보 전파 망원경으로 우주에 그림 신호를 보냈어요. 점 1,679개로 된 신호였지요.' },
       { bg: 'a', who: 'adv', text: '1,679는 23 × 73이에요. 점을 23개씩 한 줄로 늘어놓으면 사람, DNA, 태양계 그림이 나타나요!' },

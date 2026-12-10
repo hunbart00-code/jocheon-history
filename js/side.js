@@ -1,18 +1,18 @@
 // =============================================================
 //  v2.7 외전 탭 — 시대마다 흥미로운 역사 이야기 → 미니게임 → 숨은 인물 + 보상
 // =============================================================
-import * as GM from './game.js?v=202612101706';
-import { G } from './game.js?v=202612101706';
-import * as E from './economy.js?v=202612101706';
-import * as S from './sprites.js?v=202612101706';
-import { ERAS } from './data-config.js?v=202612101706';
-import { H } from './data-heroes.js?v=202612101706';
-import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101706';
-import { playStory } from './story.js?v=202612101706';
-import { runSideGame } from './sidegames.js?v=202612101706';
-import { imageSrc } from './images.js?v=202612101706';
-import { sfx } from './audio.js?v=202612101706';
-import { openModal, closeModal, updateHud, setBusy, openHeroes } from './ui.js?v=202612101706';
+import * as GM from './game.js?v=202612101804';
+import { G } from './game.js?v=202612101804';
+import * as E from './economy.js?v=202612101804';
+import * as S from './sprites.js?v=202612101804';
+import { ERAS } from './data-config.js?v=202612101804';
+import { H } from './data-heroes.js?v=202612101804';
+import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101804';
+import { playStory } from './story.js?v=202612101804';
+import { runSideGame } from './sidegames.js?v=202612101804';
+import { imageSrc } from './images.js?v=202612101804';
+import { sfx } from './audio.js?v=202612101804';
+import { openModal, closeModal, updateHud, setBusy, openHeroes } from './ui.js?v=202612101804';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,6 +23,7 @@ const heroArt = id => imageSrc('chars', id) || imageSrc('heroes', id) || (H[id] 
 const head = (title, ic) => `<div class="sh-head">${ic ? `<img class="ico" src="${ic}" alt="">` : ''}<h2>${title}</h2><button class="close" data-close aria-label="닫기">✕</button></div>`;
 const scrollIc = () => imageSrc('side', 'scroll') || S.iconURL('book');
 
+const starTxt = id => { const n = G.s.side?.stars?.[id] || 0; return n ? `<i class="sd-st">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</i>` : ''; };
 // ---------- 외전 목록 ----------
 let selId = null;
 export function openSide(focus) {
@@ -36,7 +37,7 @@ export function openSide(focus) {
       <span class="sd-no">외전 ${x.era}</span>
       ${open ? `<img class="sd-who ${done ? '' : 'sil'}" src="${heroArt(x.hero)}" alt="">` : `<span class="sd-lk">${icon('lock')}<small>${x.era}단계</small></span>`}
       ${open && !done ? '<em class="sd-new">새 이야기</em>' : ''}${done ? '<i class="sd-ok">✓</i>' : ''}
-      <b class="sd-nm">${esc(x.name)}</b><small class="sd-ht">${done ? esc(h.name) : '???'}</small></button>`;
+      <b class="sd-nm">${esc(x.name)}</b><small class="sd-ht">${done ? `${esc(h.name)} ${starTxt(x.id)}` : '???'}</small></button>`;
   };
   openModal(`${head('외전', scrollIc())}<div class="sh-body sd-body"><div class="sd-grid" id="sdGrid">${SIDES.map(card).join('')}</div><div class="sd-detail" id="sdDetail"></div></div>`, 'sd-sheet');
   const show = () => { $('sdDetail').innerHTML = detail(SD[selId]); bindDetail(); };
@@ -56,7 +57,7 @@ function detail(x) {
           <li>${icon('kp')} ${F(rw.kp)} KP · ${icon('coin')} ${F(rw.gold)}</li>${rw.relic ? `<li>${icon('chest')} 유물 1개</li>` : ''}`}</ul>
       </div>
       ${done && x.record ? `<p class="sd-rec">${esc(x.record)}</p>` : ''}
-      <div class="sd-foot">${best ? `<span class="muted">최고 기록 ${best}</span>` : '<span></span>'}
+      <div class="sd-foot">${best ? `<span class="muted">최고 ${best.toLocaleString()}점 ${starTxt(x.id)}</span>` : '<span></span>'}
         ${open ? `<button class="btn ${done ? '' : 'red'}" id="sdGo">${done ? '다시 하기' : '이야기 시작'} ▶</button>` : `<button class="btn gray off" disabled>${icon('lock')} ${x.era}단계에 열려요</button>`}</div>
     </div>`;
 }
@@ -84,24 +85,17 @@ async function start(id) {
   play(x, tag);
 }
 async function play(x, tag) {
-  const r = await runSideGame(x, { heroImg: heroArt(x.hero) });
-  if (r.quit) { setBusy(false); openSide(x.id); return; }
-  if (!r.win) { setBusy(false); lose(x, tag); return; }
+  const r = await runSideGame(x, { heroImg: heroArt(x.hero), best: G.s.side?.best?.[x.id] || 0, onRetry: () => GM.sidePlayed(x.id) });
+  if (!r.win) { setBusy(false); openSide(x.id); return; }
   const first = !GM.sideDone(x.id);
   await story({ beats: beats(x, x.outro, true), tag });
-  const res = GM.sideWin(x.id, r.score);
+  const res = GM.sideWin(x.id, r.score, r.stars);
   setBusy(false); updateHud(true); updateBadge();
   if (first && res && !res.again) {
     const h = H[x.hero];
     await story({ beats: [{ bg: BG(x, 'g'), dim: true, title: { ch: '숨은 인물', name: h.name, years: h.title }, dur: 2400, sfx: 'rare' }], tag });
     reward(x, res);
   } else again(x);
-}
-function lose(x, tag) {
-  openModal(`${head('다시 한 번!', scrollIc())}<div class="sh-body sd-end"><h4>${esc(x.name)}</h4>
-    <div class="qz-foot" style="justify-content:center;gap:.6em"><button class="btn gray" id="sdBack">외전 목록</button><button class="btn gold" id="sdRetry">다시 도전 ▶</button></div></div>`, 'narrow');
-  $('sdBack').onclick = () => { sfx('click'); closeModal(); openSide(x.id); };
-  $('sdRetry').onclick = () => { sfx('click'); closeModal(); setBusy(true); GM.sidePlayed(x.id); play(x, tag); };
 }
 function reward(x, r) {
   const h = H[x.hero];

@@ -2,18 +2,18 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612101706';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612101706';
-import { B, D, WONDER } from './data-buildings.js?v=202612101706';
-import { H } from './data-heroes.js?v=202612101706';
-import { T } from './data-techs.js?v=202612101706';
-import { R, RELICS } from './data-relics.js?v=202612101706';
-import { sync } from './sync.js?v=202612101706';
-import { TEACHER_MODE, INF } from './mode.js?v=202612101706';
-import { badWord } from './badwords.js?v=202612101706';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612101706';
-import { FLAGS } from './sprites.js?v=202612101706';
-import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101706';
+import * as E from './economy.js?v=202612101804';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612101804';
+import { B, D, WONDER } from './data-buildings.js?v=202612101804';
+import { H } from './data-heroes.js?v=202612101804';
+import { T } from './data-techs.js?v=202612101804';
+import { R, RELICS } from './data-relics.js?v=202612101804';
+import { sync } from './sync.js?v=202612101804';
+import { TEACHER_MODE, INF } from './mode.js?v=202612101804';
+import { badWord } from './badwords.js?v=202612101804';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612101804';
+import { FLAGS } from './sprites.js?v=202612101804';
+import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101804';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -476,10 +476,10 @@ export function sideReward(id) {
   return { kp: Math.round(E.baseKp(G.s, m) * 15 * (e === x.era ? 1 : 0.6)), gold: Math.round(Math.max(80, G.inc) * 90), fame: E.fameGain(BAL.fame.boss, m), relic: G.s.era >= 3 };
 }
 // 처음 깼을 때만 보상 (다시 하기는 기록만)
-export function sideWin(id, score = 0) {
+export function sideWin(id, score = 0, stars = 1) {
   const s = G.s, x = SD[id]; if (!x || !sideOpen(id)) return null;
-  s.side ||= { done: {}, best: {} }; s.side.done ||= {}; s.side.best ||= {};
-  s.side.best[id] = Math.max(s.side.best[id] || 0, score | 0);
+  s.side ||= { done: {}, best: {} }; s.side.done ||= {}; s.side.best ||= {}; s.side.stars ||= {};
+  s.side.best[id] = Math.max(s.side.best[id] || 0, score | 0); s.side.stars[id] = Math.max(s.side.stars[id] || 0, stars | 0);
   if (s.side.done[id]) { save('side'); return { again: true }; }
   s.side.done[id] = Date.now();
   const r = sideReward(id); s.kp += r.kp; s.gold += r.gold; s.fame += r.fame;
