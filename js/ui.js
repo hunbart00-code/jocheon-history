@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612101234';
-import * as GM from './game.js?v=202612101234';
-import { G } from './game.js?v=202612101234';
-import * as S from './sprites.js?v=202612101234';
-import { VERSION } from './mode.js?v=202612101234';
-import * as Q from './quiz.js?v=202612101234';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612101234';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612101234';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612101234';
-import { HEROES, H } from './data-heroes.js?v=202612101234';
-import { TECHS, T } from './data-techs.js?v=202612101234';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612101234';
-import { QZ } from './data-quizzes.js?v=202612101234';
-import { sync } from './sync.js?v=202612101234';
-import { preloadEra, eraIntro } from './cinema.js?v=202612101234';
-import { HISTORY } from './data-events.js?v=202612101234';
-import { playStory } from './story.js?v=202612101234';
-import { runWar } from './battle.js?v=202612101234';
-import { runDuel } from './diplo.js?v=202612101234';
-import { runDefense } from './defense.js?v=202612101234';
-import { runTrade } from './trade.js?v=202612101234';
-import { modeIntro } from './howto.js?v=202612101234';
-import { imageSrc } from './images.js?v=202612101234';
-import { Renderer } from './render.js?v=202612101234';
-import { startRoom, EMOTES, OX } from './room.js?v=202612101234';
+import * as E from './economy.js?v=202612101646';
+import * as GM from './game.js?v=202612101646';
+import { G } from './game.js?v=202612101646';
+import * as S from './sprites.js?v=202612101646';
+import { VERSION } from './mode.js?v=202612101646';
+import * as Q from './quiz.js?v=202612101646';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612101646';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612101646';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612101646';
+import { HEROES, H } from './data-heroes.js?v=202612101646';
+import { TECHS, T } from './data-techs.js?v=202612101646';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612101646';
+import { QZ } from './data-quizzes.js?v=202612101646';
+import { sync } from './sync.js?v=202612101646';
+import { preloadEra, eraIntro } from './cinema.js?v=202612101646';
+import { HISTORY } from './data-events.js?v=202612101646';
+import { playStory } from './story.js?v=202612101646';
+import { runWar } from './battle.js?v=202612101646';
+import { runDuel } from './diplo.js?v=202612101646';
+import { runDefense } from './defense.js?v=202612101646';
+import { runTrade } from './trade.js?v=202612101646';
+import { modeIntro } from './howto.js?v=202612101646';
+import { imageSrc } from './images.js?v=202612101646';
+import { Renderer } from './render.js?v=202612101646';
+import { startRoom, EMOTES, OX } from './room.js?v=202612101646';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -157,6 +157,7 @@ export function updateHud(force = false) {
   // 잠금 표시
   const lock = (id, era) => { const el = $(id); el.classList.toggle('locked', s.era < era); el.dataset.lock = era + '단계'; };
   lock('btnLab', 4); lock('btnWonder', 7);
+  const sb = $('sideBadge'); if (sb) { const n = GM.sideNew(); sb.textContent = n; sb.classList.toggle('hidden', !n); }
   goalUpdate();
 }
 
@@ -351,16 +352,16 @@ export function openHeroes(tab = 'h', sel = null) {
   if (tab === 'h') {
     // 위인 등용: 세로로 긴 초상 카드 + 오른쪽 큰 그림 설명
     const avail = h => E.heroAvailable(s, h);
-    const pick = sel && H[sel] ? H[sel] : (HEROES.find(h => avail(h) && !s.heroes[h.id]) || HEROES.find(h => h.era === s.era) || HEROES[0]);
+    const pick = sel && H[sel] ? H[sel] : (HEROES.find(h => !h.hidden && avail(h) && !s.heroes[h.id]) || HEROES.find(h => !h.hidden && h.era === s.era) || HEROES[0]);
     let grid = '';
     for (let era = 1; era <= MAX_ERA; era++) {
-      const list = HEROES.filter(x => x.era === era); if (!list.length) continue;
+      const list = HEROES.filter(x => x.era === era && (!x.hidden || s.heroes[x.id])); if (!list.length) continue;
       grid += `<div class="hr-sep">${ERAS[era].name}</div><div class="hr-row">`;
       for (const h of list) {
         const st = s.heroes[h.id], ok = avail(h), pic = imageSrc('chars', h.id);
         grid += `<button class="hr-card ${ok ? '' : 'locked'} ${st ? 'owned' : ''} ${h.id === pick.id ? 'on' : ''}" data-hsel="${h.id}">
           <span class="hr-pic">${pic ? `<img src="${pic}" alt="" loading="lazy">` : `<img class="sq" src="${S.portraitURL(h, 64)}" alt="">`}</span>
-          ${st ? `<span class="hr-lv">Lv.${st.lv || 1}</span>` : ok ? '' : `<span class="hr-lock">${icon('lock')}</span>`}
+          ${st ? `<span class="hr-lv">Lv.${st.lv || 1}</span>` : ok ? '' : `<span class="hr-lock">${icon('lock')}</span>`}${h.hidden ? '<span class="hr-side">외전</span>' : ''}
           <span class="hr-name">${h.name}</span></button>`;
       }
       grid += '</div>';
@@ -907,6 +908,7 @@ export function openConds() {
 // =============================================================
 let quizBusy = false;
 export const isQuizBusy = () => quizBusy;
+export const setBusy = b => { quizBusy = !!b; };   // v2.7 외전 이야기·게임 중에는 다른 알림을 미뤄요
 // 문제 위 꼬리표: 한국사는 시대, 수학·영어는 단원
 function qChip(q) {
   if (q.subj === 'math') return `<span class="era-chip subj-math">수학 · ${esc(q.unit || '')}</span>`;
@@ -1238,7 +1240,7 @@ function runEvent(ev) {
 }
 function chooseEventResponse(ev) {
   const s = G.s, p = E.powerStats(s), titles = E.powerTitles(s, p);
-  const fails = GM.histFails(ev.id), opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p, GM.histBonus(ev.id)));
+  const fails = GM.histFails(ev.id), sb = GM.sideBonus(ev.era), opts = E.BRANCHES.map(k => E.respondCalc(s, ev, k, p, GM.histBonus(ev.id)));
   const MODE = { mil: '전투', cul: '카드 대결', eco: '무역', sci: '성 지키기' }, EM = { mil: 'em_war', cul: 'em_card', eco: 'em_ship', sci: 'em_tower' };
   openModal(`${head(`${esc(ev.name)} — 어떻게 대응할까요?`, 'war')}<div class="sh-body">
     <div class="resp-grid">${opts.map(o => `<button class="resp ${o.aff}" data-r="${o.k}" ${o.aff === 'no' ? 'disabled' : ''}>
@@ -1246,7 +1248,7 @@ function chooseEventResponse(ev) {
         <div class="resp-t"><b>${MODE[o.k]}</b><span>${RESPONSES[o.k]}</span>
         <small>${brChip(o.k)}${F(p[o.k])}${titles.includes(o.k) ? ` · ${E.BRANCH_NAME[o.k]}강국` : ''}${o.aff === 'good' ? ' · 유리' : o.aff === 'bad' ? ' · 불리' : o.aff === 'no' ? ' · 맞지 않아요' : ''}</small>
         ${o.aff === 'no' ? '' : `<span class="res"><i><em style="width:${o.r}%"></em></i>유리함 ${o.r}%</span>`}</div>
-      </button>`).join('')}</div>${fails ? `<div class="resp-more"><span>${fails}번 졌어요 · 유리함 +${GM.histBonus(ev.id)}%</span>${fails >= 2 ? `<button class="btn gold" id="evQuiz">${icon('book')} 퀴즈로 해결 (5문제)</button>` : ''}</div>` : ''}</div>`, 'narrow');
+      </button>`).join('')}</div>${fails || sb ? `<div class="resp-more">${sb ? `<span class="sd-bn">외전 +${sb}%</span>` : ''}${fails ? `<span>${fails}번 졌어요 · 유리함 +${GM.histBonus(ev.id) - sb}%</span>` : ''}${fails >= 2 ? `<button class="btn gold" id="evQuiz">${icon('book')} 퀴즈로 해결 (5문제)</button>` : ''}</div>` : ''}</div>`, 'narrow');
   $('evQuiz') && ($('evQuiz').onclick = () => { sfx('click'); modalOnClose = null; closeModal(); quizSolve(ev); });
   $('sheet').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
     const o = opts.find(x => x.k === b.dataset.r); if (o.aff === 'no') return;

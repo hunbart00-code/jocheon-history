@@ -1,7 +1,7 @@
 // =============================================================
 //  효과음 & 배경음 (WebAudio로 직접 합성 + v2.4.1 제미나이 효과음 파일)
 // =============================================================
-import { imageSrc } from './images.js?v=202612101234';
+import { imageSrc } from './images.js?v=202612101646';
 let ctx = null, master = null, bgmTimer = null, bgmOn = false, sfxOn = true, bgmHold = 0;
 
 function ac() {
@@ -166,4 +166,19 @@ export function music(src, vol = 0.5) {
     stop(ms = 500) { if (held) { held = false; holdBgm(false); } to(0, ms); },
     to(v, ms) { want = v; if (a.paused && v > 0) a.play().catch(() => { }); to(v, ms); },
   };
+}
+
+// v2.7 외전: 악기 한 음 (편경 돌 · 금관 · 북) — 효과음이 꺼져 있으면 소리 없음
+export function note(freq, kind = 'stone', vol = 1) {
+  if (!sfxOn) return; const c = ac(); if (!c) return;
+  if (kind === 'stone') {   // 맑고 길게 울리는 돌 소리: 바탕음 + 어긋난 배음
+    tone(freq, 0, 1.6, 'sine', 0.16 * vol); tone(freq * 2.76, 0, 0.5, 'sine', 0.05 * vol); tone(freq * 5.4, 0, 0.18, 'sine', 0.025 * vol);
+    noise(0, 0.03, 0.08 * vol, 'highpass', 3000);
+  } else if (kind === 'drum') {
+    tone(110, 0, 0.18, 'sine', 0.3 * vol, -50); noise(0, 0.12, 0.3 * vol, 'bandpass', 1800, 700, 0.9);
+  } else if (kind === 'reed') {
+    tone(freq, 0, 0.28, 'triangle', 0.12 * vol); tone(freq * 3, 0, 0.2, 'sine', 0.025 * vol);
+  } else {                  // 금관 (트럼펫·튜바)
+    tone(freq, 0, 0.3, 'sawtooth', 0.06 * vol); tone(freq * 2, 0.01, 0.24, 'square', 0.025 * vol); tone(freq / 2, 0, 0.3, 'triangle', 0.05 * vol);
+  }
 }

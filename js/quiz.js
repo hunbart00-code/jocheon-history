@@ -1,13 +1,13 @@
 // =============================================================
 //  문제 출제 엔진 — 현재 시대 70% + 이전 시대 30%, 오답 큐 재출제, 자동 생성 문제
 // =============================================================
-import { QUIZZES, QZ } from './data-quizzes.js?v=202612101234';
-import { RELICS, R } from './data-relics.js?v=202612101234';
-import { BUILDINGS, B } from './data-buildings.js?v=202612101234';
-import { HEROES, H } from './data-heroes.js?v=202612101234';
-import { BAL, HISTORY_ERA } from './data-config.js?v=202612101234';
-import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612101234';
-import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612101234';
+import { QUIZZES, QZ } from './data-quizzes.js?v=202612101646';
+import { RELICS, R } from './data-relics.js?v=202612101646';
+import { BUILDINGS, B } from './data-buildings.js?v=202612101646';
+import { HEROES, H } from './data-heroes.js?v=202612101646';
+import { BAL, HISTORY_ERA } from './data-config.js?v=202612101646';
+import { mathQuestion, mathById, levelOfEra, pickTier } from './data-math.js?v=202612101646';
+import { engById, ENG_IDS, ENG_TYPES, ENG_TIER } from './data-english.js?v=202612101646';
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -27,7 +27,7 @@ const GEN_SKIP = new Set(['주령구', '발해 치미', '이불병좌상', '칠�
 // 8단계부터의 건물·유물은 교과서 내용이 아니라서 역사 문제로 만들지 않아요
 const RELICS_OK = RELICS.filter(r => !GEN_SKIP.has(r.name) && r.era <= HISTORY_ERA);
 const BLD_OK = BUILDINGS.filter(b => !GEN_SKIP.has(b.name) && b.era <= HISTORY_ERA);
-const HEROES_OK = HEROES.filter(h => !GEN_SKIP.has(h.name) && !h.fiction && h.era <= HISTORY_ERA);   // 상상 인물·8단계 이후는 한국사 퀴즈에서 빼요
+const HEROES_OK = HEROES.filter(h => !GEN_SKIP.has(h.name) && !h.fiction && !h.hidden && h.era <= HISTORY_ERA);   // 상상 인물·8단계 이후는 한국사 퀴즈에서 빼요
 function genQuestion(era, kind) {
   if (kind === 'relic') {
     const pool = RELICS_OK.filter(r => r.era <= era);
@@ -60,7 +60,7 @@ export function getById(id, era) {
     const k = id.slice(2);
     if (R[k]) { const r = R[k]; const others = shuffle(RELICS.filter(x => x.id !== r.id && Math.abs(x.era - r.era) <= 1)).slice(0, 3); return { id, era: r.era, type: 'mc', q: '다음 설명에 알맞은 유물은?', ctx: mask(r.desc, r.name), relic: r.id, choices: [r.name, ...others.map(o => o.name)], answer: 0, exp: `정답은 ‘${r.name}’이에요. ${r.desc}`, gen: true }; }
     if (B[k]) { const b = B[k]; const others = shuffle(BUILDINGS.filter(x => x.id !== b.id && Math.abs(x.era - b.era) <= 2)).slice(0, 3); return { id, era: b.era, type: 'mc', q: '다음 설명에 알맞은 문화유산은?', ctx: mask(b.desc, b.name), bldg: b.id, choices: [b.name, ...others.map(o => o.name)], answer: 0, exp: `정답은 ‘${b.name}’이에요.`, gen: true }; }
-    if (H[k]) { const h = H[k]; const others = shuffle(HEROES.filter(x => x.id !== h.id && Math.abs(x.era - h.era) <= 2)).slice(0, 3); return { id, era: h.era, type: 'mc', q: '다음 설명에 알맞은 인물은?', ctx: mask(h.desc, h.name), choices: [h.name, ...others.map(o => o.name)], answer: 0, exp: `정답은 ‘${h.name}’이에요.`, gen: true }; }
+    if (H[k]) { const h = H[k]; const others = shuffle(HEROES.filter(x => x.id !== h.id && !x.hidden && Math.abs(x.era - h.era) <= 2)).slice(0, 3); return { id, era: h.era, type: 'mc', q: '다음 설명에 알맞은 인물은?', ctx: mask(h.desc, h.name), choices: [h.name, ...others.map(o => o.name)], answer: 0, exp: `정답은 ‘${h.name}’이에요.`, gen: true }; }
   }
   return null;
 }
