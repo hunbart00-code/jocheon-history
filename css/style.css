@@ -2136,3 +2136,14 @@ img, canvas, .cin-slide, .tr-map { image-rendering: auto !important; }
 .sd-stg li.now { color: #ffe27a; } .sd-stg li.now i { background: #b5432f; border-color: #ffd24a; color: #fff; animation: pulse 1.2s infinite; }
 .sd-btns { display: flex; gap: 0.5em; }
 .sd-tot { text-align: center; font-family: 'Jua', sans-serif; font-size: 1.4em; color: #ffd24a; margin: 0 0 0.4em; } .sd-tot b { color: #fff8e4; font-weight: normal; margin-left: 0.4em; }
+/* v2.7.2 어두운 채팅창: 말풍선도 어둡게 — 흰 글자가 밝은 바탕에 묻히지 않게 */
+.chat-panel .cm small { color: var(--tx2) !important; }
+.chat-panel .cm img { background: rgba(255,255,255,.08) !important; border-color: rgba(216,180,106,.5) !important; }
+.chat-panel .cm p { background: rgba(255,255,255,.09) !important; border-color: rgba(216,180,106,.38) !important; color: var(--tx) !important; }
+.chat-panel .cm.me p { background: rgba(216,180,106,.26) !important; border-color: rgba(243,220,158,.75) !important; color: #fff8e4 !important; }
+.chat-panel .cm.teacher p { background: rgba(255,196,70,.2) !important; border-color: #e8b83a !important; color: #ffe7b0 !important; }
+.chat-panel .cm.teacher small { color: #f3c24a !important; }
+.chat-panel .cm.sys { background: rgba(216,180,106,.16) !important; color: #f3dc9e !important; border: 1px solid rgba(216,180,106,.35); }
+.chat-panel .chat-form { background: rgba(0,0,0,.22) !important; border-top-color: rgba(216,180,106,.35) !important; }
+.chat-panel .chat-form input { background: #fffaf0 !important; color: #2a1a0c !important; }
+.chat-panel .chat-note { background: rgba(0,0,0,.22) !important; color: var(--tx3) !important; }

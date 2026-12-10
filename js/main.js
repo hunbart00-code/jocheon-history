@@ -1,25 +1,25 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612102130';
-import { G } from './game.js?v=202612102130';
-import * as UI from './ui.js?v=202612102130';
-import { ctx } from './ui.js?v=202612102130';
-import { Renderer } from './render.js?v=202612102130';
-import * as S from './sprites.js?v=202612102130';
-import * as E from './economy.js?v=202612102130';
-import { B, D } from './data-buildings.js?v=202612102130';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612102130';
-import { sync } from './sync.js?v=202612102130';
-import { preloadImages, uiImages } from './images.js?v=202612102130';
-import { initSocial } from './social.js?v=202612102130';
-import { eraIntro } from './cinema.js?v=202612102130';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612102130';
-import * as Title from './title.js?v=202612102130';
-import * as FS from './fullscreen.js?v=202612102130';
-import { startRoom } from './room.js?v=202612102130';
-import { openField } from './field.js?v=202612102130';
-import { openSide } from './side.js?v=202612102130';
+import * as GM from './game.js?v=202612102141';
+import { G } from './game.js?v=202612102141';
+import * as UI from './ui.js?v=202612102141';
+import { ctx } from './ui.js?v=202612102141';
+import { Renderer } from './render.js?v=202612102141';
+import * as S from './sprites.js?v=202612102141';
+import * as E from './economy.js?v=202612102141';
+import { B, D } from './data-buildings.js?v=202612102141';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612102141';
+import { sync } from './sync.js?v=202612102141';
+import { preloadImages, uiImages } from './images.js?v=202612102141';
+import { initSocial } from './social.js?v=202612102141';
+import { eraIntro } from './cinema.js?v=202612102141';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612102141';
+import * as Title from './title.js?v=202612102141';
+import * as FS from './fullscreen.js?v=202612102141';
+import { startRoom } from './room.js?v=202612102141';
+import { openField } from './field.js?v=202612102141';
+import { openSide } from './side.js?v=202612102141';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');

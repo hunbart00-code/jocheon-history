@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612102130';
-import * as GM from './game.js?v=202612102130';
-import { G } from './game.js?v=202612102130';
-import * as S from './sprites.js?v=202612102130';
-import { VERSION } from './mode.js?v=202612102130';
-import * as Q from './quiz.js?v=202612102130';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612102130';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612102130';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612102130';
-import { HEROES, H } from './data-heroes.js?v=202612102130';
-import { TECHS, T } from './data-techs.js?v=202612102130';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612102130';
-import { QZ } from './data-quizzes.js?v=202612102130';
-import { sync } from './sync.js?v=202612102130';
-import { preloadEra, eraIntro } from './cinema.js?v=202612102130';
-import { HISTORY } from './data-events.js?v=202612102130';
-import { playStory } from './story.js?v=202612102130';
-import { runWar } from './battle.js?v=202612102130';
-import { runDuel } from './diplo.js?v=202612102130';
-import { runDefense } from './defense.js?v=202612102130';
-import { runTrade } from './trade.js?v=202612102130';
-import { modeIntro } from './howto.js?v=202612102130';
-import { imageSrc } from './images.js?v=202612102130';
-import { Renderer } from './render.js?v=202612102130';
-import { startRoom, EMOTES, OX } from './room.js?v=202612102130';
+import * as E from './economy.js?v=202612102141';
+import * as GM from './game.js?v=202612102141';
+import { G } from './game.js?v=202612102141';
+import * as S from './sprites.js?v=202612102141';
+import { VERSION } from './mode.js?v=202612102141';
+import * as Q from './quiz.js?v=202612102141';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612102141';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612102141';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612102141';
+import { HEROES, H } from './data-heroes.js?v=202612102141';
+import { TECHS, T } from './data-techs.js?v=202612102141';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612102141';
+import { QZ } from './data-quizzes.js?v=202612102141';
+import { sync } from './sync.js?v=202612102141';
+import { preloadEra, eraIntro } from './cinema.js?v=202612102141';
+import { HISTORY } from './data-events.js?v=202612102141';
+import { playStory } from './story.js?v=202612102141';
+import { runWar } from './battle.js?v=202612102141';
+import { runDuel } from './diplo.js?v=202612102141';
+import { runDefense } from './defense.js?v=202612102141';
+import { runTrade } from './trade.js?v=202612102141';
+import { modeIntro } from './howto.js?v=202612102141';
+import { imageSrc } from './images.js?v=202612102141';
+import { Renderer } from './render.js?v=202612102141';
+import { startRoom, EMOTES, OX } from './room.js?v=202612102141';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -870,7 +870,7 @@ export function updateNews(auto = false) {
     <div class="up-foot"><span class="muted">히스토리 빌더 v${VERSION}</span><span style="flex:1"></span>
       <button class="btn gray" data-close>닫기</button>${s ? `<button class="btn gold" id="upSide">외전 보러 가기 ▶</button>` : ''}</div></div>`, 'up-sheet');
   sfx('fanfare');
-  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612102130').then(m => m.openSide()); };
+  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612102141').then(m => m.openSide()); };
 }
 // 업데이트 뒤 처음 들어왔을 때: 다른 창·장면이 다 닫히면 한 번 띄워요
 export function maybeUpdateNews() {
