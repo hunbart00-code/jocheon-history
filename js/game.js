@@ -2,18 +2,18 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612101804';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612101804';
-import { B, D, WONDER } from './data-buildings.js?v=202612101804';
-import { H } from './data-heroes.js?v=202612101804';
-import { T } from './data-techs.js?v=202612101804';
-import { R, RELICS } from './data-relics.js?v=202612101804';
-import { sync } from './sync.js?v=202612101804';
-import { TEACHER_MODE, INF } from './mode.js?v=202612101804';
-import { badWord } from './badwords.js?v=202612101804';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612101804';
-import { FLAGS } from './sprites.js?v=202612101804';
-import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612101804';
+import * as E from './economy.js?v=202612102130';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612102130';
+import { B, D, WONDER } from './data-buildings.js?v=202612102130';
+import { H } from './data-heroes.js?v=202612102130';
+import { T } from './data-techs.js?v=202612102130';
+import { R, RELICS } from './data-relics.js?v=202612102130';
+import { sync } from './sync.js?v=202612102130';
+import { TEACHER_MODE, INF } from './mode.js?v=202612102130';
+import { badWord } from './badwords.js?v=202612102130';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612102130';
+import { FLAGS } from './sprites.js?v=202612102130';
+import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612102130';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
@@ -480,6 +480,7 @@ export function sideWin(id, score = 0, stars = 1) {
   const s = G.s, x = SD[id]; if (!x || !sideOpen(id)) return null;
   s.side ||= { done: {}, best: {} }; s.side.done ||= {}; s.side.best ||= {}; s.side.stars ||= {};
   s.side.best[id] = Math.max(s.side.best[id] || 0, score | 0); s.side.stars[id] = Math.max(s.side.stars[id] || 0, stars | 0);
+  if (s.side.run) delete s.side.run[id];
   if (s.side.done[id]) { save('side'); return { again: true }; }
   s.side.done[id] = Date.now();
   const r = sideReward(id); s.kp += r.kp; s.gold += r.gold; s.fame += r.fame;
@@ -490,6 +491,17 @@ export function sideWin(id, score = 0, stars = 1) {
   emit('side', { id, ...r });
   return { ...r, hero: x.hero, newHero, relic };
 }
+// v2.7.2 단계 진행 (중간에 나가면 다음에 이어서)
+export const sideRun = id => G.s?.side?.run?.[id] || null;
+export function sideRunReset(id) { const s = G.s; if (s?.side?.run) { delete s.side.run[id]; save('side'); } }
+export function sideStageWin(id, i, score = 0, stars = 1) {
+  const s = G.s; s.side ||= { done: {}, best: {} }; s.side.run ||= {}; s.side.sbest ||= {};
+  const r = s.side.run[id] ||= { at: 0, scores: [], stars: [] };
+  r.scores[i] = score | 0; r.stars[i] = stars | 0; r.at = Math.max(r.at, i + 1);
+  (s.side.sbest[id] ||= [])[i] = Math.max(s.side.sbest[id][i] || 0, score | 0);
+  save('side'); return r;
+}
+export const sideStageBest = (id, i) => G.s?.side?.sbest?.[id]?.[i] || 0;
 export function sidePlayed(id) { const s = G.s; s.side ||= { done: {}, best: {} }; s.side.tries ||= {}; s.side.tries[id] = (s.side.tries[id] || 0) + 1; save('side'); return s.side.tries[id]; }
 // 선생님 시험: 사건을 바로 통과 (앞 사건도 함께 통과) — 마지막 사건이면 진짜 시대 돌파 장면까지 이어져요
 export function teacherPass(id) {

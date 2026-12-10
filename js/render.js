@@ -1,12 +1,12 @@
 // =============================================================
 //  아이소메트릭 마을 렌더러 (캔버스) — 카메라·확대·클릭 판정·애니메이션
 // =============================================================
-import * as S from './sprites.js?v=202612101804';
-import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612101804';
-import { B, D } from './data-buildings.js?v=202612101804';
-import { H } from './data-heroes.js?v=202612101804';
-import { ERAS } from './data-config.js?v=202612101804';
-import { imageSrc } from './images.js?v=202612101804';
+import * as S from './sprites.js?v=202612102130';
+import { GRID, activeOffset, occupancy, synergyInfo, isActiveTile } from './economy.js?v=202612102130';
+import { B, D } from './data-buildings.js?v=202612102130';
+import { H } from './data-heroes.js?v=202612102130';
+import { ERAS } from './data-config.js?v=202612102130';
+import { imageSrc } from './images.js?v=202612102130';
 // 우주·외계 시대 하늘 그림 (img/era/sky_space, sky_alien) — 필요할 때만 받아요
 const SKY = {};
 function skyImg(theme) {

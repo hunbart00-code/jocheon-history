@@ -2127,3 +2127,12 @@ img, canvas, .cin-slide, .tr-map { image-rendering: auto !important; }
 .sg-rbtn { display: flex; gap: 0.8em; justify-content: center; margin-top: 0.3em; }
 .sg-rbtn .btn9 { font-size: 1.35em; min-width: 7em; }
 .sd-st { font-style: normal; color: #ffd24a; letter-spacing: -0.05em; }
+/* v2.7.2 외전 3단계 */
+.sd-stg { list-style: none; margin: 0.2em 0 0.4em; padding: 0; display: flex; flex-direction: column; gap: 0.25em; }
+.sd-stg li { display: flex; align-items: center; gap: 0.5em; font-family: 'Jua', sans-serif; font-size: 1.02em; color: #d8cdb4; min-width: 0; }
+.sd-stg li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sd-stg li i { flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.85em; background: rgba(255,255,255,.1); border: 2px solid rgba(227,194,122,.6); color: #f2e6c8; }
+.sd-stg li.ok { color: #bfe8a0; } .sd-stg li.ok i { background: #5a8a3a; border-color: #bfe8a0; color: #fff; }
+.sd-stg li.now { color: #ffe27a; } .sd-stg li.now i { background: #b5432f; border-color: #ffd24a; color: #fff; animation: pulse 1.2s infinite; }
+.sd-btns { display: flex; gap: 0.5em; }
+.sd-tot { text-align: center; font-family: 'Jua', sans-serif; font-size: 1.4em; color: #ffd24a; margin: 0 0 0.4em; } .sd-tot b { color: #fff8e4; font-weight: normal; margin-left: 0.4em; }

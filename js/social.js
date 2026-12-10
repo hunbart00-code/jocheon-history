@@ -3,18 +3,18 @@
 //   전쟁 흐름: 공격 쪽 준비(주민·위인·퀴즈) → 선전포고 → 수비 쪽 ‘전쟁할까요?’
 //            → 거절 또는 수락 → 수비 쪽 준비 → 결과(양쪽이 각자 자기 마을에 반영)
 // =============================================================
-import { badWord } from './badwords.js?v=202612101804';
-import * as E from './economy.js?v=202612101804';
-import * as GM from './game.js?v=202612101804';
-import { G } from './game.js?v=202612101804';
-import * as S from './sprites.js?v=202612101804';
-import * as Q from './quiz.js?v=202612101804';
-import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612101804';
-import { sfx } from './audio.js?v=202612101804';
-import { ERAS, BAL } from './data-config.js?v=202612101804';
-import { H } from './data-heroes.js?v=202612101804';
-import { sync } from './sync.js?v=202612101804';
-import { fieldWars } from './field.js?v=202612101804';
+import { badWord } from './badwords.js?v=202612102130';
+import * as E from './economy.js?v=202612102130';
+import * as GM from './game.js?v=202612102130';
+import { G } from './game.js?v=202612102130';
+import * as S from './sprites.js?v=202612102130';
+import * as Q from './quiz.js?v=202612102130';
+import { ctx, kit, toast, openModal, closeModal, modalOpen, updateHud, avatarURL, isQuizBusy } from './ui.js?v=202612102130';
+import { sfx } from './audio.js?v=202612102130';
+import { ERAS, BAL } from './data-config.js?v=202612102130';
+import { H } from './data-heroes.js?v=202612102130';
+import { sync } from './sync.js?v=202612102130';
+import { fieldWars } from './field.js?v=202612102130';
 
 const $ = id => document.getElementById(id);
 const { head, icon, esc, F } = kit;
@@ -488,6 +488,14 @@ async function sendChat(e) {
 export function sendSys(text) { if (!sync.enabled || !G.s || G.s.teacher) return; sync.sendChat(G.s, text.slice(0, 80), 'sys').catch(e => console.warn(e)); }
 // 채팅 알림에 쓰는 이름: 국호(이름)
 export const whoOf = s => s?.founded && s.nation ? `${s.nation}(${s.name})` : s?.name || '';
+// 받침이 있으면 앞, 없으면 뒤 (을/를 · 이/가)
+const josa = (w, a, b) => { const ch = [...String(w)].reverse().find(c => c >= '가' && c <= '힣'); return ch && (ch.charCodeAt(0) - 0xAC00) % 28 ? a : b; };
+// v2.7.2 외전을 처음 깼을 때 · 별 3개를 처음 받았을 때 반 채팅에 알려요
+ctx.onSideWin = (x, first, stars, prev) => {
+  const s = G.s, who = whoOf(s), hn = H[x.hero]?.name || '';
+  if (first) sendSys(`📜 ${who}이(가) 외전 「${x.name}」${josa(x.name, '을', '를')} 깨고 숨은 인물 ${hn}${josa(hn, '을', '를')} 만났어요!`);
+  else if (stars >= 3 && prev < 3) sendSys(`⭐ ${who}이(가) 외전 「${x.name}」에서 별 3개를 받았어요!`);
+};
 ctx.onEraWin = () => { const s = G.s; sendSys(s.completed ? `🎉 ${whoOf(s)}이(가) 모든 시대를 돌파해 역사를 완성했어요!` : `🎉 ${whoOf(s)}이(가) ${s.era}단계 ${ERAS[s.era].name}로 돌파했어요!`); };
 
 export function initSocial() {
