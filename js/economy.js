@@ -1,12 +1,12 @@
 // =============================================================
 //  경제 엔진 — 순수 계산 함수 모음 (게임과 밸런스 시뮬레이터가 함께 사용)
 // =============================================================
-import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612102141';
-import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612102141';
-import { H } from './data-heroes.js?v=202612102141';
-import { T } from './data-techs.js?v=202612102141';
-import { RELICS, R } from './data-relics.js?v=202612102141';
-import { HISTORY } from './data-events.js?v=202612102141';
+import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612110855';
+import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612110855';
+import { H } from './data-heroes.js?v=202612110855';
+import { T } from './data-techs.js?v=202612110855';
+import { RELICS, R } from './data-relics.js?v=202612110855';
+import { HISTORY } from './data-events.js?v=202612110855';
 
 export const GRID = 10;   // v1.7: 8 → 10 (예전 저장의 건물 좌표는 game.js migrate 에서 +1 옮겨요)
 
@@ -45,8 +45,9 @@ export function newState(profile = {}) {
     nextNewsAt: now + 2 * 60 * 1000,   // v2.0: 다음 소식 이벤트 시각
     daily: { date: '', crisisHelps: 0, cheers: 0, wars: 0 },
     stats: { solved: 0, correct: 0, wrong: {}, playSec: 0, eraTimes: {}, subj: { math: 0, eng: 0, hist: 0 } },
-    subj: 'math',           // 퀴즈 과목 (v2.6부터 5학년 수학만)
+    subj: 'math',           // 퀴즈 과목 (v2.6 5학년 수학 · v2.8부터 영어 섞음)
     mathBase: 0, mathBaseEra: 1,   // 이번 단계 수학 정답 수를 세는 기준
+    engBase: 0, engBaseEra: 1,     // 이번 단계 영어 정답 수를 세는 기준
     grid: 10,
     tutorial: 0,
     completed: false,
@@ -327,10 +328,11 @@ export function checkCond(s, c, syn = synergyInfo(s)) {
     case 'boss': return { cur: Object.values(s.bossWins).reduce((a, v) => a + v, 0), need: c.n };
     case 'wonder': return { cur: s.wonderStage, need: c.stage };
     case 'subj': return { cur: (s.stats.subj?.math || 0) + (s.stats.subj?.eng || 0), need: c.n };
-    case 'subjEra': {   // 이번 단계에 들어온 뒤 맞힌 수학 문제
-      const tot = s.stats.subj?.math || 0;
+    case 'subjEra': {   // 이번 단계에 들어온 뒤 맞힌 수학·영어 문제
+      const tot = s.stats.subj?.math || 0, te = s.stats.subj?.eng || 0;
       if (s.mathBaseEra !== s.era) { s.mathBaseEra = s.era; s.mathBase = tot; }
-      return { cur: Math.max(0, tot - (s.mathBase || 0)), need: c.n };
+      if (s.engBaseEra !== s.era) { s.engBaseEra = s.era; s.engBase = te; }   // v2.8: 영어는 이 단계에서 처음 센 때부터
+      return { cur: Math.max(0, tot - (s.mathBase || 0)) + Math.max(0, te - (s.engBase || 0)), need: c.n };
     }
     case 'power': return { cur: powerTitles(s).length, need: c.n };
     case 'hist': { const L = (HISTORY[s.era] || []).filter(e => !e.last); return { cur: L.filter(e => s.histDone?.[e.id]).length, need: L.length }; }

@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612102141';
-import * as GM from './game.js?v=202612102141';
-import { G } from './game.js?v=202612102141';
-import * as S from './sprites.js?v=202612102141';
-import { VERSION } from './mode.js?v=202612102141';
-import * as Q from './quiz.js?v=202612102141';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612102141';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612102141';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612102141';
-import { HEROES, H } from './data-heroes.js?v=202612102141';
-import { TECHS, T } from './data-techs.js?v=202612102141';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612102141';
-import { QZ } from './data-quizzes.js?v=202612102141';
-import { sync } from './sync.js?v=202612102141';
-import { preloadEra, eraIntro } from './cinema.js?v=202612102141';
-import { HISTORY } from './data-events.js?v=202612102141';
-import { playStory } from './story.js?v=202612102141';
-import { runWar } from './battle.js?v=202612102141';
-import { runDuel } from './diplo.js?v=202612102141';
-import { runDefense } from './defense.js?v=202612102141';
-import { runTrade } from './trade.js?v=202612102141';
-import { modeIntro } from './howto.js?v=202612102141';
-import { imageSrc } from './images.js?v=202612102141';
-import { Renderer } from './render.js?v=202612102141';
-import { startRoom, EMOTES, OX } from './room.js?v=202612102141';
+import * as E from './economy.js?v=202612110855';
+import * as GM from './game.js?v=202612110855';
+import { G } from './game.js?v=202612110855';
+import * as S from './sprites.js?v=202612110855';
+import { VERSION } from './mode.js?v=202612110855';
+import * as Q from './quiz.js?v=202612110855';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612110855';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612110855';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612110855';
+import { HEROES, H } from './data-heroes.js?v=202612110855';
+import { TECHS, T } from './data-techs.js?v=202612110855';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612110855';
+import { QZ } from './data-quizzes.js?v=202612110855';
+import { sync } from './sync.js?v=202612110855';
+import { preloadEra, eraIntro } from './cinema.js?v=202612110855';
+import { HISTORY } from './data-events.js?v=202612110855';
+import { playStory } from './story.js?v=202612110855';
+import { runWar } from './battle.js?v=202612110855';
+import { runDuel } from './diplo.js?v=202612110855';
+import { runDefense } from './defense.js?v=202612110855';
+import { runTrade } from './trade.js?v=202612110855';
+import { modeIntro } from './howto.js?v=202612110855';
+import { imageSrc } from './images.js?v=202612110855';
+import { Renderer } from './render.js?v=202612110855';
+import { startRoom, EMOTES, OX } from './room.js?v=202612110855';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -188,7 +188,7 @@ function goal() {
     if (c.type === 'maxLv') return [`건물 ${c.need}채를 Lv.${c.lv}까지 올려요 (${c.cur}/${c.need})`, 'shop'];
     if (c.type === 'synergy') return [`관련 있는 건물을 붙여 시너지 ${c.need}쌍을 만들어요 (${c.cur}/${c.need})`, 'conds'];
     if (c.type === 'boss') return ['퀴즈 → 보스전에서 침략을 막아요!', 'quiz'];
-    if (c.type === 'subj' || c.type === 'subjEra') return [`퀴즈에서 수학 문제를 맞혀요 (${c.cur}/${c.need})`, 'quiz'];
+    if (c.type === 'subj' || c.type === 'subjEra') return [`퀴즈에서 수학·영어 문제를 맞혀요 (${c.cur}/${c.need})`, 'quiz'];
     if (c.type === 'wonder') return [s.wonder ? `대역사 공사를 이어 가요 (${s.wonderStage}/5)` : '대역사 부지를 정하고 공사를 시작해요', 'wonder'];
     if (c.type === 'power') {
       const p = E.powerStats(s), need = E.powerNeed(s), k = E.BRANCHES.slice().sort((a, z) => p[z] - p[a])[0];
@@ -845,7 +845,7 @@ export function worldNotice(text) {
 }
 
 // 업데이트 소식 — 첫 화면 ‘새 소식’ 단추 · 업데이트 뒤 처음 들어오면 한 번 저절로 떠요
-export const UPDATE_ID = 'v2.7.2';
+export const UPDATE_ID = 'v2.8.0';
 const SIDE_HEROES = ['h_ungnyeo', 'h_ondal', 'h_kimdaeseong', 'h_sugi', 'h_bakyeon', 'h_kimmandeok', 'h_leejongil', 'h_leetaeseok', 'h_mir', 'h_ari'];
 export function newsModal() { updateNews(false); }
 export function updateNews(auto = false) {
@@ -862,15 +862,15 @@ export function updateNews(auto = false) {
       <div class="up-htxt"><img class="up-scroll" src="${scroll}" alt=""><div><em>새 단장</em><b>외전</b><span>시대마다 숨은 역사 이야기 10편 · 미니게임 30개</span></div></div>
     </div>
     <ul class="news-list up-list">
+      ${row(icon('book'), '영어 문제 추가', '퀴즈에 5학년 영어 1~5단원이 섞여 나와요')}
       ${row(icon('star'), '외전이 3단계로', '외전마다 게임 3개 · 새 그림 · 더 어려워졌어요')}
       ${row(icon('chat'), '외전을 깨면 채팅에 알림', '숨은 인물을 만나면 반 친구들에게 알려요')}
       ${row(`<span class="up-sil">${sil.slice(0, 5).map(u => `<img src="${u}" alt="">`).join('')}</span>`, '숨은 인물 10명', '외전을 깨면 함께해요')}
-      ${row(icon('war'), '역사 사건 유리함 +15%', '그 시대 외전을 깨면 사건이 쉬워져요')}
           </ul>
     <div class="up-foot"><span class="muted">히스토리 빌더 v${VERSION}</span><span style="flex:1"></span>
       <button class="btn gray" data-close>닫기</button>${s ? `<button class="btn gold" id="upSide">외전 보러 가기 ▶</button>` : ''}</div></div>`, 'up-sheet');
   sfx('fanfare');
-  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612102141').then(m => m.openSide()); };
+  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612110855').then(m => m.openSide()); };
 }
 // 업데이트 뒤 처음 들어왔을 때: 다른 창·장면이 다 닫히면 한 번 띄워요
 export function maybeUpdateNews() {
@@ -989,7 +989,7 @@ export function openQuizMenu() {
   const s = G.s;
   const taLeft = Math.max(0, s.taReadyAt - Date.now()), bossLeft = Math.max(0, s.bossReadyAt - Date.now());
   const mmss = ms => `${Math.floor(ms / 60000)}분 ${Math.floor(ms % 60000 / 1000)}초`;
-  openModal(`${head('수학 퀴즈', 'book')}<div class="sh-body">
+  openModal(`${head('수학·영어 퀴즈', 'book')}<div class="sh-body">
     <div class="modes">
     <button class="mode m1" id="mNormal">${icon('book')}<h3>일반 탐구 퀴즈</h3><p>3연속 정답 KP 1.5배, 5연속이면 피버! 엽전 2배</p><span class="state">문제당 기본 ${F(E.baseKp(s, G.mods))} KP</span></button>
     <button class="mode m2" id="mTA" ${taLeft ? 'disabled' : ''}>${icon('clock')}<h3>60초 타임어택</h3><p>60초 동안 O/X와 단답형을 빠르게! 맞힌 만큼 KP와 엽전을 왕창</p><span class="state">${taLeft ? mmss(taLeft) + ' 뒤 가능' : '지금 도전 가능!'}</span></button>
