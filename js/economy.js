@@ -1,12 +1,12 @@
 // =============================================================
 //  경제 엔진 — 순수 계산 함수 모음 (게임과 밸런스 시뮬레이터가 함께 사용)
 // =============================================================
-import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612110855';
-import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612110855';
-import { H } from './data-heroes.js?v=202612110855';
-import { T } from './data-techs.js?v=202612110855';
-import { RELICS, R } from './data-relics.js?v=202612110855';
-import { HISTORY } from './data-events.js?v=202612110855';
+import { ERAS, BAL, EXPAND, MAX_ERA, AFFINITY } from './data-config.js?v=202612111305';
+import { B, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612111305';
+import { H } from './data-heroes.js?v=202612111305';
+import { T } from './data-techs.js?v=202612111305';
+import { RELICS, R } from './data-relics.js?v=202612111305';
+import { HISTORY } from './data-events.js?v=202612111305';
 
 export const GRID = 10;   // v1.7: 8 → 10 (예전 저장의 건물 좌표는 game.js migrate 에서 +1 옮겨요)
 

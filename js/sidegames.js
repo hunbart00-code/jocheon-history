@@ -5,10 +5,10 @@
 //   그림은 모두 img/side/ (제미나이) · 없으면 그 자리만 비워요
 //   runSideGame(sd, { heroImg, coach, best, auto }) → Promise<{ win, score, stars, quit }>
 // =============================================================
-import { sfx, note, preloadSfx, music, soundOn } from './audio.js?v=202612110855';
-import { imageSrc } from './images.js?v=202612110855';
-import * as J from './juice.js?v=202612110855';
-import { FX, vignette } from './fx.js?v=202612110855';
+import { sfx, note, preloadSfx, music, soundOn } from './audio.js?v=202612111305';
+import { imageSrc } from './images.js?v=202612111305';
+import * as J from './juice.js?v=202612111305';
+import { FX, vignette } from './fx.js?v=202612111305';
 
 const W = 960, H = 540, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -433,10 +433,18 @@ function gTarget(c) {
   };
   const posOf = t => t.k === 'rider' ? { x: t.x + t.dir * 54, y: t.y - 106 } : { x: t.x, y: t.y };
   const BOW = { x: 230, y: H - 196 };
-  const shoot = (x, y) => { if (cool > 0) return; cool = 0.45; drawT = 0.2; sfx('arrow'); arrows.push({ x0: BOW.x, y0: BOW.y, x1: x + wind * 0.45, y1: y, t: 0, T: 0.3 }); };
+  const WK = 0.45, live = t => t && !t.gone && !t.scored;
+  // 누른 순간 빨간 점(바람만큼 밀린 곳) 아래 있던 과녁에 화살이 따라가 꽂혀요 — 움직이는 과녁을 미리 앞질러 쏠 필요 없음
+  const under = (x, y, pad = 4) => { let hit = null, best = 1e9; for (const t of tg) { if (!live(t)) continue; const p = posOf(t), d = Math.hypot(p.x - x, p.y - y); if (d < t.r + pad && d < best) { best = d; hit = t; } } return hit ? { t: hit, d: best } : null; };
+  const shoot = (x, y) => {
+    if (cool > 0) return; cool = 0.45; drawT = 0.2; sfx('arrow');
+    const lx = x + wind * WK, u = under(lx, y), p = u && posOf(u.t);
+    arrows.push({ x0: BOW.x, y0: BOW.y, x1: lx, y1: y, t: 0, T: 0.3, tg: u?.t, d: u?.d, off: u ? { x: lx - p.x, y: y - p.y } : null });
+  };
   const land = a => {
     let hit = null, best = 1e9, bp = null;
-    for (const t of tg) { if (t.gone || t.scored) continue; const p = posOf(t), d = Math.hypot(p.x - a.x1, p.y - a.y1); if (d < t.r + 6 && d < best) { best = d; hit = t; bp = p; } }
+    if (a.tg) { if (!live(a.tg)) { c.fx.dust(a.x1, a.y1, 3, 'rgba(240,230,200,.6)'); return; } hit = a.tg; best = a.d; bp = posOf(hit); }   // 이미 다른 화살이 맞힌 과녁 — 감점 없음
+    else { const u = under(a.x1, a.y1); if (u) { hit = u.t; best = u.d; bp = posOf(hit); } }
     if (!hit) { c.miss(); c.fx.dust(a.x1, a.y1, 3, 'rgba(240,230,200,.6)'); if (pts > 0) { pts--; c.float(a.x1, a.y1 - 20, '-1', '#ffb0a0', 24); hud(); } return; }
     if (hit.k === 'rider') hit.scored = true; else hit.gone = 0.4; const center = best < hit.r * 0.38;
     const p = hit.k === 'gold' ? 5 : hit.k === 'rider' ? 3 : hit.k === 'gourd' ? 2 : center ? 2 : 1; pts += p;
@@ -447,6 +455,7 @@ function gTarget(c) {
   };
   return {
     comboX: W - 300, comboY: 120,
+    dbg: () => ({ tg: tg.map(t => ({ k: t.k, r: t.r, gone: t.gone, scored: t.scored, v: t.v, ...posOf(t) })), wind, aim: { ...aim }, cool, pts }),   // 점검용
     start() { hud(); },
     stars: () => { const top = Math.max(...riv.map(r => r.s)); return pts - top >= 12 ? 3 : pts - top >= 6 ? 2 : 1; },
     move(x, y) { aim.x = x; aim.y = y; },
@@ -455,9 +464,8 @@ function gTarget(c) {
     bot() {
       if (cool > 0) return;
       const t = tg.filter(q => !q.gone).map(q => ({ q, p: posOf(q) })).filter(o => !o.q.scored && o.p.x > 60 && o.p.x < W - 60 && o.p.y > 40).sort((a, b) => ORD[a.q.k] - ORD[b.q.k])[0];
-      if (!t) return; const T = 0.3, q = t.q; let lx = t.p.x, ly = t.p.y;
-      if (q.k === 'gold') { lx += q.vx * T; ly += q.vy * T + 0.5 * 700 * T * T; } else if (q.k === 'gourd') { const ph = q.ph + q.w * T; lx = q.px + Math.sin(ph) * q.len * 0.6; ly = q.py + q.len - Math.abs(Math.sin(ph)) * 18; } else lx += (q.v || 0) * T;
-      aim.x = lx - wind * 0.45; aim.y = ly; shoot(aim.x, aim.y);
+      if (!t) return;
+      aim.x = t.p.x - wind * WK; aim.y = t.p.y; shoot(aim.x, aim.y);
     },
     update(dt, over) {
       cool = Math.max(0, cool - dt); drawT = Math.max(0, drawT - dt);
@@ -476,7 +484,7 @@ function gTarget(c) {
         if (t.gone) t.gone -= dt;
       }
       tg = tg.filter(t => !(typeof t.gone === 'number' && t.gone <= 0) && t.x > -200 && t.x < W + 200 && t.y < H + 80);
-      for (const a of arrows) { a.t += dt; if (a.t >= a.T && !a.done) { a.done = true; if (!over) land(a); } }
+      for (const a of arrows) { if (a.tg && !a.done && live(a.tg)) { const p = posOf(a.tg); a.x1 = p.x + a.off.x; a.y1 = p.y + a.off.y; } a.t += dt; if (a.t >= a.T && !a.done) { a.done = true; if (!over) land(a); } }
       arrows = arrows.filter(a => a.t < a.T + 0.5);
       if (Math.floor(S.t * 2) !== Math.floor((S.t - dt) * 2)) hud();
     },
@@ -498,15 +506,19 @@ function gTarget(c) {
       // 조준점
       g.save(); g.translate(aim.x, aim.y); const rr = 22 + cool * 30; g.strokeStyle = cool > 0 ? 'rgba(255,255,255,.5)' : '#fff6c8'; g.lineWidth = 3;
       g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.stroke(); for (let s = 0; s < 4; s++) { g.save(); g.rotate(s * Math.PI / 2); g.beginPath(); g.moveTo(rr - 8, 0); g.lineTo(rr + 10, 0); g.stroke(); g.restore(); }
-      g.fillStyle = '#ff5a40'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); g.restore();
+      const wx = wind * WK;   // 바람이 불면 화살이 꽂힐 빨간 점이 바람 쪽으로 밀려나요
+      if (wx) { g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,120,90,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(wx, 0); g.stroke(); g.setLineDash([]); }
+      g.fillStyle = '#ff5a40'; g.strokeStyle = '#fff6c8'; g.lineWidth = 2; g.beginPath(); g.arc(wx, 0, wx ? 6 : 3, 0, TAU); g.fill(); if (wx) g.stroke(); g.restore();
       // 순위표 (오른쪽)
       const list = [...riv.map(r => ({ n: r.n, s: r.s, im: img[r.im] })), { n: '온달', s: pts, im: c.img.coach, me: true }].sort((a, b) => b.s - a.s || (b.me ? 1 : -1));
-      panel(g, W - 214, 108, 200, 4 * 44 + 16, 0.74);
+      // 순위표 — 과녁이 지나가는 줄(위쪽)을 가리지 않게 오른쪽 아래에 작게
+      const RH = 32, PY = H - 4 * RH - 22;
+      panel(g, W - 204, PY, 190, 4 * RH + 12, 0.74);
       list.forEach((o, i) => {
-        const y = 124 + i * 44; if (o.me) { g.fillStyle = 'rgba(255,214,90,.22)'; rrect(g, W - 208, y - 4, 188, 40, 10); g.fill(); }
-        txt(g, `${i + 1}`, W - 194, y + 16, 22, i === 0 ? '#ffd24a' : '#e8d8b8', 'center', null);
-        if (o.im) { g.save(); g.beginPath(); g.arc(W - 160, y + 16, 16, 0, TAU); g.clip(); g.drawImage(o.im, W - 176, y, 32, 32); g.restore(); }
-        txt(g, o.n, W - 136, y + 16, 17, o.me ? '#ffe7b0' : '#f4ecd8', 'left', null); txt(g, `${o.s}`, W - 30, y + 16, 20, '#fff8e4', 'right', null);
+        const y = PY + 6 + i * RH; if (o.me) { g.fillStyle = 'rgba(255,214,90,.22)'; rrect(g, W - 199, y, 180, RH - 2, 8); g.fill(); }
+        txt(g, `${i + 1}`, W - 185, y + RH / 2, 19, i === 0 ? '#ffd24a' : '#e8d8b8', 'center', null);
+        if (o.im) { g.save(); g.beginPath(); g.arc(W - 154, y + RH / 2, 12, 0, TAU); g.clip(); g.drawImage(o.im, W - 166, y + RH / 2 - 12, 24, 24); g.restore(); }
+        txt(g, o.n, W - 136, y + RH / 2, 15, o.me ? '#ffe7b0' : '#f4ecd8', 'left', null); txt(g, `${o.s}`, W - 26, y + RH / 2, 18, '#fff8e4', 'right', null);
       });
     },
   };
