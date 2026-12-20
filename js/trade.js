@@ -3,12 +3,12 @@
 //  항구·시장을 오가며 싸게 사서 비싸게 팔아 기한 안에 목표 자금을 모아요
 //  그림: img/trade/map_{set}.png · img/goods/{id}.png · img/trade/ship_{set}.png (픽셀랩)
 // =============================================================
-import { sfx, preloadSfx } from './audio.js?v=202612201600';
-import { FX } from './fx.js?v=202612201600';
-import { imageSrc } from './images.js?v=202612201600';
-import { unitSet } from './battle.js?v=202612201600';
-import { modeChrome, coach } from './howto.js?v=202612201600';
-import * as J from './juice.js?v=202612201600';
+import { sfx, preloadSfx } from './audio.js?v=202612202000';
+import { FX } from './fx.js?v=202612202000';
+import { imageSrc } from './images.js?v=202612202000';
+import { unitSet } from './battle.js?v=202612202000';
+import { modeChrome, coach } from './howto.js?v=202612202000';
+import * as J from './juice.js?v=202612202000';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -83,10 +83,10 @@
   <section class="card login hidden" id="loginBox">
     <h1>교사 화면</h1>
     <p class="dim" style="margin-top:0">히스토리 빌더 · 선생님 전용</p>
-    <p id="loginMsg">선생님 구글 계정으로 로그인해 주세요.</p>
-    <button class="btn gold" id="btnLogin" style="font-size:18px;padding:10px 22px">구글 계정으로 로그인</button>
-    <button class="btn gray hidden" id="btnLogout2" style="margin-left:6px">다른 계정으로</button>
-    <p class="note">학생은 이 화면을 쓸 수 없어요. Firebase 보안 규칙에 등록된 선생님 계정만 학급을 바꿀 수 있어요.</p>
+    <p id="loginMsg">선생님 비밀번호</p>
+    <input id="pwIn" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="숫자 6자리" style="font-size:22px;width:200px;text-align:center;letter-spacing:6px;padding:8px;border-radius:10px;border:2px solid #c9a46a">
+    <button class="btn gold" id="btnLogin" style="font-size:18px;padding:10px 22px;margin-left:6px">들어가기</button>
+    <button class="btn gray hidden" id="btnLogout2" style="margin-left:6px">로그아웃</button>
   </section>
   <p id="loading" style="color:#ffe9b8;text-align:center;margin-top:20vh;font-family:Jua,sans-serif;font-size:20px">학급 서버에 연결하는 중…</p>
 
@@ -178,6 +178,6 @@
 <div class="bk-modal hidden" id="bkModal"><div class="card bk-card"><h2>저장 기록 — <span id="bkName"></span><button class="btn small gray" style="margin-left:auto" onclick="document.getElementById('bkModal').classList.add('hidden')">닫기</button></h2>
   <p class="note" style="margin-top:0">진행이 갑자기 되돌아간 학생은 여기서 앞선 기록을 골라 되돌릴 수 있어요. 기록은 학생이 ‘저장’ 버튼을 누를 때와 시대를 돌파할 때 남아요.</p>
   <div class="tbl" id="bkBox"></div></div></div>
-<script type="module" src="js/admin.js?v=202612201600"></script>
+<script type="module" src="js/admin.js?v=202612202000"></script>
 </body>
 </html>

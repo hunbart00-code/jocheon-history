@@ -1,16 +1,16 @@
 // =============================================================
-//  교사 화면 (admin.html) — 선생님 구글 계정 전용
+//  교사 화면 (admin.html) — 선생님 비밀번호 6자리 (12/20, 모든 게임 통일)
 //   classes/{학급코드} : paused · notice · maxEra · chatOff · warOff  (학생 게임이 실시간으로 따라요)
 //   villages           : 학생 진도 보기 (읽기만)
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612201600';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612201600';
-import { badWord } from './badwords.js?v=202612201600';
-import { newState } from './economy.js?v=202612201600';
-import { snapshot } from './sync.js?v=202612201600';
-import { BAN } from './mode.js?v=202612201600';
+import { firebaseConfig } from './firebase-config.js?v=202612202000';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612202000';
+import { badWord } from './badwords.js?v=202612202000';
+import { newState } from './economy.js?v=202612202000';
+import { snapshot } from './sync.js?v=202612202000';
+import { BAN } from './mode.js?v=202612202000';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -27,37 +27,68 @@ async function main() {
   F = { ...fs, ...au };
   const fb = app.initializeApp(firebaseConfig);
   db = fs.getFirestore(fb); auth = au.getAuth(fb);
-  $('btnLogin').onclick = async () => {
-    try { await F.signInWithPopup(auth, new F.GoogleAuthProvider()); await enter(); }
-    catch (e) { console.warn(e); $('loginMsg').textContent = e.code === 'auth/popup-blocked' ? '팝업이 막혔어요. 주소창 오른쪽의 팝업 허용을 눌러 주세요.' : '로그인하지 못했어요. 다시 시도해 주세요.'; }
+  $('btnLogin').onclick = pwLogin;
+  $('pwIn').oninput = () => { $('pwIn').value = $('pwIn').value.replace(/\D/g, '').slice(0, 6); };
+  $('pwIn').onkeydown = e => { if (e.key === 'Enter') pwLogin(); };
+  const out = async () => {
+    unsubs.forEach(u => u()); unsubs = [];
+    const u = auth.currentUser;
+    if (u && u.isAnonymous) { try { await F.deleteDoc(F.doc(db, 'tses', u.uid)); } catch (e) { } }
+    else await F.signOut(auth);
+    location.reload();
   };
-  const out = async () => { unsubs.forEach(u => u()); unsubs = []; await F.signOut(auth); location.reload(); };
   $('btnLogout').onclick = out; $('btnLogout2').onclick = out;
   await auth.authStateReady();
   await enter();
 }
 
-let classT = false;   // 다른 학교 반 선생님(그 반만 관리)
+let classT = false;   // 다른 학교 선생님(그 학교 칸만 관리)
+const TK = BAN.home ? 'home' : BAN.cls;   // 선생님 비밀번호 칸
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 async function isTeacher() {
-  try { await F.getDoc(F.doc(db, 'teacher', 'check')); return true; } catch (e) { if (BAN.home) return false; }
-  // 다른 학교: xt/{학교 칸} 문서의 email 이 내 계정이면 그 학교 선생님 (관리자가 등록)
-  try {
-    const u = auth.currentUser, ref = F.doc(db, 'xt', BAN.cls);
-    const s = await F.getDoc(ref);
-    classT = s.exists() && s.data().email === u.email; return classT;
+  const u = auth.currentUser; if (!u) return false;
+  if (!u.isAnonymous) { try { await F.getDoc(F.doc(db, 'teacher', 'check')); return true; } catch (e) { return false; } }
+  try {   // 비밀번호로 들어온 지 12시간 안
+    const s = await F.getDoc(F.doc(db, 'tses', u.uid)); const d = s.exists() ? s.data() : null;
+    const ok = !!d && d.code === TK && d.at && Date.now() - d.at.toMillis() < 12 * 3600e3;
+    classT = ok && !BAN.home; return ok;
   } catch (e) { console.warn(e); return false; }
+}
+let firstPw = null;   // 조천초 처음: 한 번 더
+async function pwLogin() {
+  const pw = $('pwIn').value, msg = t => { $('loginMsg').textContent = t; };
+  if (!/^\d{6}$/.test(pw)) { msg('비밀번호 6자리'); $('pwIn').focus(); return; }
+  $('btnLogin').disabled = true;
+  try {
+    if (!auth.currentUser || !auth.currentUser.isAnonymous) { if (auth.currentUser) await F.signOut(auth); await F.signInAnonymously(auth); }
+    const uid = auth.currentUser.uid, h = await sha('hb:teacher:' + TK + ':' + pw);
+    const set = (await F.getDoc(F.doc(db, 'tkset', TK))).exists();
+    if (!set) {
+      if (!BAN.home) { msg('선생님 계정이 없습니다'); return; }
+      if (firstPw !== pw) { firstPw = pw; $('pwIn').value = ''; msg('한 번 더'); $('pwIn').focus(); return; }
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, 'tkset', TK), { at: Date.now() });
+      b.set(F.doc(db, 'tk', TK + '_' + h), { code: TK, h });
+      await b.commit();
+    }
+    try { await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h, at: F.serverTimestamp() }); }
+    catch (e) { msg('비밀번호가 맞지 않아요'); $('pwIn').value = ''; $('pwIn').focus(); return; }
+    await enter();
+  } catch (e) { console.warn(e); msg('연결하지 못했어요. 다시 시도해 주세요.'); }
+  finally { $('btnLogin').disabled = false; }
 }
 
 async function enter() {
   $('loading').classList.add('hidden');
-  const u = auth.currentUser;
-  if (!u || u.isAnonymous) { $('loginBox').classList.remove('hidden'); return; }
   if (!(await isTeacher())) {
-    $('loginBox').classList.remove('hidden'); $('btnLogout2').classList.remove('hidden');
-    $('loginMsg').innerHTML = `<b>${esc(u.email)}</b>은(는) 선생님 계정으로 등록되어 있지 않아요.`; return;
+    $('loginBox').classList.remove('hidden'); $('pwIn').focus();
+    const u = auth.currentUser;
+    if (u && !u.isAnonymous) $('btnLogout2').classList.remove('hidden');
+    return;
   }
+  const u = auth.currentUser;
   $('loginBox').classList.add('hidden'); $('dash').classList.remove('hidden');
-  $('who').textContent = u.email;
+  $('who').textContent = u.isAnonymous ? (BAN.home ? '조천초' : BAN.s) + ' 선생님' : u.email;
   $('maxEra').innerHTML = ERAS.slice(1).map(e => `<option value="${e.id}">${e.id}단계 ${e.name}${e.id === MAX_ERA ? ' (모두 열기)' : ''}</option>`).join('');
   $('code').value = BAN.home ? (localStorage.getItem('hb.adminClass') || '5-2') : BAN.cls;
   if (classT) {   // 그 반 선생님: 학급 코드 고정, 모든 학급에 걸리는 칸(서버·전체 공지·새 주소)은 숨김

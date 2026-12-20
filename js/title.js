@@ -3,8 +3,8 @@
 //  섬 왼쪽(선사)에서 오른쪽(외계)으로 시대가 흘러요. 길을 걷는 주민은 걸어가며 옷이 바뀌고
 //  마지막엔 별의 문으로 들어가요. 그림은 게임 안 건물·주민 그림을 밤 색으로 물들여 써요.
 // =============================================================
-import * as S from './sprites.js?v=202612201600';
-import { getImage } from './images.js?v=202612201600';
+import * as S from './sprites.js?v=202612202000';
+import { getImage } from './images.js?v=202612202000';
 
 const N = 5;
 const PAST = 'warm', NOW = 'cool', SPACE = 'cool', ALIEN = 'alien';
@@ -497,6 +497,7 @@ export function show(opt = {}) {
       <button class="t-ic" data-act="news" aria-label="새 소식" title="새 소식">${SVG.news}</button>
       <button class="t-ic ${opt.soundOn ? '' : 'muted'}" data-act="sound" aria-label="배경 음악" title="배경 음악">${SVG.sound}</button>
       <button class="t-ic" data-act="full" aria-label="전체 화면" title="전체 화면">${SVG.full}</button>
+      <button class="t-ic" data-act="teacher" aria-label="선생님" title="선생님"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 1.5 9 12 14l10.5-5z" fill="currentColor"/><path d="M6 11.3v4.4c0 1.8 2.7 3.3 6 3.3s6-1.5 6-3.3v-4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21 9.5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
     <div class="t-bar"><i class="t-dot wait" id="tDot"></i><img class="t-av hidden" id="tAv" alt=""><span class="t-who" id="tWho">학급 서버에 연결하는 중…</span><button class="t-chg" id="tChg" type="button">내 정보 <b>❯</b></button></div>
     <button class="t-start" id="tStart" type="button"><span id="tStartLb">게임 시작</span></button>`;
@@ -542,6 +543,7 @@ export function show(opt = {}) {
     if (act === 'news') opt.onNews?.();
     if (act === 'sound') { soundOn = !soundOn; b.classList.toggle('muted', !soundOn); opt.onSound?.(soundOn); }
     if (act === 'full') opt.onFull?.();
+    if (act === 'teacher') location.href = 'admin.html';
   });
   if (opt.hideFull) root.querySelector('[data-act="full"]').remove();
   return ctl;
