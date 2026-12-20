@@ -76,8 +76,8 @@ async function pwLogin() {
     }
     try { await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h, at: F.serverTimestamp() }); }
     catch (e) { msg('비밀번호가 맞지 않아요'); $('pwIn').value = ''; $('pwIn').focus(); return; }
-    if (set && pw === TPW.INIT) {   // 새 확인값 만들기 → 접속을 새 확인값으로 → 예전 확인값 지우기
-      use = await TPW.ask(); const h2 = await sha('hb:teacher:' + TK + ':' + use);
+    if (set && pw === TPW.INIT && (use = await TPW.ask()) !== pw) {   // 새 확인값 만들기 → 접속을 새 확인값으로 → 예전 확인값 지우기 (같은 번호면 건너뜀)
+      const h2 = await sha('hb:teacher:' + TK + ':' + use);
       await F.setDoc(F.doc(db, 'tk', TK + '_' + h2), { code: TK, h: h2 });
       await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h: h2, at: F.serverTimestamp() });
       await F.deleteDoc(F.doc(db, 'tk', TK + '_' + h));
