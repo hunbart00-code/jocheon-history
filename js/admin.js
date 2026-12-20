@@ -5,12 +5,12 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612201300';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612201300';
-import { badWord } from './badwords.js?v=202612201300';
-import { newState } from './economy.js?v=202612201300';
-import { snapshot } from './sync.js?v=202612201300';
-import { BAN } from './mode.js?v=202612201300';
+import { firebaseConfig } from './firebase-config.js?v=202612201400';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612201400';
+import { badWord } from './badwords.js?v=202612201400';
+import { newState } from './economy.js?v=202612201400';
+import { snapshot } from './sync.js?v=202612201400';
+import { BAN } from './mode.js?v=202612201400';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -42,7 +42,7 @@ async function isTeacher() {
   try { await F.getDoc(F.doc(db, 'teacher', 'check')); return true; } catch (e) { if (BAN.home) return false; }
   // 다른 반: xt/{반} 문서의 email 이 내 계정이면 그 반 선생님. 아직 없으면 선생님 주소(&t=1)로 처음 들어온 계정이 등록
   try {
-    const u = auth.currentUser, ref = F.doc(db, 'xt', BAN.key);
+    const u = auth.currentUser, ref = F.doc(db, 'xt', BAN.cls);
     let s = await F.getDoc(ref);
     if (!s.exists() && BAN.t) { await F.setDoc(ref, { email: u.email, at: Date.now() }); s = await F.getDoc(ref); }
     classT = s.exists() && s.data().email === u.email; return classT;
@@ -60,7 +60,7 @@ async function enter() {
   $('loginBox').classList.add('hidden'); $('dash').classList.remove('hidden');
   $('who').textContent = u.email;
   $('maxEra').innerHTML = ERAS.slice(1).map(e => `<option value="${e.id}">${e.id}단계 ${e.name}${e.id === MAX_ERA ? ' (모두 열기)' : ''}</option>`).join('');
-  $('code').value = BAN.home ? (localStorage.getItem('hb.adminClass') || '5-2') : BAN.key;
+  $('code').value = BAN.home ? (localStorage.getItem('hb.adminClass') || '5-2') : BAN.cls;
   if (classT) {   // 그 반 선생님: 학급 코드 고정, 모든 학급에 걸리는 칸(서버·전체 공지·새 주소)은 숨김
     $('code').readOnly = true; $('btnLoad').style.display = 'none';
     ['serverCard', 'annIn', 'newUrl'].forEach(id => { const c = $(id) && $(id).closest('.card'); if (c) c.style.display = 'none'; });
@@ -75,7 +75,7 @@ async function enter() {
 }
 
 function load(raw) {
-  code = classT ? BAN.key : String(raw || '').trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g, '').slice(0, 16);
+  code = classT ? BAN.cls : String(raw || '').trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g, '').slice(0, 16);
   if (!code) { toast('학급 코드를 넣어 주세요'); return; }
   $('code').value = code; if (BAN.home) localStorage.setItem('hb.adminClass', code);
   $('btnTest').href = `index.html?teacher=${encodeURIComponent(code)}`;

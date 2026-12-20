@@ -2,18 +2,18 @@
 //  게임 상태 & 행동 — 저장, 수익, 건설, 퀴즈 보상, 시대 돌파 ...
 //  (3차 Firebase 연동 때는 save() 안에서 sync.push(state, reason) 만 추가하면 됩니다)
 // =============================================================
-import * as E from './economy.js?v=202612201300';
-import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612201300';
-import { B, D, WONDER } from './data-buildings.js?v=202612201300';
-import { H } from './data-heroes.js?v=202612201300';
-import { T } from './data-techs.js?v=202612201300';
-import { R, RELICS } from './data-relics.js?v=202612201300';
-import { sync } from './sync.js?v=202612201300';
-import { TEACHER_MODE, INF } from './mode.js?v=202612201300';
-import { badWord } from './badwords.js?v=202612201300';
-import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612201300';
-import { FLAGS } from './sprites.js?v=202612201300';
-import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612201300';
+import * as E from './economy.js?v=202612201400';
+import { ERAS, BAL, EXPAND, BOSSES, CRISES, MAX_ERA, ERA_BOSSES, ERA_EVENTS, AFFINITY, NEWS } from './data-config.js?v=202612201400';
+import { B, D, WONDER } from './data-buildings.js?v=202612201400';
+import { H } from './data-heroes.js?v=202612201400';
+import { T } from './data-techs.js?v=202612201400';
+import { R, RELICS } from './data-relics.js?v=202612201400';
+import { sync } from './sync.js?v=202612201400';
+import { TEACHER_MODE, INF } from './mode.js?v=202612201400';
+import { badWord } from './badwords.js?v=202612201400';
+import { HISTORY, HEV, eventLevel } from './data-events.js?v=202612201400';
+import { FLAGS } from './sprites.js?v=202612201400';
+import { SIDES, SD, SIDE_BONUS } from './data-side.js?v=202612201400';
 
 export const SAVE_KEY = TEACHER_MODE ? 'historyBuilder.teacher' : 'historyBuilder.v1';
 export const G = { s: null, mods: null, syn: null, inc: 0, cap: 100, ls: {} };
