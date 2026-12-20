@@ -1,25 +1,25 @@
 // =============================================================
 //  히스토리 빌더 — 시작점: 게임 루프, 입력(클릭·드래그·확대), 배치 모드
 // =============================================================
-import * as GM from './game.js?v=202612202100';
-import { G } from './game.js?v=202612202100';
-import * as UI from './ui.js?v=202612202100';
-import { ctx } from './ui.js?v=202612202100';
-import { Renderer } from './render.js?v=202612202100';
-import * as S from './sprites.js?v=202612202100';
-import * as E from './economy.js?v=202612202100';
-import { B, D } from './data-buildings.js?v=202612202100';
-import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612202100';
-import { sync } from './sync.js?v=202612202100';
-import { preloadImages, uiImages } from './images.js?v=202612202100';
-import { initSocial } from './social.js?v=202612202100';
-import { eraIntro } from './cinema.js?v=202612202100';
-import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612202100';
-import * as Title from './title.js?v=202612202100';
-import * as FS from './fullscreen.js?v=202612202100';
-import { startRoom } from './room.js?v=202612202100';
-import { openField } from './field.js?v=202612202100';
-import { openSide } from './side.js?v=202612202100';
+import * as GM from './game.js?v=202612202200';
+import { G } from './game.js?v=202612202200';
+import * as UI from './ui.js?v=202612202200';
+import { ctx } from './ui.js?v=202612202200';
+import { Renderer } from './render.js?v=202612202200';
+import * as S from './sprites.js?v=202612202200';
+import * as E from './economy.js?v=202612202200';
+import { B, D } from './data-buildings.js?v=202612202200';
+import { sfx, setBgm, setSfx, unlockAudio } from './audio.js?v=202612202200';
+import { sync } from './sync.js?v=202612202200';
+import { preloadImages, uiImages } from './images.js?v=202612202200';
+import { initSocial } from './social.js?v=202612202200';
+import { eraIntro } from './cinema.js?v=202612202200';
+import { TEACHER_MODE, TEACHER_CLASS, TEACHER_NO, VERSION } from './mode.js?v=202612202200';
+import * as Title from './title.js?v=202612202200';
+import * as FS from './fullscreen.js?v=202612202200';
+import { startRoom } from './room.js?v=202612202200';
+import { openField } from './field.js?v=202612202200';
+import { openSide } from './side.js?v=202612202200';
 
 const $ = id => document.getElementById(id);
 const cv = $('world');
@@ -464,7 +464,7 @@ async function teacherBoot(online) {
   if (!online || !sync.isTeacher) {
     const ov = $('overlay'); ov.classList.remove('hidden');
     ov.innerHTML = `<div class="start"><h1 class="logo" style="font-size:2.4em">선생님 테스트 마을<small>선생님 계정 확인이 필요해요</small></h1>
-      <p>${online ? '교사 화면에서 선생님 구글 계정으로 로그인한 뒤 ‘테스트 마을 열기’를 눌러 주세요.' : '학급 서버에 연결되지 않았어요. 인터넷을 확인해 주세요.'}</p>
+      <p>${online ? '교사 화면에서 선생님 비밀번호로 들어간 뒤 ‘테스트 마을 열기’를 눌러 주세요.' : '학급 서버에 연결되지 않았어요. 인터넷을 확인해 주세요.'}</p>
       <a class="btn gold" href="admin.html" style="font-size:1.3em;text-decoration:none">교사 화면으로 가기</a></div>`;
     return;
   }

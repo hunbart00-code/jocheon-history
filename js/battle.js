@@ -3,11 +3,11 @@
 //  부대(창병·기병·궁병) · 병과 상성 · 숲 · 거점 점령 · 장수 전법 · 비책 · 본진 함락
 //  그림: img/units/{set}_{type}.png · img/battle/{ground,tree,fort}_{set}.png (픽셀랩)
 // =============================================================
-import { sfx, preloadSfx } from './audio.js?v=202612202100';
-import { FX, vignette, grade, cloudShadows, Ambient } from './fx.js?v=202612202100';
-import { imageSrc } from './images.js?v=202612202100';
-import { modeChrome, coach } from './howto.js?v=202612202100';
-import * as J from './juice.js?v=202612202100';
+import { sfx, preloadSfx } from './audio.js?v=202612202200';
+import { FX, vignette, grade, cloudShadows, Ambient } from './fx.js?v=202612202200';
+import { imageSrc } from './images.js?v=202612202200';
+import { modeChrome, coach } from './howto.js?v=202612202200';
+import * as J from './juice.js?v=202612202200';
 
 const W = 960, H = 540;
 // v2.4.1 전장이 화면 가득 차고 위·아래 판이 지도 위에 겹쳐서, 부대가 움직이는 세로 범위를 조금 좁혀요

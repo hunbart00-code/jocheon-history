@@ -6,9 +6,9 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202100';
-import { powerTitles } from './economy.js?v=202612202100';
-import { TEACHER_MODE } from './mode.js?v=202612202100';
+import { firebaseConfig } from './firebase-config.js?v=202612202200';
+import { powerTitles } from './economy.js?v=202612202200';
+import { TEACHER_MODE, BAN } from './mode.js?v=202612202200';
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 const V = '10.12.2';
@@ -52,6 +52,7 @@ export const sync = {
       this.user = auth.currentUser; uid = this.user.uid;
       this.enabled = true; this.status = 'online';
       if (!this.user.isAnonymous) this.isTeacher = await this.checkTeacher();
+      else if (TEACHER_MODE) this.isTeacher = await this.checkSession();   // 교사 화면에서 선생님 비밀번호로 들어온 로그인(12시간)
       return true;
     } catch (e) {
       console.warn('Firebase 연결 실패 — 로컬 모드로 계속합니다', e);
@@ -95,6 +96,12 @@ export const sync = {
   // 선생님 확인: 보안 규칙이 선생님 계정에만 읽기를 허락하는 문서를 읽어 봐요 (이메일을 코드에 적지 않아요)
   async checkTeacher() {
     try { await F.getDoc(F.doc(db, 'teacher', 'check')); return true; } catch (e) { return false; }
+  },
+  async checkSession() {
+    try {
+      const s = await F.getDoc(F.doc(db, 'tses', uid)); const d = s.exists() ? s.data() : null;
+      return !!d && d.code === (BAN.home ? 'home' : BAN.cls) && !!d.at && Date.now() - d.at.toMillis() < 12 * 3600e3;
+    } catch (e) { return false; }
   },
 
   // 학생 문서 읽기 (로그인·다른 크롬북에서 이어하기)
