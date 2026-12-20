@@ -5,12 +5,12 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612201400';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612201400';
-import { badWord } from './badwords.js?v=202612201400';
-import { newState } from './economy.js?v=202612201400';
-import { snapshot } from './sync.js?v=202612201400';
-import { BAN } from './mode.js?v=202612201400';
+import { firebaseConfig } from './firebase-config.js?v=202612201500';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612201500';
+import { badWord } from './badwords.js?v=202612201500';
+import { newState } from './economy.js?v=202612201500';
+import { snapshot } from './sync.js?v=202612201500';
+import { BAN } from './mode.js?v=202612201500';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -40,11 +40,10 @@ async function main() {
 let classT = false;   // 다른 학교 반 선생님(그 반만 관리)
 async function isTeacher() {
   try { await F.getDoc(F.doc(db, 'teacher', 'check')); return true; } catch (e) { if (BAN.home) return false; }
-  // 다른 반: xt/{반} 문서의 email 이 내 계정이면 그 반 선생님. 아직 없으면 선생님 주소(&t=1)로 처음 들어온 계정이 등록
+  // 다른 학교: xt/{학교 칸} 문서의 email 이 내 계정이면 그 학교 선생님 (관리자가 등록)
   try {
     const u = auth.currentUser, ref = F.doc(db, 'xt', BAN.cls);
-    let s = await F.getDoc(ref);
-    if (!s.exists() && BAN.t) { await F.setDoc(ref, { email: u.email, at: Date.now() }); s = await F.getDoc(ref); }
+    const s = await F.getDoc(ref);
     classT = s.exists() && s.data().email === u.email; return classT;
   } catch (e) { console.warn(e); return false; }
 }
