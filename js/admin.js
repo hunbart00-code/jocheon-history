@@ -5,12 +5,12 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202000';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612202000';
-import { badWord } from './badwords.js?v=202612202000';
-import { newState } from './economy.js?v=202612202000';
-import { snapshot } from './sync.js?v=202612202000';
-import { BAN } from './mode.js?v=202612202000';
+import { firebaseConfig } from './firebase-config.js?v=202612202100';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612202100';
+import { badWord } from './badwords.js?v=202612202100';
+import { newState } from './economy.js?v=202612202100';
+import { snapshot } from './sync.js?v=202612202100';
+import { BAN } from './mode.js?v=202612202100';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -42,6 +42,7 @@ async function main() {
   await enter();
 }
 
+const MATE_T = (() => { try { const B = window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE; if (B && B.teacher && B.teacher()) return B; } catch (e) { } return null; })();   // 12/20 메이트 선생님
 let classT = false;   // 다른 학교 선생님(그 학교 칸만 관리)
 const TK = BAN.home ? 'home' : BAN.cls;   // 선생님 비밀번호 칸
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -73,6 +74,7 @@ async function pwLogin() {
     }
     try { await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h, at: F.serverTimestamp() }); }
     catch (e) { msg('비밀번호가 맞지 않아요'); $('pwIn').value = ''; $('pwIn').focus(); return; }
+    if (MATE_T) MATE_T.setTKey('history', pw);
     await enter();
   } catch (e) { console.warn(e); msg('연결하지 못했어요. 다시 시도해 주세요.'); }
   finally { $('btnLogin').disabled = false; }
@@ -82,6 +84,7 @@ async function enter() {
   $('loading').classList.add('hidden');
   if (!(await isTeacher())) {
     $('loginBox').classList.remove('hidden'); $('pwIn').focus();
+    if (MATE_T && !enter.tried) { enter.tried = true; const k = MATE_T.tKey('history'); if (/^\d{6}$/.test(k || '')) { $('pwIn').value = k; pwLogin(); } }   // 메이트 선생님: 기억한 비밀번호로 바로
     const u = auth.currentUser;
     if (u && !u.isAnonymous) $('btnLogout2').classList.remove('hidden');
     return;
