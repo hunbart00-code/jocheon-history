@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 선생님 = 이 구글 계정 (교사 화면 로그인)
+    function isTeacher() {
+      return request.auth != null && request.auth.token.email == 'hunbart00@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    // 12/20 다른 학교 반 선생님: xt/{학급코드} 문서의 email 계정 → 그 학급만
+    function isClassTeacher(code) {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/xt/$(code))
+        && get(/databases/$(database)/documents/xt/$(code)).data.email == request.auth.token.email;
+    }
+    // 다른 학교 반 선생님 등록: 비어 있는 반에 처음 한 번만, 자기 계정으로 (우리 반 5-2 는 못 함)
+    match /xt/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && code.matches('^[0-9a-z가-힣]{1,10}_[1-6]_[0-9]{1,2}$')
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && request.resource.data.email == request.auth.token.email;
+      allow update, delete: if isTeacher();
+    }
+    // 선생님 확인용 (선생님만 읽을 수 있어요 — 문서는 없어도 돼요)
+    match /teacher/{doc} {
+      allow read: if isTeacher();
+      allow write: if false;
+    }
+    // 서버 열기·닫기 (교사 화면, 모든 학급)
+    match /config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if isTeacher();
+    }
+    // 학생 마을: 학생 1명 = 문서 1개 (학급코드_번호). 0번(선생님 테스트 마을)은 선생님만
+    match /villages/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.classCode is string
+        && id == request.resource.data.classCode + '_' + string(request.resource.data.studentNo)
+        && ((request.resource.data.studentNo != 0 && request.resource.data.get('teacher', false) != true) || isTeacher() || isClassTeacher(request.resource.data.classCode));
+      allow update: if request.auth != null && request.resource.data.classCode is string
+        && id == request.resource.data.classCode + '_' + string(request.resource.data.studentNo)
+        && ((request.resource.data.studentNo != 0 && request.resource.data.get('teacher', false) != true) || isTeacher() || isClassTeacher(request.resource.data.classCode))
+        && (
+          // 친구가 칭찬 스티커·위기 도움만 남길 때
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheers', 'help'])
+          // 내 마을 저장: 판 번호(rev)가 정확히 1 올라가야 해요 → 낡은 창·다른 크롬북이 최신 저장을 덮어쓰지 못해요
+          || request.resource.data.get('rev', 0) == resource.data.get('rev', 0) + 1
+          // 예전 버전 게임(판 번호 없음)은 아직 판 번호가 없는 마을에만
+          || (resource.data.get('rev', 0) == 0 && request.resource.data.get('rev', 0) == 0)
+        );
+      allow delete: if false;
+    }
+    // 저장 기록 (저장 버튼·시대 돌파 때 남김 → 교사 화면에서 되돌리기)
+    match /villages/{id}/backups/{b} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.t is number && request.resource.data.state is map;
+      allow update, delete: if isTeacher();
+    }
+    // 학급 제어 (교사 화면: 멈춤·열어 줄 시대·채팅 끄기·전쟁 끄기)
+    match /classes/{code} {
+      allow read: if request.auth != null;
+      allow write: if isTeacher() || isClassTeacher(code);
+    }
+    // 친구 전쟁: 선전포고 → 수락/거절 → 결과
+    match /wars/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.classCode is string
+        && request.resource.data.fromId is string && request.resource.data.toId is string
+        && request.resource.data.status == 'pending';
+      allow update: if request.auth != null
+        && request.resource.data.fromId == resource.data.fromId
+        && request.resource.data.toId == resource.data.toId;
+      allow delete: if false;
+    }
+    // 친구 마을 함께 놀기: 내 캐릭터 위치·말풍선·감정 표현 (문서 이름 = 내 로그인 번호, 나만 고치고 지울 수 있어요)
+    match /visits/{vid}/people/{pid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == pid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'no', 'cls', 'av', 'era', 'x', 'y', 'vx', 'vy', 'msg', 'msgAt', 'emo', 'emoAt', 'oxs', 'oxg', 'at', 'st'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 8
+        && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 40;
+      allow delete: if request.auth != null && (request.auth.uid == pid || isTeacher());
+    }
+    // 친구 마을 OX 퀴즈 판 (놀러 온 친구 누구나 시작)
+    match /visits/{vid}/game/{gid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && gid == 'ox'
+        && request.resource.data.keys().hasOnly(['startAt', 'seed', 'n', 'by', 'era', 'at'])
+        && request.resource.data.startAt is number && request.resource.data.n is int && request.resource.data.n <= 10;
+      allow delete: if isTeacher();
+    }
+    // 친구 마을 보물: 처음 주운 사람만 만들 수 있어요 (고치기 불가)
+    match /visits/{vid}/picks/{pk} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'slot', 'name', 'at']) && request.resource.data.slot is int;
+      allow delete: if isTeacher();
+    }
+    // 학급 채팅 (학생은 고치거나 지울 수 없음 — 선생님은 교사 화면에서 지울 수 있어요)
+    match /chats/{code}/msgs/{msg} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
+        && request.resource.data.name is string && request.resource.data.name.size() <= 8
+        && request.resource.data.ct is number
+        && (request.resource.data.get('kind', 'msg') != 'teacher' || isTeacher() || isClassTeacher(code));
+      allow update: if false;
+      allow delete: if isTeacher() || isClassTeacher(code);
+    }
+  }
+}
