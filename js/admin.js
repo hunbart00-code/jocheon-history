@@ -5,12 +5,12 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202300';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612202300';
-import { badWord } from './badwords.js?v=202612202300';
-import { newState } from './economy.js?v=202612202300';
-import { snapshot } from './sync.js?v=202612202300';
-import { BAN } from './mode.js?v=202612202300';
+import { firebaseConfig } from './firebase-config.js?v=202612202330';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612202330';
+import { badWord } from './badwords.js?v=202612202330';
+import { newState } from './economy.js?v=202612202330';
+import { snapshot } from './sync.js?v=202612202330';
+import { BAN } from './mode.js?v=202612202330';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -62,11 +62,13 @@ async function pwLogin() {
   $('btnLogin').disabled = true;
   try {
     if (!auth.currentUser || !auth.currentUser.isAnonymous) { if (auth.currentUser) await F.signOut(auth); await F.signInAnonymously(auth); }
-    const uid = auth.currentUser.uid, h = await sha('hb:teacher:' + TK + ':' + pw);
+    const uid = auth.currentUser.uid;
+    let use = pw, h = await sha('hb:teacher:' + TK + ':' + pw);
     const set = (await F.getDoc(F.doc(db, 'tkset', TK))).exists();
+    // 12/20 선생님 초기 비밀번호 000000: 아직 없거나 000000으로 들어오면 새 비밀번호를 정하는 창
     if (!set) {
-      if (!BAN.home) { msg('선생님 계정이 없습니다'); return; }
-      if (firstPw !== pw) { firstPw = pw; $('pwIn').value = ''; msg('한 번 더'); $('pwIn').focus(); return; }
+      if (pw !== TPW.INIT) { msg('비밀번호가 맞지 않아요'); $('pwIn').value = ''; $('pwIn').focus(); return; }
+      use = await TPW.ask(); h = await sha('hb:teacher:' + TK + ':' + use);
       const b = F.writeBatch(db);
       b.set(F.doc(db, 'tkset', TK), { at: Date.now() });
       b.set(F.doc(db, 'tk', TK + '_' + h), { code: TK, h });
@@ -74,7 +76,13 @@ async function pwLogin() {
     }
     try { await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h, at: F.serverTimestamp() }); }
     catch (e) { msg('비밀번호가 맞지 않아요'); $('pwIn').value = ''; $('pwIn').focus(); return; }
-    if (MATE_T) MATE_T.setTKey('history', pw);
+    if (set && pw === TPW.INIT) {   // 새 확인값 만들기 → 접속을 새 확인값으로 → 예전 확인값 지우기
+      use = await TPW.ask(); const h2 = await sha('hb:teacher:' + TK + ':' + use);
+      await F.setDoc(F.doc(db, 'tk', TK + '_' + h2), { code: TK, h: h2 });
+      await F.setDoc(F.doc(db, 'tses', uid), { code: TK, h: h2, at: F.serverTimestamp() });
+      await F.deleteDoc(F.doc(db, 'tk', TK + '_' + h));
+    }
+    if (MATE_T) MATE_T.setTKey('history', use);
     await enter();
   } catch (e) { console.warn(e); msg('연결하지 못했어요. 다시 시도해 주세요.'); }
   finally { $('btnLogin').disabled = false; }

@@ -30,10 +30,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['code', 'h'])
         && request.resource.data.h is string && request.resource.data.h.size() == 64
         && id == request.resource.data.code + '_' + request.resource.data.h
-        && !exists(/databases/$(database)/documents/tkset/$(request.resource.data.code))
-        && existsAfter(/databases/$(database)/documents/tkset/$(request.resource.data.code));
+        && ((!exists(/databases/$(database)/documents/tkset/$(request.resource.data.code))
+          && existsAfter(/databases/$(database)/documents/tkset/$(request.resource.data.code)))
+          || isClassTeacher(request.resource.data.code));   // 12/20 들어와 있는 선생님은 비밀번호를 바꿀 수 있음
       allow update: if false;
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() || isClassTeacher(resource.data.code);
     }
     match /tses/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

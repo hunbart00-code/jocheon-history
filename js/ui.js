@@ -1,31 +1,31 @@
 // =============================================================
 //  화면(UI) — HUD, 모달 창, 퀴즈 3모드, 시대 돌파, 위인·유물·연구소·대역사
 // =============================================================
-import * as E from './economy.js?v=202612202300';
-import * as GM from './game.js?v=202612202300';
-import { G } from './game.js?v=202612202300';
-import * as S from './sprites.js?v=202612202300';
-import { VERSION, BAN } from './mode.js?v=202612202300';
-import * as Q from './quiz.js?v=202612202300';
-import { sfx, setBgm, setSfx } from './audio.js?v=202612202300';
-import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612202300';
-import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612202300';
-import { HEROES, H } from './data-heroes.js?v=202612202300';
-import { TECHS, T } from './data-techs.js?v=202612202300';
-import { RELICS, R, RARITY } from './data-relics.js?v=202612202300';
-import { QZ } from './data-quizzes.js?v=202612202300';
-import { sync } from './sync.js?v=202612202300';
-import { preloadEra, eraIntro } from './cinema.js?v=202612202300';
-import { HISTORY } from './data-events.js?v=202612202300';
-import { playStory } from './story.js?v=202612202300';
-import { runWar } from './battle.js?v=202612202300';
-import { runDuel } from './diplo.js?v=202612202300';
-import { runDefense } from './defense.js?v=202612202300';
-import { runTrade } from './trade.js?v=202612202300';
-import { modeIntro } from './howto.js?v=202612202300';
-import { imageSrc } from './images.js?v=202612202300';
-import { Renderer } from './render.js?v=202612202300';
-import { startRoom, EMOTES, OX } from './room.js?v=202612202300';
+import * as E from './economy.js?v=202612202330';
+import * as GM from './game.js?v=202612202330';
+import { G } from './game.js?v=202612202330';
+import * as S from './sprites.js?v=202612202330';
+import { VERSION, BAN } from './mode.js?v=202612202330';
+import * as Q from './quiz.js?v=202612202330';
+import { sfx, setBgm, setSfx } from './audio.js?v=202612202330';
+import { ERAS, BAL, BOSSES, EXPAND, MAX_ERA, KINDS, RESPONSES, ERA_EVENTS } from './data-config.js?v=202612202330';
+import { BUILDINGS, B, DECOR, D, SYNERGIES, WONDER } from './data-buildings.js?v=202612202330';
+import { HEROES, H } from './data-heroes.js?v=202612202330';
+import { TECHS, T } from './data-techs.js?v=202612202330';
+import { RELICS, R, RARITY } from './data-relics.js?v=202612202330';
+import { QZ } from './data-quizzes.js?v=202612202330';
+import { sync } from './sync.js?v=202612202330';
+import { preloadEra, eraIntro } from './cinema.js?v=202612202330';
+import { HISTORY } from './data-events.js?v=202612202330';
+import { playStory } from './story.js?v=202612202330';
+import { runWar } from './battle.js?v=202612202330';
+import { runDuel } from './diplo.js?v=202612202330';
+import { runDefense } from './defense.js?v=202612202330';
+import { runTrade } from './trade.js?v=202612202330';
+import { modeIntro } from './howto.js?v=202612202330';
+import { imageSrc } from './images.js?v=202612202330';
+import { Renderer } from './render.js?v=202612202330';
+import { startRoom, EMOTES, OX } from './room.js?v=202612202330';
 
 export const ctx = { renderer: null, startPlace: null, endPlace: null, pendingTile: null };
 const $ = id => document.getElementById(id);
@@ -870,7 +870,7 @@ export function updateNews(auto = false) {
     <div class="up-foot"><span class="muted">히스토리 빌더 v${VERSION}</span><span style="flex:1"></span>
       <button class="btn gray" data-close>닫기</button>${s ? `<button class="btn gold" id="upSide">외전 보러 가기 ▶</button>` : ''}</div></div>`, 'up-sheet');
   sfx('fanfare');
-  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612202300').then(m => m.openSide()); };
+  const go = $('upSide'); if (go) go.onclick = () => { sfx('click'); closeModal(); import('./side.js?v=202612202330').then(m => m.openSide()); };
 }
 // 업데이트 뒤 처음 들어왔을 때: 다른 창·장면이 다 닫히면 한 번 띄워요
 export function maybeUpdateNews() {

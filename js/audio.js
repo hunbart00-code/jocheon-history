@@ -1,7 +1,7 @@
 // =============================================================
 //  효과음 & 배경음 (WebAudio로 직접 합성 + v2.4.1 제미나이 효과음 파일)
 // =============================================================
-import { imageSrc } from './images.js?v=202612202300';
+import { imageSrc } from './images.js?v=202612202330';
 let ctx = null, master = null, bgmTimer = null, bgmOn = false, sfxOn = true, bgmHold = 0;
 
 function ac() {

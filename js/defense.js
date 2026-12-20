@@ -3,12 +3,12 @@
 //  길목 자리에 시대 발명품을 세우고 올려서 몰려오는 적을 막아요
 //  그림: img/towers/{set}_{arrow|cannon|slow}.png · img/foes/{kind}.png · img/battle/ground_{set}.png (픽셀랩)
 // =============================================================
-import { sfx, preloadSfx } from './audio.js?v=202612202300';
-import { FX, vignette, grade, cloudShadows, Ambient, hpBar } from './fx.js?v=202612202300';
-import { imageSrc } from './images.js?v=202612202300';
-import { unitSet } from './battle.js?v=202612202300';
-import { modeChrome, coach } from './howto.js?v=202612202300';
-import * as J from './juice.js?v=202612202300';
+import { sfx, preloadSfx } from './audio.js?v=202612202330';
+import { FX, vignette, grade, cloudShadows, Ambient, hpBar } from './fx.js?v=202612202330';
+import { imageSrc } from './images.js?v=202612202330';
+import { unitSet } from './battle.js?v=202612202330';
+import { modeChrome, coach } from './howto.js?v=202612202330';
+import * as J from './juice.js?v=202612202330';
 
 const W = 960, H = 540;
 const TW = {
