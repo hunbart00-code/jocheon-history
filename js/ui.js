@@ -1419,26 +1419,35 @@ export function startScreen(edit = false, onDone = null, opt = {}) {
     <div class="two"><label>출석번호<input id="stNo" type="number" min="1" max="99" required value="${s?.studentNo || ''}" inputmode="numeric"></label>
     <label>이름<input id="stName" maxlength="8" required value="${esc(s?.name || '')}" placeholder="예: 김민준"></label></div>
     <label>학급 코드${sync.configured ? '' : ' (선택)'}<input id="stClass" maxlength="16" value="${esc(s?.classCode || '')}" ${sync.configured ? 'required' : ''} ${edit && sync.configured ? 'readonly' : ''}></label>
+    ${!edit && sync.configured ? '<label id="stPinL">비밀번호<input id="stPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="숫자 6자리"></label>' : ''}
     <p class="muted" id="stMsg" style="margin:.2em 0 0;min-height:1.2em"></p>
     <button class="btn gold" type="submit" style="font-size:1.5em;width:100%;margin-top:.4em">${edit ? '저장하기' : '역사 마을 시작하기!'}</button>
     ${opt.onCancel ? '<button type="button" class="st-back" id="stBack">처음 화면으로</button>' : ''}
   </form>`;
   if (opt.onCancel) $('stBack').onclick = () => { sfx('click'); ghostOut(ov); ov.classList.add('hidden'); ov.innerHTML = ''; opt.onCancel(); };
   // 메이트(학급 앱) 안에서 열면 학급 코드·번호를 메이트가 채움 → 학생은 이름만
+  let mateB = null;
   try { const B = window.parent !== window && window.parent.MATE_BRIDGE, w = B && B.who && B.who('history');
     if (w && w.no) { const no = $('stNo'), cl = $('stClass');
+      if (B.key && $('stPinL')) { mateB = B; $('stPinL').style.display = 'none'; }   // 메이트: 비밀번호는 메이트 열쇠로
       if (!no.value) no.value = w.no; no.readOnly = true;
       if (!cl.value) cl.value = (w.grade || 5) + '-' + (w.cls || 2); cl.closest('label').style.display = 'none'; } } catch (e) {}
   if (!BAN.home) { const cl = $('stClass'); if (cl) { cl.value = BAN.cls; cl.closest('label').style.display = 'none'; } }   // 다른 학교 반: 학급 코드는 주소의 반
   ov.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { av = Number(b.dataset.av); ov.querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); sfx('click'); });
+  if ($('stPin')) $('stPin').oninput = () => { $('stPin').value = $('stPin').value.replace(/\D/g, '').slice(0, 6); };
   $('startForm').onsubmit = e => {
     e.preventDefault();
     const profile = { studentNo: Number($('stNo').value) || 0, name: $('stName').value.trim().slice(0, 8), classCode: BAN.home ? $('stClass').value.trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g, '').slice(0, 16) : BAN.cls, avatar: av };
     if (!profile.name || (sync.configured && !profile.classCode)) return;
+    if (!edit && $('stPin')) {
+      const shown = $('stPinL').style.display !== 'none', pin = $('stPin').value;
+      if (shown) { if (!/^\d{6}$/.test(pin)) { $('stMsg').textContent = '비밀번호 6자리'; $('stMsg').style.color = '#c8352b'; $('stPin').focus(); return; } profile.pin = pin; if (mateB) profile.mateSet = mateB; }
+      else if (mateB) { let k = ''; try { k = mateB.key('history') || ''; if (!k && mateB.newKey) { k = mateB.newKey(); mateB.setKey('history', k); } } catch (er) { } profile.pin = k; profile.mate = true; }
+    }
     const finish = () => { ghostOut(ov); ov.classList.add('hidden'); ov.innerHTML = ''; };
     if (edit && G.s) { finish(); Object.assign(G.s, { name: profile.name, avatar: av, studentNo: sync.enabled ? G.s.studentNo : profile.studentNo, classCode: sync.enabled ? G.s.classCode : profile.classCode }); GM.save('profile'); $('avatar').src = avatarURL(av); updateHud(true); opt.onSaved?.(); return; }
     const btn = $('startForm').querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = '마을 찾는 중…';
-    Promise.resolve(onDone?.(profile, msg => { $('stMsg').textContent = msg; $('stMsg').style.color = '#c8352b'; btn.disabled = false; btn.textContent = '역사 마을 시작하기!'; })).then(ok => { if (ok !== false) finish(); });
+    Promise.resolve(onDone?.(profile, (msg, askPin) => { $('stMsg').textContent = msg; $('stMsg').style.color = '#c8352b'; btn.disabled = false; btn.textContent = '역사 마을 시작하기!'; if (askPin && $('stPinL')) { $('stPinL').style.display = ''; $('stPin').value = ''; $('stPin').focus(); } })).then(ok => { if (ok !== false) finish(); });
   };
 }
 

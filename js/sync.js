@@ -8,6 +8,8 @@
 // =============================================================
 import { firebaseConfig } from './firebase-config.js?v=202612202000';
 import { powerTitles } from './economy.js?v=202612202000';
+import { TEACHER_MODE } from './mode.js?v=202612202000';
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -40,7 +42,8 @@ export const sync = {
         import(CDN + 'firebase-app.js'), import(CDN + 'firebase-firestore.js'), import(CDN + 'firebase-auth.js'),
       ]);
       F = { ...fs, ...au };
-      const fb = app.initializeApp(firebaseConfig);
+      // 선생님(교사 화면·테스트 마을)은 'hbT' 로그인을 따로 써요 → 같은 크롬북의 학생 게임에는 선생님 권한이 따라가지 않아요
+      const fb = TEACHER_MODE ? app.initializeApp(firebaseConfig, 'hbT') : app.initializeApp(firebaseConfig);
       db = fs.getFirestore(fb);
       const auth = au.getAuth(fb);
       // 선생님이 교사 화면에서 구글로 로그인해 둔 경우 그 로그인을 그대로 써요 (학생 크롬북은 익명 로그인)
@@ -57,6 +60,25 @@ export const sync = {
   },
 
   idOf(classCode, no) { return `${classCode}_${no}`; },
+
+  // 학생 비밀번호 6자리 (12/20)
+  //  spf/{id} : 정해졌는지 표시(읽기 가능) · sph/{id} : 확인값(아무도 못 읽음) · sown/{로그인} : 이 크롬북이 누구 마을인지
+  //  보안 규칙: 내 sown 의 id 가 그 마을일 때만 마을을 저장할 수 있어요 (친구 칭찬·위기 도움 칸은 그대로)
+  async owns(classCode, no) {
+    if (!this.enabled) return true;
+    try { const s = await F.getDoc(F.doc(db, 'sown', uid)); return s.exists() && s.data().id === this.idOf(classCode, no); } catch (e) { return false; }
+  },
+  async claim(classCode, no, pin) {
+    if (!this.enabled) return { ok: true };
+    const id = this.idOf(classCode, no), h = await sha('hb:stu:' + id + ':' + pin);
+    let set = false;
+    try { set = (await F.getDoc(F.doc(db, 'spf', id))).exists(); } catch (e) { return { err: 'net' }; }
+    try {
+      if (!set) { const b = F.writeBatch(db); b.set(F.doc(db, 'spf', id), { c: classCode, n: Number(no), at: Date.now() }); b.set(F.doc(db, 'sph', id), { c: classCode, h }); await b.commit(); }
+      await F.setDoc(F.doc(db, 'sown', uid), { id, h });
+      return { ok: true, isNew: !set };
+    } catch (e) { return { err: e?.code === 'permission-denied' ? 'pin' : 'net' }; }
+  },
 
   // 서버 닫기 스위치 구독 (로그인 전 시작 화면에서도 막아요)
   watchGlobal(cb) {

@@ -354,6 +354,11 @@ async function linkProfile(profile, err) {
   if (cloud && cloud.name && cloud.name !== profile.name) {
     err?.(`${profile.studentNo}번은 이미 ‘${cloud.name}’ 이름으로 저장돼 있어요. 번호와 이름을 확인해 주세요.`); return false;
   }
+  if (sync.enabled && profile.pin !== undefined) {   // 학생 비밀번호 6자리 (처음이면 이 비밀번호로 정해져요)
+    const r = await sync.claim(profile.classCode, profile.studentNo, profile.pin);
+    if (r.err) { err?.(r.err === 'net' ? '학급 서버에 연결하지 못했어요' : '비밀번호가 달라요', r.err === 'pin'); return false; }
+    if (profile.mateSet) try { profile.mateSet.setKey('history', profile.pin); } catch (e) { }
+  }
   // 선생님이 초기화·되돌리기 한 마을은 이 크롬북에 남은 예전 마을보다 먼저예요
   const byTeacher = cloud && (cloud.restoredAt || 0) > (G.s?.restoredAt || 0);
   if (cloud && (!G.s || byTeacher || !GM.moreProgress(G.s, cloud))) {
@@ -415,6 +420,7 @@ async function startGame() {
   FS.enterFull();   // ‘게임 시작’을 누르면 전체 화면으로 (지원하는 브라우저만)
   if (G.s && linked() && sync.enabled) {
     T?.busy('마을 불러오는 중…');
+    if (!(await sync.owns(G.s.classCode, G.s.studentNo))) { openProfileForm(); return; }   // 이 크롬북에서 비밀번호를 아직 안 넣음
     const cloud = await sync.fetchVillage(G.s.classCode, G.s.studentNo);
     pickNewer(cloud);
     sync.attach(G.s); GM.save('sync'); enterGame();

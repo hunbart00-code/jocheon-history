@@ -25,7 +25,7 @@ async function main() {
   if (!firebaseConfig.apiKey) { $('loading').textContent = 'Firebase 설정(js/firebase-config.js)이 비어 있어요.'; return; }
   const [app, fs, au] = await Promise.all([import(CDN + 'firebase-app.js'), import(CDN + 'firebase-firestore.js'), import(CDN + 'firebase-auth.js')]);
   F = { ...fs, ...au };
-  const fb = app.initializeApp(firebaseConfig);
+  const fb = app.initializeApp(firebaseConfig, 'hbT');   // 선생님 로그인은 학생 게임과 따로
   db = fs.getFirestore(fb); auth = au.getAuth(fb);
   $('btnLogin').onclick = pwLogin;
   $('pwIn').oninput = () => { $('pwIn').value = $('pwIn').value.replace(/\D/g, '').slice(0, 6); };
@@ -227,9 +227,15 @@ function drawRows() {
       <td><span class="era">${d.completed ? '완성' : `${d.era || 1}단계`}</span> <span class="dim">${d.completed ? '역사 완성!' : esc(ERAS[d.era || 1]?.name || '')}</span></td>
       <td class="num">${fmt(d.fame)}</td><td class="num">${fmt(solved)}</td><td class="num">${acc === null ? '-' : acc + '%'}</td><td class="num">${(d.buildings || []).length}</td>
       <td>${d.pvp ? '<span class="tag war">허용</span> ' : '<span class="tag">평화</span> '}<span class="dim">${w.win || 0}승 ${w.lose || 0}패</span></td>
-      <td>${ago(d.lastSavedAt)}</td><td><button class="btn small" data-bk="${esc(d.id)}">기록·되돌리기</button></td></tr>`;
+      <td>${ago(d.lastSavedAt)}</td><td><button class="btn small" data-bk="${esc(d.id)}">기록·되돌리기</button> <button class="btn small gray" data-pin="${esc(d.id)}">비밀번호 초기화</button></td></tr>`;
   }).join('') : '<tr><td colspan="10" class="dim">아직 이 학급 코드로 들어온 학생이 없어요.</td></tr>';
   document.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => openBackups(b.dataset.bk));
+  document.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => {   // 두 번 누르면 초기화 → 학생이 다음에 넣는 6자리가 새 비밀번호
+    if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = '비밀번호 초기화'; } }, 4000); return; }
+    const id = b.dataset.pin, bt = F.writeBatch(db); bt.delete(F.doc(db, 'spf', id)); bt.delete(F.doc(db, 'sph', id));
+    try { await bt.commit(); toast('초기화했어요. 학생이 다음에 넣는 6자리가 새 비밀번호예요'); } catch (e) { console.warn(e); toast('초기화하지 못했어요'); }
+    delete b.dataset.arm; b.textContent = '비밀번호 초기화';
+  });
   document.querySelectorAll('th[data-k]').forEach(th => { th.textContent = th.textContent.replace(/ [▲▼]$/, '') + (th.dataset.k === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''); });
 }
 
