@@ -6,20 +6,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'hunbart00@gmail.com'
         && request.auth.token.email_verified == true;
     }
-    // 12/20 다른 학교 반 선생님: xt/{학급코드} 문서의 email 계정 → 그 학급만
+    // 12/20 다른 학교 선생님: xt/{학교 칸} 문서의 email 계정 → 그 학교만
     function isClassTeacher(code) {
       return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/xt/$(code))
         && get(/databases/$(database)/documents/xt/$(code)).data.email == request.auth.token.email;
     }
-    // 다른 학교 반 선생님 등록: 비어 있는 반에 처음 한 번만, 자기 계정으로 (우리 반 5-2 는 못 함)
+    // 다른 학교 선생님 등록: 관리자(isTeacher)만 만들고 고침. 문서 이름 = 학교 칸 이름(c + 16진수 8자리)
     match /xt/{code} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.token.email_verified == true
-        && code.matches('^[0-9a-z가-힣]{1,10}_[1-6]_[0-9]{1,2}$')
-        && request.resource.data.keys().hasOnly(['email', 'at'])
-        && request.resource.data.email == request.auth.token.email;
-      allow update, delete: if isTeacher();
+      allow create, update, delete: if isTeacher() && code.matches('^c[0-9a-f]{8}$');
     }
     // 선생님 확인용 (선생님만 읽을 수 있어요 — 문서는 없어도 돼요)
     match /teacher/{doc} {
