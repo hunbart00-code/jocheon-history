@@ -6,9 +6,9 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202330';
-import { powerTitles } from './economy.js?v=202612202330';
-import { TEACHER_MODE, BAN } from './mode.js?v=202612202330';
+import { firebaseConfig } from './firebase-config.js?v=202612202315';
+import { powerTitles } from './economy.js?v=202612202315';
+import { TEACHER_MODE, BAN } from './mode.js?v=202612202315';
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 const V = '10.12.2';
@@ -237,7 +237,7 @@ export const sync = {
     if (!this.enabled || !this.classCode) return;
     this._unsubChat?.();
     const q = F.query(F.collection(db, 'chats', this.classCode, 'msgs'), F.orderBy('ct', 'desc'), F.limit(50));
-    this._unsubChat = F.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse()), e => console.warn('채팅 구독 실패', e));
+    this._unsubChat = F.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => (m.ct || 0) >= Date.now() - 3 * 3600e3).reverse()), e => console.warn('채팅 구독 실패', e));   // 12/20 3시간 지난 말은 안 보임(선생님 화면을 열면 지워짐)
   },
   // ---------- 친구 마을 함께 놀기: visits/{마을}/people/{내 로그인 번호} ----------
   get myUid() { return uid; },

@@ -5,12 +5,12 @@
 //   chats/{학급코드}/msgs : 최근 50개 보기 · 지우기
 //  누가 선생님인지는 Firestore 보안 규칙이 정해요 (teacher/check 문서를 읽을 수 있으면 선생님).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202330';
-import { ERAS, MAX_ERA } from './data-config.js?v=202612202330';
-import { badWord } from './badwords.js?v=202612202330';
-import { newState } from './economy.js?v=202612202330';
-import { snapshot } from './sync.js?v=202612202330';
-import { BAN } from './mode.js?v=202612202330';
+import { firebaseConfig } from './firebase-config.js?v=202612202315';
+import { ERAS, MAX_ERA } from './data-config.js?v=202612202315';
+import { badWord } from './badwords.js?v=202612202315';
+import { newState } from './economy.js?v=202612202315';
+import { snapshot } from './sync.js?v=202612202315';
+import { BAN } from './mode.js?v=202612202315';
 
 const CDN = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -130,8 +130,13 @@ function load(raw) {
     drawRows();
   }, e => { console.warn(e); $('rows').innerHTML = '<tr><td colspan="9">학생 목록을 불러오지 못했어요.</td></tr>'; }));
   // 채팅
+  // 12/20 대화는 3시간이 지나면 지움 (선생님 화면이 열릴 때와 볼 때마다)
+  const TTL = 3 * 3600e3, oldOut = () => F.getDocs(F.query(F.collection(db, 'chats', code, 'msgs'), F.where('ct', '<', Date.now() - TTL))).then(s => Promise.all(s.docs.map(d => F.deleteDoc(d.ref)))).catch(e => console.warn(e));
+  oldOut();
   unsubs.push(F.onSnapshot(F.query(F.collection(db, 'chats', code, 'msgs'), F.orderBy('ct', 'desc'), F.limit(50)), snap => {
-    drawChat(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const all = snap.docs.map(d => ({ id: d.id, ...d.data() })), lim = Date.now() - TTL;
+    if (all.some(m => (m.ct || 0) < lim)) oldOut();
+    drawChat(all.filter(m => (m.ct || 0) >= lim));
   }, e => { console.warn(e); $('chat').innerHTML = '<div class="dim">채팅을 불러오지 못했어요.</div>'; }));
 }
 
