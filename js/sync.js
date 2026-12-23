@@ -6,9 +6,9 @@
 //   chats/{학급코드}/msgs/{자동}: 학급 채팅 (최근 50개만 구독)
 //  firebase-config.js 의 apiKey 가 비어 있으면 아무것도 하지 않습니다(로컬 모드).
 // =============================================================
-import { firebaseConfig } from './firebase-config.js?v=202612202315';
-import { powerTitles } from './economy.js?v=202612202315';
-import { TEACHER_MODE, BAN } from './mode.js?v=202612202315';
+import { firebaseConfig } from './firebase-config.js?v=202612231100';
+import { powerTitles } from './economy.js?v=202612231100';
+import { TEACHER_MODE, BAN } from './mode.js?v=202612231100';
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 const V = '10.12.2';

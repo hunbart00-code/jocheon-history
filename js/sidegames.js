@@ -5,10 +5,10 @@
 //   그림은 모두 img/side/ (제미나이) · 없으면 그 자리만 비워요
 //   runSideGame(sd, { heroImg, coach, best, auto }) → Promise<{ win, score, stars, quit }>
 // =============================================================
-import { sfx, note, preloadSfx, music, soundOn } from './audio.js?v=202612202315';
-import { imageSrc } from './images.js?v=202612202315';
-import * as J from './juice.js?v=202612202315';
-import { FX, vignette } from './fx.js?v=202612202315';
+import { sfx, note, preloadSfx, music, soundOn } from './audio.js?v=202612231100';
+import { imageSrc } from './images.js?v=202612231100';
+import * as J from './juice.js?v=202612231100';
+import { FX, vignette } from './fx.js?v=202612231100';
 
 const W = 960, H = 540, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
